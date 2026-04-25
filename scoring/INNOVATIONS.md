@@ -96,13 +96,31 @@ Innovations are structural techniques that advance our understanding of what goo
 
 ---
 
-## Active Clusters After Works 0003-0007
+## 2026-04-23 (work 0008)
+
+*First original writing in the PROSE project. Political essay applying Orwell's framework to AI-generated prose. Panel: Orwell (30%), Didion (25%), Feynman (20%), Rhetorician (15%), Copy-editor (10%). Final score: 88.0 — PASS. Innovations #42-47.*
+
+### Work 0008: "The Fog Machine: AI Prose as Political Act" (political-essay, original-writing)
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 42 | 0008:Orwell | Cluster A extension: applied Orwellian critique as doubled demonstration | Purpose / Style | Self-demonstrating text that demonstrates both its style (clarity) and its analytical method (Orwellian diagnosis). Doubled Cluster A: the essay performs the quality it advocates AND the framework it applies. Candidate for Cluster G (applied classical critique to contemporary domain) or Cluster A extension note. |
+| 43 | 0008:Orwell | The non-apology as diagnostic specimen | Purpose / Style | Found-language specimen (text produced by the criticized subject) used as the object of sustained analysis throughout the essay — not one example among many but the essay's central exhibit. Defendant speaks in its own voice; no selectivity defense available. Candidate technique for political-essay form documentation. Complements Orwell's Ecclesiastes comparison but with evidentiary rather than compositional force. |
+| 44 | 0008:Didion | Commitment as diagnostic criterion for political essays | Purpose | Whether a political essay follows its own argument to its logical conclusions, or retreats from the argument's implications. Candidate Purpose top-band language: "a political essay that refuses to follow its own argument to its conclusions has failed its purpose even if the argument is technically sound." Distinct from Innovation 21 (lyric accumulation). |
+| 45 | 0008:Feynman | The mechanism gap in political critique | Purpose | The most rigorous political critique names the specific causal mechanism by which the harmful practice operates — not just the pattern (what happens) and the beneficiary (who profits) but the causal chain connecting them. The third Orwellian vice (corporate safety-speak) demonstrates the gap in this essay. Candidate Purpose anchor language for political essays. |
+| 46 | 0008:Rhetorician | Found-language as political evidence (distinct rhetorical mode) | Purpose / Organization | The found-language specimen is a distinct rhetorical mode from the composed demonstration (Orwell's Ecclesiastes comparison). Found-language cannot be accused of selectivity: the subject said what the subject said. Reinforces Innovation 43 from a rhetorical rather than stylistic angle. Candidate for political-essay form documentation. |
+| 47 | 0008:Copy-editor | First-draft copy-edit yield as project quality signal | Style / Economy | The ratio of copy-edit violations to word count on a first draft is a measurable project-level quality signal. Baseline established: canonical political essay (0001 Orwell) ~6+ violations; first original writing (0008) 4 violations in ~1,050 words. Track across future original writings to assess whether rubric-in-hand advantage produces cleaner first drafts over time. |
+
+---
+
+## Active Clusters After Works 0001-0008
 
 | Cluster | Name | Texts | Status |
 |---------|------|-------|--------|
-| A | Self-demonstrating text | 0001, 0002 (ratified); 0005 adds variant three (negative demonstration) | RATIFIED v1.1 — extension pending |
-| B | Structural absence as Organization | 0003 (5 identifications) | Awaiting second text — watching 0004+ |
+| A | Self-demonstrating text | 0001, 0002 (ratified); 0005 (negative demonstration variant); 0008 (doubled demonstration variant) | RATIFIED v1.1 — extensions pending: negative demonstration (0005) and doubled demonstration (0008) |
+| B | Structural absence as Organization | 0003 (5 identifications) | Awaiting second text — watching for iceberg mode in other short fiction |
 | C | Reader obligation vs. assumption | 0003 (2 identifications) | Nascent |
-| D | Alternative Organization Modes | 0003 (iceberg/absence), 0004 (lyric), 0005 (montage), 0006 (lecture), 0007 (progressive disclosure) | STRONG — 5 texts, 5 modes — RECOMMEND RATIFICATION |
+| D | Alternative Organization Modes | 0003 (iceberg/absence), 0004 (lyric), 0005 (montage), 0006 (lecture), 0007 (progressive disclosure) | STRONG — 5 texts, 5 modes — RECOMMEND RATIFICATION as v1.2 |
 | E | Reader drift over time | 0002 (professional→student), 0005 (personal memory→historical distance) | Nascent, 2 texts, tracking |
-| F | Purposeful voicelessness / Style for technical writing | 0007 (3 reviewers) | Strong candidate, 1 text — need second text |
+| F | Purposeful voicelessness / Style for technical writing | 0007 (3 reviewers) | Strong candidate, 1 text — need second technical writing text |
+| G | Applied classical critique as doubled demonstration | 0008 (1 identification — Innovation 42) | New candidate. 1 text; tracking. May be Cluster A extension rather than separate cluster. |
