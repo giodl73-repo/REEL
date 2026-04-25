@@ -1,6 +1,6 @@
-# PROSE Rubric v1.0
+# PROSE Rubric v1.1
 
-*Seeded 2026-04-23. Five dimensions check every aspect of a piece of writing — what it is for, who it is for, how it moves, how it sounds, and whether it earns every word.*
+*Seeded 2026-04-23. Amended 2026-04-25 (Cluster A ratified: self-demonstrating text). Five dimensions check every aspect of a piece of writing — what it is for, who it is for, how it moves, how it sounds, and whether it earns every word.*
 
 **Forward-only. Amendments ratified from clustered innovations (2+ across 2+ texts).**  
 **Advisory threshold: < 60. Binding threshold: 60+.**
@@ -27,7 +27,7 @@ What is this piece for? What must it accomplish? Is the form appropriate to the 
 
 | Score | Anchor |
 |-------|--------|
-| 13–15 | Clear aim, fully served. The form and content consistently serve the stated purpose. Stakes are proportionate to subject — the piece does not treat urgent subjects as merely interesting, nor minor occasions as weighty. The piece accomplishes what it set out to do. |
+| 13–15 | Clear aim, fully served. The form and content consistently serve the stated purpose. Stakes are proportionate to subject — the piece does not treat urgent subjects as merely interesting, nor minor occasions as weighty. The piece accomplishes what it set out to do. *Amendment v1.1: A self-demonstrating text — one whose formal qualities are simultaneously evidence for its argument, so that the text's existence as a piece of writing constitutes part of its proof — scores in the top band when the demonstration is achieved rather than merely claimed. The self-demonstrating quality is scored under Purpose when it is intrinsic to the text's argumentative aim; it is also visible in Style when the demonstration operates at the sentence level.* |
 | 9–12 | Purpose mostly clear, with moments of uncertainty. The piece mostly serves its aim, with minor lapses — a section that forgets the purpose, a register mismatch, or a form that slightly underserves the urgency. |
 | 5–8 | Piece wanders from its aim, or the form undermines the intention. The writing is technically present but fails at its stated function. A persuasive essay that does not persuade; a technical document that obscures the procedure it describes; a short story that loses its stakes midway. |
 | 2–4 | The form works against the purpose. The piece seems to have a purpose in mind but has chosen tools that actively oppose it. |
@@ -75,7 +75,7 @@ Is the voice consistent, alive, and calibrated to the form? Style is the second 
 
 | Score | Anchor |
 |-------|--------|
-| 22–25 | Voice is consistent, alive, and perfectly calibrated to form and purpose. These are sentences that only this writer could write — or, for a deliberately impersonal form like technical documentation, sentences that have been stripped of personality in exactly the right way. The style neither calls attention to itself nor disappears into cliché. |
+| 22–25 | Voice is consistent, alive, and perfectly calibrated to form and purpose. These are sentences that only this writer could write — or, for a deliberately impersonal form like technical documentation, sentences that have been stripped of personality in exactly the right way. The style neither calls attention to itself nor disappears into cliché. *Amendment v1.1: A text that performs its argument at the sentence level — in which the prose demonstrates the qualities it advocates, argues for, or embodies — scores in the top band when the demonstration is consistent and achieved. Sentence-level performance that is partial or intermittent does not disqualify the top band but should be noted.* |
 | 16–21 | Strong voice with minor inconsistencies. A few generic sentences. One tonal slip — a moment of unearned formality, an inappropriate colloquialism, a metaphor that doesn't fit the register. The style holds overall even where it wobbles. |
 | 10–15 | Some distinctive moments but style is not yet stable or earned. The voice is recognizable in places but lapses into generic prose in others. The piece has not yet found a consistent register. |
 | 4–9 | Voice inconsistent, generic, or wrong for the form. The prose reads as if assembled from available parts rather than chosen for this piece. Clichés, hedges, and filler phrases dominate. The style does not serve the content. |
@@ -116,3 +116,4 @@ Amendments never reduce the point totals or change the dimension weights without
 | Version | Date | Trigger | Change |
 |---------|------|---------|--------|
 | v1.0 | 2026-04-23 | Initial | Five-dimension 100-point rubric seeded |
+| v1.1 | 2026-04-25 | Cluster A ratified | Added self-demonstrating text modifier to Purpose top band (13-15) and Style top band (22-25). Cluster A: six identifications across two texts (0001, 0002), two forms (political essay, style guide), five reviewers. Forward-only. |
