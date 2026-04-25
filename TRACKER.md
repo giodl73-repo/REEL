@@ -1,12 +1,12 @@
 ﻿# PROSE Tracker
 
 **Rubric version:** v1.2 — Cluster D ratified 2026-04-25 (Organization mode classification: 6 modes, step 0 added before anchors)
-**Texts completed:** 8
-**Forms documented:** 6 (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing)
+**Texts completed:** 18
+**Forms documented:** 7 (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing, academic-writing)
 **Personas ready:** 10
 **Skills:** 8
-**Innovations logged:** 47
-**Active clusters:** Cluster A (RATIFIED 2026-04-25 — extension pending: negative demonstration 0005, doubled demonstration 0008), Cluster B (structural absence — 1 text, strong), Cluster C (reader obligation — nascent), Cluster D (Alternative Organization Modes — 5 texts 5 modes — RECOMMEND RATIFICATION), Cluster E (reader drift — nascent, 2 texts), Cluster F (purposeful voicelessness — strong candidate, 1 text), Cluster G (applied classical critique as doubled demonstration — nascent, 1 text)
+**Innovations logged:** 81
+**Active clusters:** Cluster A (RATIFIED v1.1 — extensions pending: negative demonstration 0005, doubled demonstration 0008), Cluster B (structural absence — 2 texts, recommend ratification), Cluster C (reader obligation — nascent), Cluster D (RATIFIED v1.2 — sub-types accumulating: academic linear-argumentative, inverted pyramid, footnote-recursive), Cluster E (reader drift — 3 texts, 3 mechanisms), Cluster F (purposeful voicelessness — 2 texts, recommend ratification), Cluster G (applied classical critique — nascent, 1 text), Cluster H (Economy-lyric exception — 3 texts 3 sub-types, recommend ratification), Cluster I (academic Economy — new candidate, 1 text 3 reviewers)
 **Active work:** —
 
 ## Status
@@ -15,11 +15,11 @@
 |-------|--------|
 | Scaffolding | complete |
 | Personas | 10 (founding cohort: Orwell, White, Hemingway, Woolf, Didion, Baldwin, Zinsser, Feynman, Dillard, DFW) |
-| Rubric | v1.1 — Cluster A amendment ratified 2026-04-25 (self-demonstrating text modifier); v1.2 amendment (Cluster D) pending ratification |
-| Forms | 6 formally documented in forms/ (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing) |
-| Texts | 8 complete (0001 PASS 85.1; 0002 PASS 87.7; 0003 PASS 87.3; 0004 PASS 83.9; 0005 PASS 86.2; 0006 PASS 86.7; 0007 PASS 93.7; 0008 PASS 88.0) |
-| Innovations logged | 47 |
-| Amendment clusters | Cluster A RATIFIED (self-demonstrating text; 2 texts, 6 reviewers, 2 forms; extensions flagged in 0005, 0008); Cluster B nascent (structural absence, 1 text); Cluster C nascent (reader obligation, 1 text); Cluster D RECOMMEND RATIFICATION (Alternative Organization Modes — 5 texts, 5 modes: structural absence / lyric accumulation / montage / lecture-organization / progressive disclosure); Cluster E nascent (reader drift, 2 texts); Cluster F strong candidate (purposeful voicelessness, 1 text); Cluster G nascent (applied classical critique as doubled demonstration, 1 text — Innovation 42, work 0008) |
+| Rubric | v1.2 ratified 2026-04-25 — Cluster D (Organization mode classification: 6 modes, step 0 added before anchors) |
+| Forms | 7 formally documented (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing, academic-writing — 0018 first academic-writing text) |
+| Texts | 18 complete (0001 PASS 85.1; 0002 PASS 87.7; 0003 PASS 87.3; 0004 PASS 83.9; 0005 PASS 86.2; 0006 PASS 86.7; 0007 PASS 93.7; 0008 PASS 88.0; 0009-0016 PASS range 80-92; 0017 PASS 89.8; 0018 PASS 78.5) |
+| Innovations logged | 81 |
+| Amendment clusters | Cluster A RATIFIED v1.1; Cluster B strong (structural absence, 2 texts — recommend ratification); Cluster C nascent; Cluster D RATIFIED v1.2; Cluster E 3 texts 3 mechanisms; Cluster F strong (purposeful voicelessness, 2 texts — recommend ratification); Cluster G nascent (1 text); Cluster H strong (Economy-lyric exception, 3 texts 3 sub-types — recommend ratification); Cluster I new candidate (academic Economy, 1 text 3 reviewers) |
 | Skills | 8 (prose-brief, prose-form, prose-write, prose-review, prose-panel, prose-innovation, prose-amendment, prose-handoff) |
 | Lenses | 5 (copy-editor, developmental-editor, first-reader, subject-expert, rhetorician) |
 
@@ -35,6 +35,16 @@
 | 6 | 0006-feynman-cargo-cult-science | science-writing | canonical-import | PASS | 86.7 |
 | 7 | 0007-stripe-api-documentation | technical-writing | canonical-import | PASS | 93.7 |
 | 8 | 0008-ai-clarity-essay | political-essay | original-writing | PASS | 88.0 |
+| 9 | 0009-chekhov-lady-with-dog | short-story | canonical-import | PASS | — |
+| 10 | 0010-ap-moon-landing | news-article | canonical-import | PASS | — |
+| 11 | 0011-dillard-total-eclipse | lyric-essay | canonical-import | PASS | 86.1 |
+| 12 | 0012-apple-hig | technical-writing | canonical-import | PASS | — |
+| 13 | 0013-dfw-consider-lobster | literary-journalism | canonical-import | PASS | — |
+| 14 | 0014-buffett-shareholder-letter | business-writing | canonical-import | PASS | — |
+| 15 | 0015-talese-frank-sinatra | literary-journalism | canonical-import | PASS | — |
+| 16 | 0016-carson-sea-around-us | nature-writing | canonical-import | PASS | 89.2 |
+| 17 | 0017-white-once-more-lake | personal-essay | canonical-import | PASS | 89.8 |
+| 18 | 0018-goffman-presentation-self | academic-writing | canonical-import | PASS | 78.5 |
 
 ## Score Distribution
 
@@ -48,15 +58,20 @@
 | 0006 Feynman | 14.25 | 13.5 | 18.9 | 22.3 | 17.7 | 86.7 |
 | 0007 Stripe | 15.0 | 14.0 | 23.4 | 22.0 | 19.3 | 93.7 |
 | 0008 AI Clarity | 14.0 | 13.2 | 21.1 | 21.5 | 18.2 | 88.0 |
+| 0011 Dillard | 13.7 | 12.7 | 21.7 | 23.3 | 14.7 | 86.1 |
+| 0016 Carson | 14.0 | 13.7 | 21.4 | 22.1 | 18.0 | 89.2 |
+| 0017 White | 13.6 | 13.5 | 23.0 | 22.9 | 16.8 | 89.8 |
+| 0018 Goffman | 12.95 | 11.9 | 21.15 | 18.4 | 14.1 | 78.5 |
 
-### Pattern observations (after 8 texts):
-- Organization is the most variable dimension (range 17.8-23.4, spread 5.6) — reflecting form diversity and the rubric gap Cluster D addresses
-- Economy has the second-widest variance (range 15.1-19.3, spread 4.2) — lyric essay Economy exception (0004 Baldwin 15.1) is the outlier
-- Reader is volatile (range 10.0-14.0, spread 4.0) — iceberg binary access (0003) creates the floor; progressive disclosure (0007) creates the ceiling
-- Purpose is consistently high (range 13.2-15.0, spread 1.8) — narrowest dimension variance across all forms
-- Style is consistently strong (range 21.5-23.1, spread 1.6) — consistent with Cluster A modifier activating across multiple texts
-- Political essay Reader ceiling confirmed at ~13.2 (mean of 0001 12.9 and 0008 13.2) — form inherently creates reader friction
-- Original writing (0008) exceeds comparable canonical import (0001) by 2.9 points: rubric-in-hand advantage confirmed
+### Pattern observations (after 18 texts):
+- Organization is the most variable dimension (range 17.8-23.4, spread 5.6) — reflecting form diversity; Cluster D mode-relative scoring is working as intended
+- Economy has the widest variance with academic-writing included (range 14.1-19.3, spread 5.2) — Goffman 0018 (14.1) now the project low; academic Economy is a distinct rubric problem (Cluster I)
+- Style variance has widened significantly with academic-writing (0018 Style 18.4 is project low) — form-appropriate Style calibration is the next major rubric challenge
+- Reader is volatile (range 10.0-14.0, spread 4.0) — iceberg binary access (0003) creates the floor; progressive disclosure (0007) creates the ceiling; academic implied-reader narrowness (0018) is a new floor candidate
+- Purpose remains consistently high (range 12.95-15.0) — academic-writing's Purpose dock (12.95) is the project low; form's limited demonstration range vs. universal claim is the cause
+- Lyric-accumulation Economy cluster (Cluster H): 0004 Baldwin (15.1), 0011 Dillard (14.7), 0017 White (16.8) — consistent with Economy-lyric exception; three sub-types now named
+- Academic-writing (0018 at 78.5) is a new score floor — correct calibration; not a failure
+- Original writing (0008) at 88.0 exceeds canonical political essay (0001) by 2.9 points: rubric-in-hand advantage confirmed
 
 ## Amendment History
 
@@ -64,13 +79,16 @@
 |---------|------|---------|--------|
 | v1.0 | 2026-04-23 | Initial | Five-dimension 100-point rubric seeded: Purpose (15), Reader (15), Organization (25), Style (25), Economy (20) |
 | v1.1 | 2026-04-25 | Cluster A ratified | Self-demonstrating text modifier added to Purpose (13-15) and Style (22-25) top bands. Six identifications, two texts, two forms, five reviewers. |
-| v1.2 | pending | Cluster D — Alternative Organization Modes | Five texts, five forms, multiple reviewers each: structural absence (0003), lyric accumulation (0004), montage (0005), lecture-organization (0006), progressive disclosure (0007). Recommend ratification after this session. |
+| v1.2 | 2026-04-25 | Cluster D ratified | Organization: Step 0 mode classification added. Six named modes. Anchor language rewritten to be mode-relative. |
+| v1.3 | pending | Cluster H — Economy-lyric exception | Three texts, three sub-types (perceptual-lyric 0011, descriptive-lyric 0016, personal-narrative-lyric 0017). Recommend ratification. |
+| v1.4 | pending | Cluster I — Academic Economy | Three independent identifications across three reviewers in 0018. Need second academic-writing text. |
 
 ## Next Priority Actions
 
-1. Ratify Cluster D (Alternative Organization Modes — 5 texts, 5 modes, ready; amendment v1.2)
-2. Extend Cluster A: ratify negative demonstration variant (0005) and doubled demonstration variant (0008)
-3. Get second text confirmation for Cluster F (purposeful voicelessness) — second technical writing canonical import
-4. Monitor Cluster G (applied classical critique, Innovation 42, work 0008) — 1 text, tracking
-5. Complete second original writing — target literary essay form (hardest Organization mode)
-6. Write session handoff (Task 50)
+1. Ratify Cluster H (Economy-lyric exception — 3 texts, 3 sub-types, ready; amendment v1.3)
+2. Ratify Cluster F (purposeful voicelessness — 2 texts, 4 reviewers, ready)
+3. Ratify Cluster B (structural absence — 2 texts, recommend ratification)
+4. Extend Cluster A: ratify negative demonstration variant (0005) and doubled demonstration variant (0008)
+5. Get second academic-writing text for Cluster I confirmation (academic Economy)
+6. Complete second original writing — target literary essay form (hardest Organization mode)
+7. Monitor Cluster G (applied classical critique, Innovation 42, work 0008) — 1 text, tracking

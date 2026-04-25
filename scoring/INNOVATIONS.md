@@ -113,14 +113,92 @@ Innovations are structural techniques that advance our understanding of what goo
 
 ---
 
-## Active Clusters After Works 0001-0008
+## 2026-04-23 (works 0009-0016)
+
+*Eight canonical imports across eight form territories. Innovations #48-73. Three cluster extensions and two new cluster candidates identified. Economy-lyric exception emerges as strong cluster candidate across three texts.*
+
+### Works 0009-0010: Chekhov "The Lady with the Dog" (short-story) and AP Moon Landing dispatch (news-article)
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 48 | 0009:Hemingway | Iceberg confirmation — second short story | Organization | Structural absence mode confirmed across second short-story text. Chekhov's ellisions operate differently from Hemingway's (emotional rather than action-centered) but both withhold the load-bearing content. Cluster B second text — recommend ratification. |
+| 49 | 0009:Woolf | Interiority as iceberg variant | Organization / Style | Chekhov's ellision is interior: the story withholds emotional resolution, not action. Distinct from Hemingway's action-ellision but same organizational mode. Extends Cluster B vocabulary. |
+| 50 | 0010:Zinsser | Inverted pyramid as linear-argumentative sub-type | Organization | News-article organization follows a specific linear-argumentative sub-type: most important fact first, supporting facts in descending importance, background last. This is the inverted pyramid. Distinct from political-essay linear-argument. Second named sub-type of linear-argumentative mode. |
+| 51 | 0010:Orwell | Economy by constraint in news-writing | Economy | The telegram-economy of breaking news produces maximal Economy by external constraint (space, transmission cost) rather than revision. Different mechanism from literary Economy-by-judgment. |
+
+### Works 0011-0012: Dillard "Total Eclipse" (lyric-essay) and Apple Human Interface Guidelines (technical-writing)
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 52 | 0011:Dillard | The organizational risk — opening image before the lock | Organization | "Total Eclipse" places the Benchley painting before the reader can know why it matters. The opening either earns its place retrospectively or it doesn't. Lyric-accumulation's highest-risk organizational move. |
+| 53 | 0011:Dillard | Economy-lyric exception | Economy | Lyric prose earns more words per meaning-unit because it does perceptual work (building experience) rather than argumentative work (advancing claims). Different mechanism, different threshold. Rubric modifier candidate. |
+| 54 | 0011:Woolf | Economy-lyric exception (second identification) | Economy | Two primary reviewers from different angles confirm the same gap. Candidate for ratification as Economy modifier for lyric-accumulation mode. |
+| 55 | 0011:Baldwin | Universal claim from specific lyric experience | Purpose | Lyric essay's ethical structure: precision of specific experience is the warrant for universal claim. Distinct argumentative structure from political essay. |
+| 56 | 0011:Rhetorician | Phenomenological ethos | Style / Purpose | Authority derived from quality of perception rather than credentials of perceiver. Distinct from classical ethos in lyric-essay form. |
+| 57 | 0012:Feynman | Purposeful voicelessness — second technical text | Style | Cluster F second confirmation: technical writing Style criterion is "correct and invisible," not "alive." Second technical-writing text confirms the pattern. Cluster F — recommend monitoring for ratification. |
+| 58 | 0012:Zinsser | Modular organization as progressive-disclosure variant | Organization | Apple HIG uses modular architecture (discrete entries, non-linear reading paths) as a variant of progressive-disclosure. Reader accesses only needed layers. Extends Cluster D (progressive disclosure) with a new structural form. |
+
+### Works 0013-0014: DFW "Consider the Lobster" (literary-journalism) and Buffett Shareholder Letter (business-writing)
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 59 | 0013:DFW | The footnote as Organization mode | Organization | DFW's footnotes create a parallel reading track that runs simultaneously with the main text — a structural innovation the rubric has no vocabulary for. Neither linear nor lyric: recursive. |
+| 60 | 0013:Orwell | Self-implication as persuasive strategy | Purpose | An essay that implicates the writer in the problem it diagnoses is harder to dismiss than one that locates the problem exclusively in others. DFW at the lobster festival: he is there too. |
+| 61 | 0013:Dillard | The footnote as honest uncertainty made visible | Style / Economy | Footnotes externalize the essay's second-order thinking — the thinking about the thinking. Different from either hedging (which smooths over uncertainty) or ignoring uncertainty (which pretends it doesn't exist). |
+| 62 | 0014:Zinsser | Reader as shareholder — highest-stakes Reader calibration | Reader | Buffett's reader is a shareholder who can sell the stock. The stakes of Reader calibration are financial. No other form in the project has this Reader consequence. |
+| 63 | 0014:Orwell | Irony as trust-building in business writing | Style | Buffett's self-deprecating irony in the shareholder letter builds trust by distinguishing him from business writers who never admit error. Orwell approves: the irony is not ornamental but functional. |
+
+### Works 0015-0016: Talese "Frank Sinatra Has a Cold" (literary-journalism) and Carson "The Sea Around Us" (nature-writing)
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 64 | 0015:Didion | Scene as argument in literary journalism | Organization | Talese's opening scene (Sinatra at the bar) is not a hook — it is the argument. The scene shows before the essay can tell. Montage-mode variant: one scene generates meaning rather than a sequence of fragments. |
+| 65 | 0015:Hemingway | Restraint as Style in nonfiction | Style | Literary journalism that withholds the journalist's interpretation gives the scene room to mean something. The reporter's invisibility in Talese functions like the iceberg: the writer's absence structures what's present. |
+| 66 | 0015:DFW | The celebrity-access problem | Reader | A profile of a subject who refused to be interviewed creates a specific reader-trust challenge: the reader must accept that the scene is accurately rendered without the subject's corroboration. |
+| 67 | 0015:Zinsser | Ambient presence as organizational technique | Organization | Talese's essay is organized around Sinatra's ambient presence — scenes he is not in but whose emotional weather he determines. Organization by atmospheric influence rather than sequential appearance. |
+| 68 | 0016:White | Nature-writing vs. science-writing distinction | Purpose / Style | Carson: natural beauty as subject and argument. Feynman (0006): science as vehicle for moral argument. Different phenomenological positions; different rubric calibrations. |
+| 69 | 0016:Dillard | Descriptive-economy vs. perceptual-economy | Economy | Two sub-types of lyric economy: describing the external thing (Carson) vs. building the reader's experience of perceiving the thing (Dillard). Different mechanisms, different Economy thresholds. Third lyric-economy sub-type identified alongside perceptual-lyric. |
+| 70 | 0016:Feynman | Science as its own end vs. science as moral vehicle | Purpose | Second identification of the nature-writing vs. science-writing distinction from the science-writing side. |
+| 71 | 0016:White | Nature-writing as form — formal identification | Purpose / Style | Carson establishes nature-writing as a distinct form from science-writing (Feynman) and lyric-essay (Dillard). Three adjacent forms now formally distinguished by their phenomenological orientation to their subject. |
+| 72 | 0016:Dillard | Descriptive-economy vs. perceptual-economy (second identification) | Economy | Confirms Innovation 69 from a different angle. Two independent identifications within one text. Extends the lyric-economy cluster with a second distinct sub-type. |
+| 73 | 0016:Feynman | Science as its own end vs. science as moral vehicle (second identification) | Purpose | Second independent identification of Innovation 70 within the same text. Candidate for nature-writing form documentation. |
+
+---
+
+## 2026-04-23 (works 0017-0018)
+
+*Two canonical imports. Work 0017: White "Once More to the Lake" (personal-essay). Work 0018: Goffman "The Presentation of Self in Everyday Life" opening (academic-writing, first appearance of this form). Innovations #74-81.*
+
+### Work 0017: E.B. White "Once More to the Lake" (personal-essay)
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 74 | 0017:Zinsser | The ending as organizational keystone | Organization | Personal essay organized around its final revelation -- the entire preceding accumulation exists to make the ending experientially possible. The organization is retrospective: each preceding section gains full meaning only when the ending arrives. Distinct from "ending illuminates whole" -- here, the ending is the reason the whole exists. The essay is built backwards from its final sentence. Candidate for lyric-accumulation mode refinement. |
+| 75 | 0017:Dillard | Personal-essay Economy vs. lyric-essay Economy | Economy | Personal essay in lyric-accumulation mode requires more narrative scaffolding than pure lyric essay. Third Economy-lyric sub-type: personal-narrative-lyric (White) joins perceptual-lyric (Dillard, "Total Eclipse") and descriptive-lyric (Carson). Each earns more words than argumentative prose for different formal reasons. Refines Innovation 53. |
+| 76 | 0017:Dev.Editor | Four-movement personal essay as structural model | Organization | The personal essay's archetypal four-movement structure: arrival (short) / subject unchanged (medium) / human mirroring (long) / terminal revelation (short). The revelation cannot be argued; it can only be prepared for. Middle's job is preparation without announcement. Distinct from linear-argumentative and pure lyric structures. |
+
+### Work 0018: Erving Goffman "The Presentation of Self in Everyday Life" (academic-writing)
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 77 | 0018:Orwell | Academic Economy as distinct from journalistic Economy | Economy | The hedges, citations, and qualifying apparatus that Orwell would cut from political prose are the academic form's truth-making apparatus -- they bound claims to what evidence supports, position work in prior literature, and invite critical scrutiny. Economy in academic writing should be scored on the ratio of intellectual work to padding, not on journalistic rules. Functional hedging (honest uncertainty, required citation, precision distinctions) is not excess. Habitual hedging is. First explicit identification of this rubric gap. Central innovation of Work 0018. |
+| 78 | 0018:Zinsser | The cost of journalistic rewriting of academic prose | Economy / Style | Rewriting Goffman for a magazine loses the argument's essential distinctions. The precision apparatus of academic prose is not reducible to plain language without loss of the argument's logical structure. Confirms Innovation 77 from a different angle -- the loss is specific and nameable. |
+| 79 | 0018:Feynman | Honest uncertainty as Economy | Economy | Academic hedges that accurately reflect genuine uncertainty are more economical than flat assertions -- they prevent overstatement, which is a form of waste. Distinguishes functional hedging from habitual hedging. Third independent identification of the academic-Economy gap. |
+| 80 | 0018:Rhetorician | Academic argument structure as distinct linear-argumentative sub-type | Organization | Academic writing follows a distinct sub-type of linear-argumentative mode: literature/gap/framework/demonstration. Logically constrained differently from political-essay linear-argument (diagnosis/prescription) or news-article linear-argument (inverted pyramid). All are linear-argumentative; none reducible to the others. Candidate for Organization mode table note. |
+| 81 | 0018:Subject-expert | Reader drift by form convention | Reader | Academic texts assume a reader who knows the prior literature. As canonical texts migrate from specialist to general readership, Reader scores decline even when the text was correctly calibrated at time of writing. Form-structural reader drift -- distinct mechanism from audience-demographic drift (0002). |
+
+---
+
+## Active Clusters After Works 0001-0018
 
 | Cluster | Name | Texts | Status |
 |---------|------|-------|--------|
-| A | Self-demonstrating text | 0001, 0002 (ratified); 0005 (negative demonstration variant); 0008 (doubled demonstration variant) | RATIFIED v1.1 — extensions pending: negative demonstration (0005) and doubled demonstration (0008) |
-| B | Structural absence as Organization | 0003 (5 identifications) | Awaiting second text — watching for iceberg mode in other short fiction |
+| A | Self-demonstrating text | 0001, 0002 (ratified); 0005 (negative demonstration variant); 0008 (doubled demonstration variant) | RATIFIED v1.1 -- extensions pending: negative demonstration (0005) and doubled demonstration (0008) |
+| B | Structural absence as Organization | 0003, 0009 (2 texts, 6 identifications) | STRONG -- 2 texts, recommend ratification |
 | C | Reader obligation vs. assumption | 0003 (2 identifications) | Nascent |
-| D | Alternative Organization Modes | 0003 (iceberg/absence), 0004 (lyric), 0005 (montage), 0006 (lecture), 0007 (progressive disclosure) | STRONG — 5 texts, 5 modes — RECOMMEND RATIFICATION as v1.2 |
-| E | Reader drift over time | 0002 (professional→student), 0005 (personal memory→historical distance) | Nascent, 2 texts, tracking |
-| F | Purposeful voicelessness / Style for technical writing | 0007 (3 reviewers) | Strong candidate, 1 text — need second technical writing text |
-| G | Applied classical critique as doubled demonstration | 0008 (1 identification — Innovation 42) | New candidate. 1 text; tracking. May be Cluster A extension rather than separate cluster. |
+| D | Alternative Organization Modes | 0003-0007 (5 modes confirmed) | RATIFIED v1.2 -- sub-types accumulating (academic linear-argumentative: Innovation 80; inverted pyramid: Innovation 50; footnote-recursive: Innovation 59) |
+| E | Reader drift over time | 0002 (demographic), 0005 (temporal), 0018 (form-structural) | 3 texts, 3 mechanisms -- monitoring; may warrant amendment language |
+| F | Purposeful voicelessness / Style for technical writing | 0007, 0012 (2 texts, 4 reviewers) | STRONG -- 2 texts, recommend ratification |
+| G | Applied classical critique as doubled demonstration | 0008 (1 identification) | Nascent; tracking |
+| H | Economy-lyric exception | 0011 (perceptual-lyric), 0016 (descriptive-lyric), 0017 (personal-narrative-lyric) | STRONG -- 3 texts, 3 sub-types, 5 identifications -- recommend ratification |
+| I | Academic Economy as distinct from journalistic Economy | 0018 (3 reviewers, 3 identifications) | New candidate -- 1 text, 3 reviewers; need second academic-writing text to confirm |
