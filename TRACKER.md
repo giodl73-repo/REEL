@@ -1,6 +1,6 @@
 ﻿# PROSE Tracker
 
-**Rubric version:** v1.2 — Cluster D ratified 2026-04-25 (Organization mode classification: 6 modes, step 0 added before anchors)
+**Rubric version:** v1.3 — Cluster D ratified 2026-04-25 (Organization mode classification: 6 modes, step 0 added before anchors)
 **Texts completed:** 18
 **Forms documented:** 7 (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing, academic-writing)
 **Personas ready:** 10

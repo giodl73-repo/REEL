@@ -1,6 +1,6 @@
-# PROSE Rubric v1.2
+# PROSE Rubric v1.3
 
-*Seeded 2026-04-25. v1.1: Cluster A (self-demonstrating text). v1.2: Cluster D (Organization modes — five confirmed modes across five texts and twelve innovations; the single largest rubric change in the founding sprint).*
+*Seeded 2026-04-25. v1.1: Cluster A. v1.2: Cluster D (Organization modes). v1.3: Clusters B + F + H — iceberg clarification, purposeful voicelessness, lyric Economy exception.*
 
 **Forward-only. Amendments ratified from clustered innovations (2+ across 2+ texts).**  
 **Advisory threshold: < 60. Binding threshold: 60+.**
@@ -70,6 +70,8 @@ Before applying anchors, name the mode the piece is using. Score the piece again
 
 *Mixed modes:* some texts operate in two modes simultaneously (e.g., Didion's lyric accumulation with montage elements). Identify the primary mode and score accordingly; note the secondary mode.
 
+*Cluster B note (structural absence, v1.3):* In structural-absence mode, omission is architecture, not incompleteness. A first reader who misses the central subject — who does not know what "the operation" is in Hemingway's "Hills Like White Elephants," or who cannot name what the two characters are negotiating — is evidence that the iceberg is working, not evidence of an Organization failure. Do not score structural-absence mode against the reader's first-read comprehension. Score it against the deliberateness of the withholding: is every omission chosen, or does the text withhold accidentally (confusion rather than silence)?
+
 ### Anchors (applied within the identified mode)
 
 The anchor language describes what success looks like in the identified mode. "Inevitable architecture" means different things for a Hemingway story (where inevitability is in the withholding) than for a Stripe documentation page (where it is in the layering).
@@ -88,6 +90,8 @@ The anchor language describes what success looks like in the identified mode. "I
 
 Is the voice consistent, alive, and calibrated to the form? Style is the second largest dimension because it is the dimension most writers undervalue and most readers feel first. Style is not decoration — it is how meaning is carried at the sentence level. The wrong voice for the form is as serious a failure as the wrong structure; the right voice makes every other dimension easier.
 
+*Cluster F note — Purposeful voicelessness (v1.3):* In technical and functional writing forms (technical-writing, documentation, some marketing-copy), the absence of a distinguishable authorial voice IS the stylistic achievement. "Purposeful voicelessness" — prose that is correct, consistent, and utterly invisible — scores at the top of the Style band for these forms. The criterion "alive, consistent, calibrated to the form" must be interpreted form-sensitively: for technical writing, "alive" means "serves the user's task without friction," not "has distinctive personality." Do not score technical prose against the literary standard of memorable sentences. Score it against the technical standard: does every sentence do its job without calling attention to itself?
+
 ### Anchors
 
 | Score | Anchor |
@@ -103,6 +107,10 @@ Is the voice consistent, alive, and calibrated to the form? Style is the second 
 ## E — Economy (20 pts)
 
 Is every word earning its place? Economy is not about length — a long piece can be economical; a short piece can be padded. Economy is about the ratio of meaning to words. The economical writer has considered every sentence and found that it must be there; the uneconomical writer has accepted every sentence that arrived. The enemy of economy is not length; it is the redundant phrase, the weak qualifier, the sentence that says what the previous sentence already said.
+
+*Cluster H note — Lyric Economy exception (v1.3):* In lyric forms (lyric-essay, personal-essay, literary-essay, nature-writing), a sentence may earn more words than strict argumentative economy would allow if it is performing **perceptual work** — making the reader see, feel, or experience something — rather than argumentative work. "Every word earning its place" in lyric prose means every word contributing to the perception, not necessarily every word reducible to its informational minimum. A lyric sentence that uses 20 words where 10 would do argumentatively may still score high on Economy if those 20 words are doing 20 units of perceptual work. Conversely, a lyric sentence that uses 20 words to do 5 units of perceptual work is uneconomical even if the 20 words are individually beautiful. Score lyric Economy on the ratio of perceptual work to padding — not on compliance with Orwell's rules.
+
+*Academic Economy note (Cluster I, forming):* In academic writing, qualifying apparatus (hedges, citations, conditional framing) is the form's truth-making mechanism, not waste. "It could be argued that X, following Y (1954)" is not wasted words — it is the form's way of locating a claim in a conversation and assigning its degree of certainty. Score academic Economy on the ratio of intellectual work to genuine padding (throat-clearing, unnecessary summary, repetition of prior points) — not on whether the prose would survive Orwell's six rules.*
 
 ### Anchors
 
@@ -135,3 +143,4 @@ Amendments never reduce the point totals or change the dimension weights without
 | v1.0 | 2026-04-23 | Initial | Five-dimension 100-point rubric seeded |
 | v1.1 | 2026-04-25 | Cluster A ratified | Added self-demonstrating text modifier to Purpose top band (13-15) and Style top band (22-25). Cluster A: six identifications across two texts (0001, 0002), two forms (political essay, style guide), five reviewers. Forward-only. |
 | v1.2 | 2026-04-25 | Cluster D ratified | Organization: added Step 0 — mode classification before anchors. Six named modes: linear-argumentative, structural-absence (iceberg), lyric-accumulation, montage/fragmentation, lecture/spiral, progressive-disclosure. Anchor language rewritten to be mode-relative rather than linear-default. Cluster D: 12 innovations across 5 texts (0003-0007), 5 modes confirmed. Largest single amendment in the founding sprint. Forward-only. |
+| v1.3 | 2026-04-25 | Clusters B + F + H ratified | (B) Organization: structural-absence clarification — omission is architecture; first-reader confusion in iceberg mode is evidence of success, not failure. (F) Style: purposeful voicelessness note — in technical/functional forms, invisible voice IS the stylistic achievement; do not score against literary distinctiveness. (H) Economy: lyric Economy exception — in lyric forms, sentences performing perceptual work earn more length than argumentative Economy allows; score on ratio of perceptual work to padding. Academic Economy note (Cluster I, forming) also added. Forward-only. |
