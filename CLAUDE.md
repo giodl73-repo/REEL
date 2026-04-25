@@ -88,11 +88,40 @@ sources: []
 ---
 ```
 
+## Current State (as of 2026-04-25)
+
+- **Rubric:** v1.2 — Organization now has Step 0 (mode classification: 6 modes confirmed)
+- **Texts:** 8 complete (0001-0008); directories 0009-0018 created but empty
+- **Innovations:** 47 logged
+- **Clusters ratified:** A (self-demonstrating text → v1.1), D (Organization modes → v1.2)
+- **Clusters pending:** B (iceberg, 1 text away — run 0009 Chekhov), F (voicelessness, 1 text away — run 0012 Apple HIG)
+- **Score range:** 83.9 (Baldwin) to 93.7 (Stripe docs)
+- **Project high:** 93.7 (Stripe) canonical; 88.0 (The Fog Machine) original
+
+## Immediate Next Actions
+
+**Run works 0009-0018.** All briefs are in `docs/handoff/2026-04-25-session-2.md`. Each work needs `prose-review` (assignment.md + text-description.md) then `prose-panel` (5 reviewer files + SUMMARY.md).
+
+Priority order:
+1. **0009 Chekhov** — confirms Cluster B (Woolf primary)
+2. **0010 AP Moon Landing** — adds inverted pyramid as 7th Organization mode
+3. **0011 Dillard** — Dillard as primary first time (lyric Economy exception)
+4. **0012 Apple HIG** — confirms Cluster F (White + Zinsser name voicelessness)
+5. **0013 DFW** — DFW as primary first time (Cluster C evidence)
+6. **0014 Buffett** — first business-communication text
+7. **0015 Talese** — first feature-writing text
+8. **0016 Carson** — White as primary on someone else's text
+9. **0017 White "Once More to the Lake"** — Zinsser as primary first time
+10. **0018 Goffman** — first academic-writing text; will score lowest (~78-84, correct)
+
+After 0009 + 0012: apply Cluster B and F amendments (v1.3).
+After all 10: score database update, then original writing sprint.
+
 ## Session Resume Protocol
 
-1. Read latest `docs/handoff/YYYY-MM-DD-<slug>.md`
+1. Read latest `docs/handoff/YYYY-MM-DD-<slug>.md` (most recent: `2026-04-25-session-2.md`)
 2. Confirm rubric version via `scoring/RUBRIC.md` header
-3. Report in one sentence: rubric version + most recent text + top 1-3 priorities
+3. Report in one sentence: rubric version + most recent text + top priority
 4. Do NOT re-read full CLAUDE.md or TRACKER unless instructed
 
 ## Editorial Rules
