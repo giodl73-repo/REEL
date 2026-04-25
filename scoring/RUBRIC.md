@@ -1,6 +1,6 @@
-# PROSE Rubric v1.1
+# PROSE Rubric v1.2
 
-*Seeded 2026-04-23. Amended 2026-04-25 (Cluster A ratified: self-demonstrating text). Five dimensions check every aspect of a piece of writing — what it is for, who it is for, how it moves, how it sounds, and whether it earns every word.*
+*Seeded 2026-04-25. v1.1: Cluster A (self-demonstrating text). v1.2: Cluster D (Organization modes — five confirmed modes across five texts and twelve innovations; the single largest rubric change in the founding sprint).*
 
 **Forward-only. Amendments ratified from clustered innovations (2+ across 2+ texts).**  
 **Advisory threshold: < 60. Binding threshold: 60+.**
@@ -53,17 +53,34 @@ Who is reading? What do they bring to the text, and what do they need from it? T
 
 ## O — Organization (25 pts)
 
-Does the architecture serve the content? Does the sequence create momentum? Organization is the largest single dimension because structure is the hardest problem in writing — and the most consequential. A well-organized piece makes its shape feel inevitable. A poorly organized piece forces the reader to do the work the writer should have done.
+Does the architecture serve the content? Organization is the largest single dimension because structure is the hardest problem in writing and the most consequential. But "well-organized" means different things in different forms. A short story and a technical manual are both well-organized when their structure is right for what they are doing — not when they match the same template.
 
-### Anchors
+### Step 0 — Identify the Organization mode (Cluster D amendment, v1.2)
+
+Before applying anchors, name the mode the piece is using. Score the piece against the demands of that mode, not against a universal standard.
+
+| Mode | Definition | Primary forms | What success looks like |
+|------|-----------|---------------|------------------------|
+| **Linear-argumentative** | Point → point → conclusion; sequence is logical necessity | political-essay, academic-writing, news-article, business-communication | No section could be elsewhere; opening earns the close; middle does necessary work |
+| **Structural absence (iceberg)** | What is withheld structures what is shown; the unsaid carries as much weight as the said | short-story, flash-fiction | Every omission is deliberate; the reader completes the architecture; nothing is absent by accident |
+| **Lyric accumulation** | Argument through emotional logic; revelation builds through accumulated perception, not sequential reasoning | literary-essay, lyric-essay, personal-essay | Each section gains meaning in retrospect; ending illuminates the whole; the wave breaks at the close |
+| **Montage / fragmentation** | Form mirrors content; breaks, juxtapositions, and gaps ARE the argument | literary-journalism, experimental-prose | Each fragment adds to a pattern visible only in totality; the structure is self-demonstrating |
+| **Lecture / spiral** | Designed for attention spans, not re-reading; anecdote as anchor; digression that enriches and returns | science-writing, public-lecture, commencement-address | Audience is never lost; each return to the central claim arrives with more weight; the digression earns its place |
+| **Progressive disclosure** | Each layer earns access to the next; complexity introduced only when the reader can hold it | technical-writing, documentation, tutorial | Beginner's guide prepares the reference section; no concept introduced before its prerequisites |
+
+*Mixed modes:* some texts operate in two modes simultaneously (e.g., Didion's lyric accumulation with montage elements). Identify the primary mode and score accordingly; note the secondary mode.
+
+### Anchors (applied within the identified mode)
+
+The anchor language describes what success looks like in the identified mode. "Inevitable architecture" means different things for a Hemingway story (where inevitability is in the withholding) than for a Stripe documentation page (where it is in the layering).
 
 | Score | Anchor |
 |-------|--------|
-| 22–25 | Architecture is inevitable. No section could be placed elsewhere without loss. The sequence creates momentum — each section earns the next, and the close rewards the opening. The opening stakes a claim that the close fulfills; the middle does necessary work, not filling work. |
-| 16–21 | Strong organization with minor issues. One section that could plausibly be moved or cut. One transition that doesn't fully earn its place. The overall shape is right even where the details aren't. |
-| 10–15 | Piece knows roughly where it's going but takes unnecessary paths. The destination is identifiable but the route has detours — paragraphs that don't build on each other, a middle that marks time, a close that arrives but doesn't land. |
-| 4–9 | Sections in wrong order, missing transitions, no clear destination. The piece has material but has not organized it into an argument, narrative, or structure that the reader can follow. The writer has assembled but not built. |
-| 0–3 | No discernible organizing principle. The text is a collection of sentences or paragraphs without evident sequence, hierarchy, or movement. |
+| 22–25 | The architecture is exactly right for the mode. A linear argument has no section that could be elsewhere. An iceberg story withholds with complete control. A lyric essay accumulates to a revelation. A montage creates meaning no fragment generates alone. A lecture's digressions all return enriched. A progressive-disclosure document never loses a reader at any level. The structure feels inevitable because it is. |
+| 16–21 | Strong organization with minor mode-specific failures. One section that could move or cut. One transition that doesn't earn its place. One moment where the mode's logic breaks — a linear argument with an unsupported leap, an iceberg that tips its hand, a lyric that becomes literal. The overall shape is right even where details aren't. |
+| 10–15 | Correct mode, imperfect execution. The piece has chosen the right structure for its form but doesn't fully deliver on that structure's demands. A linear argument that marks time in the middle. An iceberg that withholds the wrong things. A lyric that accumulates but doesn't illuminate. A lecture that loses the audience between returns. |
+| 4–9 | Wrong mode for the form, or right mode with fundamental structural failures. A short story organized as a linear argument loses the iceberg. A political essay organized as lyric accumulation fails to argue. Or: the correct mode is attempted but the execution has collapsed — no sections build on each other, the sequence is arbitrary, the close doesn't reward the opening. |
+| 0–3 | No discernible organizing principle, or mode and form are so mismatched that the piece cannot succeed at either. The text is assembled but not built. |
 
 ---
 
@@ -117,3 +134,4 @@ Amendments never reduce the point totals or change the dimension weights without
 |---------|------|---------|--------|
 | v1.0 | 2026-04-23 | Initial | Five-dimension 100-point rubric seeded |
 | v1.1 | 2026-04-25 | Cluster A ratified | Added self-demonstrating text modifier to Purpose top band (13-15) and Style top band (22-25). Cluster A: six identifications across two texts (0001, 0002), two forms (political essay, style guide), five reviewers. Forward-only. |
+| v1.2 | 2026-04-25 | Cluster D ratified | Organization: added Step 0 — mode classification before anchors. Six named modes: linear-argumentative, structural-absence (iceberg), lyric-accumulation, montage/fragmentation, lecture/spiral, progressive-disclosure. Anchor language rewritten to be mode-relative rather than linear-default. Cluster D: 12 innovations across 5 texts (0003-0007), 5 modes confirmed. Largest single amendment in the founding sprint. Forward-only. |

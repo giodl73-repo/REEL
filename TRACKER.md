@@ -1,6 +1,6 @@
 ﻿# PROSE Tracker
 
-**Rubric version:** v1.1 — Cluster A amendment ratified 2026-04-25 (self-demonstrating text modifier added to Purpose and Style top bands)
+**Rubric version:** v1.2 — Cluster D ratified 2026-04-25 (Organization mode classification: 6 modes, step 0 added before anchors)
 **Texts completed:** 8
 **Forms documented:** 6 (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing)
 **Personas ready:** 10
