@@ -1,6 +1,6 @@
 ﻿# PROSE Tracker
 
-**Rubric version:** v1.3 — Clusters B + F + H ratified 2026-04-25 (structural absence, purposeful voicelessness, lyric Economy exception). Academic Economy note (Cluster I) added as forming.
+**Rubric version:** v1.4 — Clusters B + F + H ratified 2026-04-25 (structural absence, purposeful voicelessness, lyric Economy exception). Academic Economy note (Cluster I) added as forming.
 **Texts completed:** 24
 **Forms documented:** 9 (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing, academic-writing, personal-letter, marketing-copy)
 **Personas ready:** 10
