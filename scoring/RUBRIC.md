@@ -1,0 +1,118 @@
+# PROSE Rubric v1.0
+
+*Seeded 2026-04-23. Five dimensions check every aspect of a piece of writing — what it is for, who it is for, how it moves, how it sounds, and whether it earns every word.*
+
+**Forward-only. Amendments ratified from clustered innovations (2+ across 2+ texts).**  
+**Advisory threshold: < 60. Binding threshold: 60+.**
+
+---
+
+## The PROSE Framework (100 points total)
+
+| | Dimension | Pts | Core question |
+|-|-----------|-----|---------------|
+| **P** | **Purpose** | 15 | What is this piece for? Does the form serve the aim? |
+| **R** | **Reader** | 15 | Who is reading? Does the piece meet them where they are? |
+| **O** | **Organization** | 25 | Does the architecture serve the content? Does the sequence create momentum? |
+| **S** | **Style** | 25 | Is the voice consistent, alive, and calibrated to the form? |
+| **E** | **Economy** | 20 | Is every word earning its place? |
+
+---
+
+## P — Purpose (15 pts)
+
+What is this piece for? What must it accomplish? Is the form appropriate to the aim? Purpose is not the same as topic — a piece about climate change can have many different purposes (to persuade, to explain, to document, to memorialize). Reviewers should name the purpose before scoring it.
+
+### Anchors
+
+| Score | Anchor |
+|-------|--------|
+| 13–15 | Clear aim, fully served. The form and content consistently serve the stated purpose. Stakes are proportionate to subject — the piece does not treat urgent subjects as merely interesting, nor minor occasions as weighty. The piece accomplishes what it set out to do. |
+| 9–12 | Purpose mostly clear, with moments of uncertainty. The piece mostly serves its aim, with minor lapses — a section that forgets the purpose, a register mismatch, or a form that slightly underserves the urgency. |
+| 5–8 | Piece wanders from its aim, or the form undermines the intention. The writing is technically present but fails at its stated function. A persuasive essay that does not persuade; a technical document that obscures the procedure it describes; a short story that loses its stakes midway. |
+| 2–4 | The form works against the purpose. The piece seems to have a purpose in mind but has chosen tools that actively oppose it. |
+| 0–1 | No discernible purpose, or the aim is actively harmful to the reader or subject. |
+
+---
+
+## R — Reader (15 pts)
+
+Who is reading? What do they bring to the text, and what do they need from it? The reader dimension asks whether the piece has a clear sense of its audience and whether it meets that audience with the right assumed knowledge, the right register, and the right invitation. Reader awareness is not the same as condescension — assuming too little is a failure as surely as assuming too much.
+
+### Anchors
+
+| Score | Anchor |
+|-------|--------|
+| 13–15 | Meets the intended reader precisely. Right assumed knowledge — the piece neither explains what the reader already knows nor skips what they need. Right register — formal where formality serves, warm where warmth is called for, urgent where the subject demands it. The reader is invited in, not held at arm's length. |
+| 9–12 | Good reader awareness with minor mismatches. The piece has a clear sense of its audience and mostly meets them, with one or two lapses — an unexplained term, a tone shift, a moment of condescension or opacity. |
+| 5–8 | Either assumes too much or condescends. The piece has a sense of its reader but misjudges significantly — either leaving the reader behind with unexplained technical terms and assumed familiarity, or over-explaining in ways that signal distrust of the reader's intelligence. |
+| 2–4 | Significant reader mismatch. The piece's implicit reader is substantially different from the stated or obvious intended reader. The text fails to meet its audience at any consistent level. |
+| 0–1 | Reader is ignored or actively alienated. The piece seems indifferent to who is reading it, or is written in ways that exclude or dismiss the reader it claims to serve. |
+
+---
+
+## O — Organization (25 pts)
+
+Does the architecture serve the content? Does the sequence create momentum? Organization is the largest single dimension because structure is the hardest problem in writing — and the most consequential. A well-organized piece makes its shape feel inevitable. A poorly organized piece forces the reader to do the work the writer should have done.
+
+### Anchors
+
+| Score | Anchor |
+|-------|--------|
+| 22–25 | Architecture is inevitable. No section could be placed elsewhere without loss. The sequence creates momentum — each section earns the next, and the close rewards the opening. The opening stakes a claim that the close fulfills; the middle does necessary work, not filling work. |
+| 16–21 | Strong organization with minor issues. One section that could plausibly be moved or cut. One transition that doesn't fully earn its place. The overall shape is right even where the details aren't. |
+| 10–15 | Piece knows roughly where it's going but takes unnecessary paths. The destination is identifiable but the route has detours — paragraphs that don't build on each other, a middle that marks time, a close that arrives but doesn't land. |
+| 4–9 | Sections in wrong order, missing transitions, no clear destination. The piece has material but has not organized it into an argument, narrative, or structure that the reader can follow. The writer has assembled but not built. |
+| 0–3 | No discernible organizing principle. The text is a collection of sentences or paragraphs without evident sequence, hierarchy, or movement. |
+
+---
+
+## S — Style (25 pts)
+
+Is the voice consistent, alive, and calibrated to the form? Style is the second largest dimension because it is the dimension most writers undervalue and most readers feel first. Style is not decoration — it is how meaning is carried at the sentence level. The wrong voice for the form is as serious a failure as the wrong structure; the right voice makes every other dimension easier.
+
+### Anchors
+
+| Score | Anchor |
+|-------|--------|
+| 22–25 | Voice is consistent, alive, and perfectly calibrated to form and purpose. These are sentences that only this writer could write — or, for a deliberately impersonal form like technical documentation, sentences that have been stripped of personality in exactly the right way. The style neither calls attention to itself nor disappears into cliché. |
+| 16–21 | Strong voice with minor inconsistencies. A few generic sentences. One tonal slip — a moment of unearned formality, an inappropriate colloquialism, a metaphor that doesn't fit the register. The style holds overall even where it wobbles. |
+| 10–15 | Some distinctive moments but style is not yet stable or earned. The voice is recognizable in places but lapses into generic prose in others. The piece has not yet found a consistent register. |
+| 4–9 | Voice inconsistent, generic, or wrong for the form. The prose reads as if assembled from available parts rather than chosen for this piece. Clichés, hedges, and filler phrases dominate. The style does not serve the content. |
+| 0–3 | No discernible style. Could have been written by anyone. The prose is purely functional at best, actively impeding at worst. No sentences that reveal a sensibility or a choice. |
+
+---
+
+## E — Economy (20 pts)
+
+Is every word earning its place? Economy is not about length — a long piece can be economical; a short piece can be padded. Economy is about the ratio of meaning to words. The economical writer has considered every sentence and found that it must be there; the uneconomical writer has accepted every sentence that arrived. The enemy of economy is not length; it is the redundant phrase, the weak qualifier, the sentence that says what the previous sentence already said.
+
+### Anchors
+
+| Score | Anchor |
+|-------|--------|
+| 17–20 | Every word earns its place. Nothing could be removed without loss. The prose is dense with meaning — each sentence carries weight, and removing any of them would leave a gap. This does not mean short; it means necessary. |
+| 12–16 | High economy with minor excess. A handful of phrases that could tighten. One sentence that duplicates another. A qualifier that weakens rather than sharpens. The excess is real but not structurally damaging. |
+| 7–11 | Detectable excess. Redundant phrases throughout. Weak qualifiers that hedge without adding precision ("somewhat," "rather," "in a sense"). Sentences that repeat what the preceding sentence already established. The piece would be meaningfully better at 80% of its current length. |
+| 3–6 | Piece would be meaningfully better at two-thirds the length. Significant padding — sections that do not advance the argument, paragraphs that circle back without adding, openings that take too long to find the subject. The writer has not yet revised for economy. |
+| 0–2 | Dominated by filler, circumlocution, or active avoidance of the point. The piece expands to fill available space rather than contracting to serve its purpose. Removing half the words would not remove half the meaning because half the words carry none. |
+
+---
+
+## Amendment Protocol
+
+Amendments are ratified from clustered innovations:
+
+1. A panel session identifies a structural technique or rubric gap — logged as an Innovation in `scoring/INNOVATIONS.md`
+2. When 2+ innovations point at the same rubric gap across 2+ texts, a cluster is named
+3. A cluster triggers a proposed amendment
+4. The amendment is ratified and applied forward-only — texts already completed are not rescored unless a named rescore batch is declared
+5. The rubric version is bumped (v1.0 → v1.1 → etc.)
+
+Amendments never reduce the point totals or change the dimension weights without exceptional cause. Amendments add nuance to anchors, add modifiers, or clarify scoring conventions.
+
+## Amendment History
+
+| Version | Date | Trigger | Change |
+|---------|------|---------|--------|
+| v1.0 | 2026-04-23 | Initial | Five-dimension 100-point rubric seeded |

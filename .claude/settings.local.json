@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "allow": ["Read(*)", "Write(*)", "Edit(*)", "Glob(*)", "Grep(*)", "Bash(*)", "Skill(*)", "Agent(*)", "WebSearch(*)", "WebFetch(*)" ]
+  }
+}
