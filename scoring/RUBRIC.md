@@ -1,6 +1,6 @@
-# PROSE Rubric v1.4
+# PROSE Rubric v1.5
 
-*Seeded 2026-04-25. v1.1: Cluster A. v1.2: Cluster D (Organization modes). v1.3: Clusters B + F + H. v1.4: Cluster I — academic Economy ratified; epistolary added as 7th Organization mode.*
+*Seeded 2026-04-25. v1.1: A. v1.2: D (Organization modes). v1.3: B+F+H. v1.4: I+J. v1.5: K (marketing Economy sub-types) + L (multi-valent iceberg) + M (teaching vs. describing).*
 
 **Forward-only. Amendments ratified from clustered innovations (2+ across 2+ texts).**  
 **Advisory threshold: < 60. Binding threshold: 60+.**
@@ -73,6 +73,15 @@ Before applying anchors, name the mode the piece is using. Score the piece again
 
 *Cluster B note (structural absence, v1.3):* In structural-absence mode, omission is architecture, not incompleteness. A first reader who misses the central subject — who does not know what "the operation" is in Hemingway's "Hills Like White Elephants," or who cannot name what the two characters are negotiating — is evidence that the iceberg is working, not evidence of an Organization failure. Do not score structural-absence mode against the reader's first-read comprehension. Score it against the deliberateness of the withholding: is every omission chosen, or does the text withhold accidentally (confusion rather than silence)?
 
+*Cluster L note — Multi-valent iceberg (v1.5):* Two confirmed sub-types of structural-absence:
+
+| Sub-type | Definition | Reader obligation | Examples |
+|----------|-----------|-----------------|---------|
+| **Single-subject iceberg** | One specific fact is withheld; the reader who holds the key gets one reading | Cognitive — recover the withheld fact | Hills Like White Elephants, Lady with the Dog |
+| **Multi-valent iceberg** | The meaning of a transformation is withheld; multiple simultaneous valid readings exist; no reading is definitively "correct" | Constitutive — supply the meaning rather than recover it | Cathedral, Objects |
+
+In multi-valent iceberg, the ending withholds interpretation rather than information. A first reader who reports three different readings on three passes — each feeling certain — is experiencing the sub-type correctly. Score Organization highly when the multiple readings are simultaneously supported by the text's details; score lower when one reading is clearly implied and others are coincidental.
+
 ### Anchors (applied within the identified mode)
 
 The anchor language describes what success looks like in the identified mode. "Inevitable architecture" means different things for a Hemingway story (where inevitability is in the withholding) than for a Stripe documentation page (where it is in the layering).
@@ -91,7 +100,9 @@ The anchor language describes what success looks like in the identified mode. "I
 
 Is the voice consistent, alive, and calibrated to the form? Style is the second largest dimension because it is the dimension most writers undervalue and most readers feel first. Style is not decoration — it is how meaning is carried at the sentence level. The wrong voice for the form is as serious a failure as the wrong structure; the right voice makes every other dimension easier.
 
-*Cluster F note — Purposeful voicelessness (v1.3):* In technical and functional writing forms (technical-writing, documentation, some marketing-copy), the absence of a distinguishable authorial voice IS the stylistic achievement. "Purposeful voicelessness" — prose that is correct, consistent, and utterly invisible — scores at the top of the Style band for these forms. The criterion "alive, consistent, calibrated to the form" must be interpreted form-sensitively: for technical writing, "alive" means "serves the user's task without friction," not "has distinctive personality." Do not score technical prose against the literary standard of memorable sentences. Score it against the technical standard: does every sentence do its job without calling attention to itself?
+*Cluster F note — Purposeful voicelessness (v1.3):* In technical and functional writing forms (technical-writing, documentation, some marketing-copy), the absence of a distinguishable authorial voice IS the stylistic achievement.
+
+*Cluster K note — Style in marketing-copy (v1.5):* Marketing-copy has three distinct Style registers, each appropriate to different strategies: (1) **Purposeful voicelessness** (Stripe, Apple HIG — technical marketing): the product speaks; no author present; (2) **Purposeful brand voice** (DDB "Think Small" — ironic marketing): a consistent wry/ironic persona belongs to the brand, not to an author; (3) **Personal voice in marketing** (some Ogilvy copy): a named author's sensibility is present. Identify which register the text is using and score Style against the demands of that register, not against the literary standard of distinctive personal voice. "Purposeful voicelessness" — prose that is correct, consistent, and utterly invisible — scores at the top of the Style band for these forms. The criterion "alive, consistent, calibrated to the form" must be interpreted form-sensitively: for technical writing, "alive" means "serves the user's task without friction," not "has distinctive personality." Do not score technical prose against the literary standard of memorable sentences. Score it against the technical standard: does every sentence do its job without calling attention to itself?
 
 ### Anchors
 
@@ -110,6 +121,11 @@ Is the voice consistent, alive, and calibrated to the form? Style is the second 
 Is every word earning its place? Economy is not about length — a long piece can be economical; a short piece can be padded. Economy is about the ratio of meaning to words. The economical writer has considered every sentence and found that it must be there; the uneconomical writer has accepted every sentence that arrived. The enemy of economy is not length; it is the redundant phrase, the weak qualifier, the sentence that says what the previous sentence already said.
 
 *Cluster H note — Lyric Economy exception (v1.3):* In lyric forms (lyric-essay, personal-essay, literary-essay, nature-writing), a sentence may earn more words than strict argumentative economy would allow if it is performing **perceptual work** — making the reader see, feel, or experience something — rather than argumentative work. "Every word earning its place" in lyric prose means every word contributing to the perception, not necessarily every word reducible to its informational minimum. A lyric sentence that uses 20 words where 10 would do argumentatively may still score high on Economy if those 20 words are doing 20 units of perceptual work. Conversely, a lyric sentence that uses 20 words to do 5 units of perceptual work is uneconomical even if the 20 words are individually beautiful. Score lyric Economy on the ratio of perceptual work to padding — not on compliance with Orwell's rules.
+
+*Cluster M — Instructional Economy (v1.5):* In instructional writing (tutorials, how-to guides, teaching documents), Economy has two distinct criteria:
+- **Economy-by-advancement**: does this sentence move the reader closer to being able to perform the task? A sentence that provides background the reader does not need to perform the next step fails Economy-by-advancement even if it contains no wasted words.
+- **Economy-by-friction**: does this sentence create confusion? Confusion is the instructional writer's chartjunk — it wastes the reader's cognitive resources.
+Score instructional Economy on the ratio of advancement to friction, not on word count or argumentative compression. The most economical instructional text is the one that produces capability with the least friction, not the shortest text. Confirmed: PROSE Guide (0024) + Django Tutorial (0027).
 
 *Academic Economy — Cluster I ratified (v1.4):* In academic writing, qualifying apparatus (hedges, citations, conditional framing) is the form's truth-making mechanism, not waste. "It could be argued that X, following Y (1954)" is not wasted words — it is the form's way of locating a claim in a conversation and assigning its degree of certainty. Distinguish functional hedging (honest uncertainty, calibrated confidence, position in a literature) from habitual hedging (defensive verbal reflex with no epistemic content). Score academic Economy on the ratio of intellectual work to genuine padding — not on Orwell's rules. Confirmed: Goffman (0018) + Kuhn (0019); six independent identifications across two texts.*
 
