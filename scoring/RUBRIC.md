@@ -1,6 +1,6 @@
-# PROSE Rubric v1.5
+# PROSE Rubric v1.6
 
-*Seeded 2026-04-25. v1.1: A. v1.2: D (Organization modes). v1.3: B+F+H. v1.4: I+J. v1.5: K (marketing Economy sub-types) + L (multi-valent iceberg) + M (teaching vs. describing).*
+*Seeded 2026-04-25. v1.1: A. v1.2: D. v1.3: B+F+H. v1.4: I+J. v1.5: K+L+M. v1.6: N (centered subjectivity) + inverted pyramid dynamic sub-type + Cluster A 6th variant.*
 
 **Forward-only. Amendments ratified from clustered innovations (2+ across 2+ texts).**  
 **Advisory threshold: < 60. Binding threshold: 60+.**
@@ -32,6 +32,12 @@ What is this piece for? What must it accomplish? Is the form appropriate to the 
 | 5–8 | Piece wanders from its aim, or the form undermines the intention. The writing is technically present but fails at its stated function. A persuasive essay that does not persuade; a technical document that obscures the procedure it describes; a short story that loses its stakes midway. |
 | 2–4 | The form works against the purpose. The piece seems to have a purpose in mind but has chosen tools that actively oppose it. |
 | 0–1 | No discernible purpose, or the aim is actively harmful to the reader or subject. |
+
+*Cluster N — Centered subjectivity in political writing (v1.6):* In first-person political essays, the subjectivity the text centers is an argument, not a style choice. Distinguish two positions:
+- **Inside position (testimony):** the writer speaks from within the group whose experience is the essay's subject. The political argument gains epistemic authority from this position — the writer's self-knowledge IS the evidence.
+- **Outside position (observation):** the writer speaks about a group from a position outside it. The political argument is available but the writer must build authority through other means (research, witness, citation).
+
+Neither position is inherently more valid, but each has specific risks: the inside position risks solipsism (personal experience as universal claim); the outside position risks structural reproduction (arguing against a system while occupying a structural position within it that the essay does not acknowledge). Score Purpose by whether the position chosen is named, used honestly, and appropriate to the essay's actual argument — not by which position is chosen. Confirmed: Orwell "Shooting an Elephant" (0029, outside position, honest but structurally limited) + Coates "Between the World and Me" (0030, inside position, testimony as evidence).
 
 ---
 
@@ -70,6 +76,11 @@ Before applying anchors, name the mode the piece is using. Score the piece again
 | **Epistolary** *(v1.4)* | Organized by occasion and intimacy rather than by argument, narrative, or disclosure; the moment of writing IS the structure | personal-letter, letter-collections | Each letter complete in itself; the collection's curation is the macro-organization; Reader is one named person, not an audience |
 
 *Mixed modes:* some texts operate in two modes simultaneously (e.g., Didion's lyric accumulation with montage elements). Identify the primary mode and score accordingly; note the secondary mode.
+
+*Inverted pyramid sub-types (v1.6):* Two confirmed variants of the inverted pyramid mode:
+- **Stable pyramid** (Moon Landing 0010, Antibiotic 0034): outcome known at time of writing; the lead states the most important fact with full confidence; subsequent paragraphs provide decreasing detail.
+- **Dynamic pyramid** (Berlin Wall 0031): story still unfolding; the lead states the best approximation of the most important fact; qualification economy applies — every qualifier must protect more trust than it costs in brevity; paragraphs may be superseded by new information.
+Score Organization in dynamic pyramid on how well the draft accommodates uncertainty without sacrificing the form's core commitment: most important known fact first.
 
 *Cluster B note (structural absence, v1.3):* In structural-absence mode, omission is architecture, not incompleteness. A first reader who misses the central subject — who does not know what "the operation" is in Hemingway's "Hills Like White Elephants," or who cannot name what the two characters are negotiating — is evidence that the iceberg is working, not evidence of an Organization failure. Do not score structural-absence mode against the reader's first-read comprehension. Score it against the deliberateness of the withholding: is every omission chosen, or does the text withhold accidentally (confusion rather than silence)?
 
@@ -163,3 +174,4 @@ Amendments never reduce the point totals or change the dimension weights without
 | v1.3 | 2026-04-25 | Clusters B + F + H ratified | (B) Organization: structural-absence clarification — omission is architecture; first-reader confusion in iceberg mode is evidence of success, not failure. (F) Style: purposeful voicelessness note — in technical/functional forms, invisible voice IS the stylistic achievement; do not score against literary distinctiveness. (H) Economy: lyric Economy exception — in lyric forms, sentences performing perceptual work earn more length than argumentative Economy allows; score on ratio of perceptual work to padding. Academic Economy note (Cluster I, forming) also added. Forward-only. |
 | v1.4 | 2026-04-25 | Cluster I ratified + Cluster J epistolary mode | (I) Economy: academic Economy note upgraded from forming to ratified — functional hedging is the form's truth-making mechanism, not waste; score academic Economy on intellectual work / padding ratio, not Orwell compliance. Confirmed: Goffman (0018) + Kuhn (0019). (J) Organization: epistolary added as 7th mode — organized by occasion and intimacy; the moment of writing IS the structure; curation is the macro-organization for letter collections. Confirmed: Woolf letters (0020). Forward-only. |
 | v1.5 | 2026-04-25 | Clusters K + L + M ratified | (K) Style: marketing-copy has three registers — purposeful voicelessness (product speaks), purposeful brand voice (wry/ironic brand persona), personal voice. Identify register before scoring Style. Ironic Economy sub-type named: self-deprecation is shorter than defense. Confirmed: Ogilvy (0021) + DDB (0025). (L) Organization: multi-valent iceberg named as distinct sub-type of structural-absence — meaning of transformation withheld rather than specific fact; constitutive reader obligation (supply meaning) vs. cognitive obligation (recover fact). Single-subject vs. multi-valent iceberg table added. Confirmed: Objects (0022) + Cathedral (0026). (M) Economy: instructional Economy named — Economy-by-advancement (moves reader toward capability) vs. Economy-by-friction (creates confusion). Score instructional writing on ratio of advancement to friction, not on compression. Confirmed: PROSE Guide (0024) + Django Tutorial (0027). Forward-only. |
+| v1.6 | 2026-04-25 | Cluster N ratified + inverted pyramid sub-types + Cluster A 6th variant | (N) Purpose: centered-subjectivity note — inside position (testimony) vs. outside position (observation) in political writing; name the position, score honesty of its use, not which position is chosen. Confirmed: Orwell "Shooting an Elephant" (0029) + Coates "Between the World and Me" (0030). Organization: inverted pyramid stable vs. dynamic sub-types named — stable (known outcome) vs. dynamic (unfolding story; qualification economy applies). Confirmed: Moon Landing (0010) + Berlin Wall (0031). Cluster A 6th variant: negative demonstratio (Morrison primer parody — demonstrates what it argues against by showing what it looks like when emptied of meaning). Forward-only. |

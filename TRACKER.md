@@ -1,6 +1,6 @@
 ﻿# PROSE Tracker
 
-**Rubric version:** v1.5 — Clusters K + L + M ratified. Cluster N confirmed (two texts, three reviewer angles). v1.6 amendment language drafted in 0030 SUMMARY.
+**Rubric version:** v1.6 — Clusters K + L + M ratified. Cluster N confirmed (two texts, three reviewer angles). v1.6 amendment language drafted in 0030 SUMMARY.
 **Texts completed:** 34
 **Forms documented:** 10 (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing, academic-writing, personal-letter, marketing-copy, literary-fiction)
 **Personas ready:** 10
