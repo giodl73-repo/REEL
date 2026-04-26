@@ -348,7 +348,38 @@ Innovations are structural techniques that advance our understanding of what goo
 
 ---
 
-## Active Clusters After Works 0001-0034
+## 2026-04-23 (works 0035-0039)
+
+*Four texts: two literary-fiction canonical imports (0036 Woolf Mrs. Dalloway, 0037 Fitzgerald Great Gatsby) confirming Cluster P; one short-story revision (0038 Objects v2, multi-valent iceberg revision); one original technical-writing ceiling push (0039 Panel Guide, 96.9 new project ceiling). Innovations #138-142. Cluster P confirmed and ratified. Cluster M extended (strict-prerequisite sub-type of progressive disclosure named).*
+
+### Work 0036: Woolf "Mrs. Dalloway" (1925, opening pages) — literary-fiction, Cluster P second text
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 138 | 0036:Woolf | Consciousness-tracking sub-type of lyric-accumulation | Organization | Three lyric-accumulation sub-types now documented: (1) argument-tracking (Baldwin 0004 — accumulation builds emotional and moral pressure toward an argument); (2) perception-tracking (Dillard 0011 — accumulation builds through perception toward a revelation about the external world); (3) consciousness-tracking (Woolf 0036 — accumulation follows interior associative logic toward the reader's constitutive inhabitation of a specific consciousness). Distinct from essay lyric-accumulation: the revelation is experiential rather than propositional; the reader inhabits Clarissa rather than understanding something about her. Candidate for Organization mode table note in rubric. |
+| 139 | 0036:DFW | Critical-to-fictional demonstratio — Cluster A seventh variant candidate | Purpose / Style | The Mrs. Dalloway opening enacts the argument Woolf makes in "Modern Fiction" (1925): the mind receives a myriad impressions; the writer's job is to capture that myriad without the falsification of external plot sequence. The novel is the demonstration of the criticism. Cluster A applied to fiction: not performing quality advocated through style (Orwell), not performing failure of the criticized form (Morrison), but instantiating the fictional method advocated in the author's own criticism. Formally distinct from all six prior Cluster A variants. One identification; tracking. |
+
+### Work 0037: Fitzgerald "The Great Gatsby" (1925, Chapter I) — literary-fiction, Cluster P third text
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 140 | 0037:Woolf | Social-observation opening as Cluster P sub-type — two interiority methods named | Organization / Style | The Great Gatsby opening is the first literary-fiction text to use social observation (rather than consciousness-tracking) as the primary interiority method. Two interiority methods now formally distinguished: (1) consciousness-to-world (Woolf/Dalloway 0036): one consciousness generates the social world; interior to exterior; (2) world-to-consciousness (Fitzgerald/Gatsby 0037): social field generates something resembling consciousness; exterior to interior. Woolf: "Where I use consciousness to generate the social world, Fitzgerald uses the social world to generate something that passes for consciousness." Both satisfy novel opening obligations. Formal obligation (to open rather than close) is constant; interiority method is variable. Cluster P now has three texts and three sub-modes confirmed. |
+
+### Work 0038: "Objects" v2 — short-story, multi-valent iceberg revision
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 141 | 0038:DFW | Photograph location as triple-duty structural detail in multi-valent iceberg | Organization | The photograph in Objects v2 is found in "the drawer where the candles should have been." This location connects the photograph to the candlestick (which "had never held a candle") — two objects linked by expectation-deferred. In reading one (leaving): expectations of a life she is leaving. In reading two (clearing the dead): expectations of a life cut short. In reading three (returning): expectations of a home she has been inhabiting but that was never fully hers. The location does triple architectural duty without the story naming it. Candidate for multi-valent iceberg documentation: location-as-structural-detail. Demonstrates the revision principle: the minimum detail that opens a new reading without closing existing readings. |
+
+### Work 0039: "Running Your First PROSE Panel Review" — technical-writing, ceiling push
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 142 | 0039:Feynman | Strict prerequisite ordering as progressive disclosure sub-type | Organization | Two progressive disclosure sub-types now confirmed: (1) capability-ordered (Django 0027, Feedback Guide 0033): each step creates the precondition for the next by building the reader's capability; the ordering is pedagogically correct but theoretically reorderable; (2) strict-prerequisite (Panel Guide 0039): each step produces the material the next step requires; reordering is not merely inadvisable but logically impossible. Extends Cluster M (teaching vs. describing) with a formal distinction between pedagogical and logical necessity in sequential instructional documents. Candidate for progressive disclosure mode note: name the two sub-types and their different ordering strengths. |
+
+---
+
+## Active Clusters After Works 0001-0039
 
 | Cluster | Name | Texts | Status |
 |---------|------|-------|--------|
@@ -367,4 +398,5 @@ Innovations are structural techniques that advance our understanding of what goo
 | M | Teaching vs. describing in instructional documentation | 0024 (seed, Feynman) + 0027 Django (confirmation) + 0033 Feedback Guide (second original confirmation) | RATIFIED v1.5 -- capability-first organization confirmed as progressive-disclosure variant; Economy-by-advancement named alongside Economy-by-friction; 0033 is third confirmation of capability-ordered progressive disclosure (Innovation 117) |
 | N | Centered subjectivity in first-person political essays | 0029 (2 identifications: Baldwin 124-125) + 0030 (3 identifications: Baldwin 128, Woolf 129, Rhetorician 130) | CONFIRMED -- two texts (0029 Orwell, 0030 Coates), two forms (personal-essay, political-essay + epistolary), three reviewer angles (Baldwin, Woolf, Rhetorician), five innovations (124, 125, 128, 129, 130). Cluster N amendment language drafted in 0030 SUMMARY. v1.6 amendment candidate: whose subjectivity the text centers, and does the structural centering serve the text's stated purpose? |
 | O | Inverted pyramid variants (stable vs. dynamic) | 0010 Moon Landing (stable, planned event) + 0031 Berlin Wall (dynamic, developing story) + 0034 antibiotic (stable, confirmed science) | New candidate -- three news-article texts now document inverted pyramid sub-types: stable (planned event, known outcome), dynamic (developing story, unknown outcome), science news (stable finding, uncertain mechanism). Innovation 132 (dynamic pyramid) + 133 (qualification calibration) + 137 (mechanism-attribution problem) form cluster. Need formal confirmation (1 text, still tracking). |
-| P | Literary-fiction as distinct form from short-story | 0032 Morrison *The Bluest Eye* opening | New candidate -- novel opening obligations (open, not close) formally distinct from short-story obligations (close with structural revelation). Retrospective dual-position interiority (Innovation 135) and opening-vs-closing formal obligation (Innovation 136) are the first two candidate formal criteria. 1 text; need second literary-fiction text for confirmation. |
+| P | Literary-fiction as distinct form from short-story | 0032 Morrison *The Bluest Eye* opening + 0036 Woolf *Mrs. Dalloway* opening + 0037 Fitzgerald *The Great Gatsby* Chapter I | RATIFIED — three texts, three sub-modes confirmed: montage with embedded lyric (Morrison 0032), consciousness-tracking lyric-accumulation (Woolf 0036), social-observation with embedded argument (Fitzgerald 0037). Four formal obligations of novel opening confirmed: narrator authority, world texture, protagonist interiority, reason to continue. Two interiority methods named: consciousness-to-world (Woolf) vs. world-to-consciousness (Fitzgerald) — Innovation 140. Novel opening opens; short story closes — confirmed across three texts. Recommend Organization mode note in rubric v1.7. |
+| Q | Strict-prerequisite ordering as progressive disclosure sub-type | 0039 Panel Guide (Feynman/White identification) | New candidate — two progressive disclosure sub-types now named: capability-ordered (Django 0027, Feedback Guide 0033) and strict-prerequisite (Panel Guide 0039). Strict-prerequisite: reordering is logically impossible because each step produces the material the next step requires. Capability-ordered: reordering is theoretically possible but pedagogically incorrect. Innovation 142. Extends Cluster M. 1 text; tracking. |

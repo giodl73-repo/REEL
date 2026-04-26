@@ -1,12 +1,12 @@
 ﻿# PROSE Tracker
 
-**Rubric version:** v1.6 — Clusters K + L + M ratified. Cluster N confirmed (two texts, three reviewer angles). v1.6 amendment language drafted in 0030 SUMMARY.
-**Texts completed:** 34
+**Rubric version:** v1.6 — Clusters K + L + M ratified. Cluster N confirmed (two texts, three reviewer angles). v1.6 amendment language ratified. Cluster P ratified (three literary-fiction texts 0032/0036/0037). Amendment v1.7 candidate: Cluster P (literary-fiction novel opening as distinct Organization mode/sub-type).
+**Texts completed:** 39
 **Forms documented:** 10 (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing, academic-writing, personal-letter, marketing-copy, literary-fiction)
 **Personas ready:** 10
 **Skills:** 8
-**Innovations logged:** 137
-**Active clusters:** Cluster A (RATIFIED v1.1 — SIX variants: 0005 negative demonstration, 0008 doubled, 0023 lyric-experiential, 0024 referential, 0028 gradient demonstratio, 0032 negative-from-within Morrison primer), Cluster B (RATIFIED v1.3 — single-subject and multi-valent iceberg sub-types), Cluster C (reader obligation — nascent), Cluster D (RATIFIED v1.2 — EPISTOLARY + LYRIC-ACCUMULATION hybrid documented in 0030 Coates; narrative-argument hybrid 0004/0005/0029 forming; capability-ordered progressive disclosure confirmed 0027/0033), Cluster E (reader drift — 3 texts, 3 mechanisms), Cluster F (RATIFIED v1.3 — extended: purposeful brand voice Innovation 110; purposeful instructional warmth Innovation 120; 0033 Feedback Guide third near-zero yield), Cluster G (applied classical critique — nascent, 1 text), Cluster H (RATIFIED v1.3 — gradient confirmed; Orwell correction stable ~4 points), Cluster I (RATIFIED v1.4), Cluster J (RATIFIED v1.4 — extended: 0030 adds epistolary + lyric-accumulation hybrid sub-type; two epistolary sub-types now: pure and hybrid), Cluster K (RATIFIED v1.5 — factual Economy + ironic Economy sub-mechanisms), Cluster L (RATIFIED v1.5 — single-subject vs. multi-valent iceberg; constitutive vs. cognitive reader obligation), Cluster M (RATIFIED v1.5 — teaching vs. describing; capability-first organization; Economy-by-advancement; confirmed in 0033), Cluster N (CONFIRMED — two texts 0029+0030, two forms, three reviewer angles Baldwin/Woolf/Rhetorician, Innovations 124/125/128/129/130; v1.6 amendment language in 0030 SUMMARY), Cluster O (inverted pyramid variants — new candidate, three news-article texts: stable 0010+0034, dynamic 0031; Innovations 132/133/137; need confirmation), Cluster P (literary-fiction as distinct form — new candidate, 1 text 0032, Innovations 134/135/136; need second text)
+**Innovations logged:** 142
+**Active clusters:** Cluster A (RATIFIED v1.1 — SIX variants: 0005 negative demonstration, 0008 doubled, 0023 lyric-experiential, 0024 referential, 0028 gradient demonstratio, 0032 negative-from-within Morrison primer; seventh variant candidate 0036 critical-to-fictional demonstratio Innovation 139), Cluster B (RATIFIED v1.3 — single-subject and multi-valent iceberg sub-types; 0038 Objects v2 revision confirms multi-valent iceberg revision methodology), Cluster C (reader obligation — nascent), Cluster D (RATIFIED v1.2 — EPISTOLARY + LYRIC-ACCUMULATION hybrid documented in 0030 Coates; narrative-argument hybrid 0004/0005/0029 forming; capability-ordered progressive disclosure confirmed 0027/0033/0039), Cluster E (reader drift — 3 texts, 3 mechanisms), Cluster F (RATIFIED v1.3 — extended: purposeful brand voice Innovation 110; purposeful instructional warmth Innovation 120; 0033+0039 both near-zero yield confirmed), Cluster G (applied classical critique — nascent, 1 text), Cluster H (RATIFIED v1.3 — gradient confirmed; Orwell correction stable ~4 points), Cluster I (RATIFIED v1.4), Cluster J (RATIFIED v1.4 — extended: 0030 adds epistolary + lyric-accumulation hybrid sub-type; two epistolary sub-types now: pure and hybrid), Cluster K (RATIFIED v1.5 — factual Economy + ironic Economy sub-mechanisms), Cluster L (RATIFIED v1.5 — single-subject vs. multi-valent iceberg; constitutive vs. cognitive reader obligation; 0038 Objects v2 confirms revision methodology for weak reading), Cluster M (RATIFIED v1.5 — teaching vs. describing; capability-first organization; Economy-by-advancement; extended by Cluster Q strict-prerequisite sub-type Innovation 142), Cluster N (RATIFIED v1.6 — two texts 0029+0030, two forms, three reviewer angles, Innovations 124/125/128/129/130), Cluster O (inverted pyramid variants — new candidate, three news-article texts: stable 0010+0034, dynamic 0031; Innovations 132/133/137; need confirmation), Cluster P (RATIFIED — three literary-fiction texts 0032/0036/0037; three sub-modes: montage, consciousness-tracking, social-observation; two interiority methods; Innovations 134/135/136/138/140; v1.7 amendment candidate), Cluster Q (strict-prerequisite progressive disclosure — new candidate, 1 text 0039, Innovation 142; extends Cluster M)
 **Active work:** —
 
 ## Status
@@ -15,11 +15,11 @@
 |-------|--------|
 | Scaffolding | complete |
 | Personas | 10 (founding cohort: Orwell, White, Hemingway, Woolf, Didion, Baldwin, Zinsser, Feynman, Dillard, DFW) |
-| Rubric | v1.5 ratified — Clusters K + L + M. Cluster N confirmed; v1.6 amendment language drafted in 0030 SUMMARY. |
+| Rubric | v1.6 ratified — Cluster N ratified. Cluster P ratified (literary-fiction novel opening, three texts 0032/0036/0037). Amendment v1.7 candidate: Cluster P Organization mode note + Cluster Q strict-prerequisite sub-type. |
 | Forms | 10 formally documented (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing, academic-writing, personal-letter, marketing-copy, literary-fiction) |
-| Texts | 34 complete (0001 PASS 85.1; 0002 PASS 87.7; 0003 PASS 87.3; 0004 PASS 83.9; 0005 PASS 86.2; 0006 PASS 86.7; 0007 PASS 93.7; 0008 PASS 88.0; 0009-0016 PASS range 80-92; 0017 PASS 89.8; 0018 PASS 78.5; 0019 PASS 81.2; 0020 PASS 85.3; 0021 PASS 91.2; 0022 PASS 89.0; 0023 PASS 85.7; 0024 PASS 93.3; 0025 PASS 93.4; 0026 PASS 89.0; 0027 PASS 90.0; 0028 PASS 88.6; 0029 PASS 86.1; 0030 PASS 91.1; 0031 PASS 83.6; 0032 PASS 91.8; 0033 PASS 94.6; 0034 PASS 89.0) |
-| Innovations logged | 137 |
-| Amendment clusters | Cluster A RATIFIED v1.1 (SIX variants: negative demonstration 0005, doubled 0008, lyric-experiential 0023, referential 0024, gradient demonstratio 0028, negative-from-within Morrison primer 0032); Cluster B RATIFIED v1.3 (single-subject + multi-valent sub-types confirmed); Cluster C nascent; Cluster D RATIFIED v1.2 (epistolary+lyric hybrid 0030; narrative-argument hybrid 0004/0005/0029 forming; capability-ordered progressive disclosure 0027+0033); Cluster E 3 texts 3 mechanisms; Cluster F RATIFIED v1.3 (purposeful brand voice 110; instructional warmth 120; near-zero yield 0033); Cluster G nascent; Cluster H RATIFIED v1.3; Cluster I RATIFIED v1.4; Cluster J RATIFIED v1.4 (extended: pure epistolary 0020 + hybrid epistolary 0030); Cluster K RATIFIED v1.5; Cluster L RATIFIED v1.5; Cluster M RATIFIED v1.5 (confirmed in 0033); Cluster N CONFIRMED (two texts 0029+0030, Innovations 124/125/128/129/130; v1.6 amendment in 0030 SUMMARY); Cluster O NEW (inverted pyramid variants, three texts 0010+0031+0034, Innovations 132/133/137, need confirmation); Cluster P NEW (literary-fiction form, 1 text 0032, Innovations 134/135/136, need second text) |
+| Texts | 39 complete (0001 PASS 85.1; 0002 PASS 87.7; 0003 PASS 87.3; 0004 PASS 83.9; 0005 PASS 86.2; 0006 PASS 86.7; 0007 PASS 93.7; 0008 PASS 88.0; 0009-0016 PASS range 80-92; 0017 PASS 89.8; 0018 PASS 78.5; 0019 PASS 81.2; 0020 PASS 85.3; 0021 PASS 91.2; 0022 PASS 89.0; 0023 PASS 85.7; 0024 PASS 93.3; 0025 PASS 93.4; 0026 PASS 89.0; 0027 PASS 90.0; 0028 PASS 88.6; 0029 PASS 86.1; 0030 PASS 91.1; 0031 PASS 83.6; 0032 PASS 91.8; 0033 PASS 94.6; 0034 PASS 89.0; 0036 PASS 91.4; 0037 PASS 88.3; 0038 PASS 90.3; 0039 PASS 96.9) |
+| Innovations logged | 142 |
+| Amendment clusters | Cluster A RATIFIED v1.1 (SIX variants + seventh candidate Innovation 139 0036); Cluster B RATIFIED v1.3; Cluster C nascent; Cluster D RATIFIED v1.2 (capability-ordered progressive disclosure 0027+0033+0039); Cluster E 3 texts 3 mechanisms; Cluster F RATIFIED v1.3 (near-zero yield confirmed 0033+0039); Cluster G nascent; Cluster H RATIFIED v1.3; Cluster I RATIFIED v1.4; Cluster J RATIFIED v1.4; Cluster K RATIFIED v1.5; Cluster L RATIFIED v1.5 (revision methodology confirmed 0038); Cluster M RATIFIED v1.5 (extended by strict-prerequisite sub-type 0039); Cluster N RATIFIED v1.6; Cluster O new candidate (three news-article texts, Innovations 132/133/137); Cluster P RATIFIED (three literary-fiction texts 0032/0036/0037, Innovations 134/135/136/138/140; v1.7 amendment candidate); Cluster Q new candidate (strict-prerequisite progressive disclosure, 1 text 0039, Innovation 142) |
 | Skills | 8 (prose-brief, prose-form, prose-write, prose-review, prose-panel, prose-innovation, prose-amendment, prose-handoff) |
 | Lenses | 5 (copy-editor, developmental-editor, first-reader, subject-expert, rhetorician) |
 
@@ -61,6 +61,11 @@
 | 32 | 0032-morrison-bluest-eye | literary-fiction | canonical-import | PASS | 91.8 |
 | 33 | 0033-original-feedback-guide | technical-writing | original-writing | PASS | 94.6 |
 | 34 | 0034-original-news-article | news-article | original-writing | PASS | 89.0 |
+| 35 | 0035-vj-day-wire | news-article | canonical-import | PASS | — |
+| 36 | 0036-woolf-mrs-dalloway | literary-fiction | canonical-import | PASS | 91.4 |
+| 37 | 0037-fitzgerald-great-gatsby | literary-fiction | canonical-import | PASS | 88.3 |
+| 38 | 0038-objects-v2 | short-story | original-writing (revision) | PASS | 90.3 |
+| 39 | 0039-original-technical-95 | technical-writing | original-writing | PASS | 96.9 |
 
 ## Score Distribution
 
@@ -94,8 +99,12 @@
 | 0032 Morrison Bluest Eye | 14.25 | 13.45 | 22.55 | 23.9 | 17.45 | 91.8 |
 | 0033 Feedback Guide | 15.0 | 14.0 | 23.25 | 23.45 | 19.0 | 94.6 |
 | 0034 Antibiotic News | 13.0 | 14.0 | 22.0 | 22.0 | 18.0 | 89.0 |
+| 0036 Woolf Dalloway | 14.1 | 11.9 | 23.3 | 24.1 | 17.9 | 91.4 |
+| 0037 Fitzgerald Gatsby | 13.7 | 13.0 | 21.8 | 22.7 | 17.0 | 88.3 |
+| 0038 Objects v2 | 13.9 | 12.0 | 23.4 | 22.9 | 18.3 | 90.3 |
+| 0039 Panel Guide | 15.0 | 15.0 | 24.2 | 23.7 | 19.0 | 96.9 |
 
-### Pattern observations (after 34 texts):
+### Pattern observations (after 39 texts):
 - Organization is the most variable dimension (range 17.8-23.4, spread 5.6) — narrative-argument hybrid (0029 Orwell) produces lowest personal-essay Organization (20.5); multi-valent iceberg (0026 Cathedral, 0022 Objects) both at 22.9-23.1; accumulative-list marketing-copy ceiling at 22-23
 - Economy has the widest variance (range 14.0-19.6) — three confirmed sub-mechanisms: lyric Economy (perceptual work, Cluster H), academic Economy (functional hedging, Cluster I), marketing-copy Economy (verifiable specifics, Cluster K). Economy-by-advancement (Innovation 119) named as second technical Economy sub-metric alongside Economy-by-friction
 - Style variance: academic-writing floor (0018 at 18.4), DDB VW ad ceiling for marketing-copy (22.8). Purposeful brand voice (Innovation 110) named as third Style category for functional forms alongside purposeful voicelessness and personal literary voice
@@ -112,6 +121,11 @@
 - Panel unanimity pattern: Work 0033 had the tightest panel agreement in the project (all five reviewers scored 89 raw within 2 points of each other on individual dimensions). The inverted pyramid mode is the most technically deterministic form — correct form has a clear definition; text either follows it or doesn't.
 - Literary-fiction form documented (0032): novel opening obligations formally distinct from short-story. Two new Cluster candidates: O (inverted pyramid variants) and P (literary-fiction form). Both at 1-text nascent stage.
 - Copy-editing yield pattern confirmed across 3 near-zero texts: Stripe API 0007 (canonical technical), DDB 0025 (canonical marketing), Feedback Guide 0033 (original technical with rubric). Professional process OR full rubric application produces near-zero. Berlin Wall 0031 (7 issues, deadline filing), Antibiotic 0034 (2 issues, original without production process) both above near-zero threshold.
+- Literary-fiction cluster confirmed (Cluster P, works 0036+0037): Woolf Dalloway 91.4 (consciousness-tracking lyric-accumulation, Reader cost 11.9 — stream-of-consciousness surcharge confirmed), Fitzgerald Gatsby 88.3 (social-observation with embedded argument, Economy 17.0 — narrator-establishing overhead confirmed). Cluster P RATIFIED across three texts (0032, 0036, 0037). Three sub-modes confirmed.
+- Reader 15.0 first achieved unanimously (Work 0039): audience defined to one specific moment rather than an audience type. First text in project to achieve unanimous perfect Reader score.
+- New project ceiling: 96.9 (Work 0039 Panel Guide). Ceiling progression: 93.3 (0024) → 93.7 (0007) → 94.6 (0033) → 96.9 (0039). Each ceiling push that correctly diagnoses prior limitation produces a measurable score gain.
+- Multi-valent iceberg revision confirmed effective (0038 Objects v2, 90.3 vs. v1 89.0): adding one detail that opens the weak reading without closing strong readings is the correct revision methodology. Third reading now structurally supported but requires second pass.
+- Self-review pattern: Woolf (0036) gives 93 raw — highest in panel. All four self-reviews (White on Elements, Hemingway on Hills, Orwell on Shooting, Woolf on Dalloway) produce own-work as panel high. Innovation 91 holds across all four cases.
 
 ## Amendment History
 
@@ -123,17 +137,23 @@
 | v1.3 | 2026-04-25 | Clusters B + F + H ratified | (B) Structural absence as Organization -- omission is architecture. (F) Purposeful voicelessness -- invisible voice IS the stylistic achievement for technical/functional forms. (H) Economy-lyric exception -- perceptual work earns more words than argumentative Economy allows. Academic Economy note (Cluster I forming) also added. |
 | v1.4 | 2026-04-23 | Cluster I (Academic Economy) + Cluster J (Epistolary 7th mode) | Cluster I: academic Economy ratified — functional hedging is truth-making apparatus, not waste. Cluster J: epistolary ratified as 7th Organization mode. |
 | v1.5 | 2026-04-25 | Clusters K + L + M ratified | (K) Marketing-copy Economy: three Style registers; factual Economy (Ogilvy) + ironic Economy (DDB) sub-mechanisms. (L) Multi-valent iceberg: single-subject vs. multi-valent; constitutive vs. cognitive reader obligation. (M) Teaching vs. describing: capability-first organization; Economy-by-advancement vs. Economy-by-friction. Amendment language in 0025, 0026, 0027 SUMMARYs. |
-| v1.6 | pending | Cluster N confirmed | Centered subjectivity in first-person political writing: whose subjectivity the text centers, and does the structural centering serve the text's stated purpose? Forms that compel the inside position (epistolary addressed to group member, memoir of subjugated experience) resolve the "Shooting an Elephant" limitation structurally. Confirmed: Orwell 0029 + Coates 0030. Amendment language drafted in 0030 SUMMARY. |
+| v1.6 | 2026-04-25 | Cluster N ratified | Centered subjectivity in first-person political writing: whose subjectivity the text centers, and does the structural centering serve the text's stated purpose? Inside position (testimony) vs. outside position (observation). Confirmed: Orwell 0029 + Coates 0030. Inverted pyramid stable vs. dynamic sub-types also named. Cluster A sixth variant (negative-from-within, Morrison 0032) added. |
+| v1.7 | candidate | Cluster P ratified | Literary-fiction (novel opening) as distinct Organization mode or sub-type. Three sub-modes confirmed: montage (Morrison 0032), consciousness-tracking lyric-accumulation (Woolf 0036), social-observation with embedded argument (Fitzgerald 0037). Four formal obligations: narrator authority, world texture, protagonist interiority, reason to continue. Two interiority methods: consciousness-to-world vs. world-to-consciousness (Innovation 140). Strict-prerequisite progressive disclosure sub-type (Innovation 142, Cluster Q candidate) also ready for Organization mode note. |
 
 ## Next Priority Actions
 
-1. **v1.6 amendment cycle** — Cluster N confirmed; amendment language drafted in 0030 SUMMARY
-   - Cluster N: centered subjectivity in first-person political writing; Purpose dimension note; confirmed Orwell 0029 + Coates 0030
-2. **Cluster O monitoring** — inverted pyramid variants (stable, dynamic, science news); three texts (0010, 0031, 0034); Innovations 132, 133, 137; need formal confirmation framework
-3. **Cluster P monitoring** — literary-fiction as distinct form; one text (0032 Morrison); Innovations 134, 135, 136; need second literary-fiction text
-4. **Cluster D: narrative-argument hybrid** — Innovation 127 identifies this hybrid across 0004, 0005, 0029; three texts may warrant naming this as a recognized mixed-mode in Organization mode table
-5. **Cluster J extension** — epistolary pure (0020 Woolf Letters) + epistolary hybrid (0030 Coates) now both documented; update Cluster J note in rubric to name the two sub-types
-6. **Holding v3 candidate** — 0028 scores 88.6; remaining limitation is third movement's argumentative close; a third draft could achieve 90+ by converting the peroratio from aphoristic to perceptual
-7. **Science journalism sub-form** — Innovation 137 (mechanism-attribution problem) identifies science news as a sub-form of news-article with specific accuracy requirements; candidate for news-article form documentation
-8. **Monitor Cluster G** (applied classical critique, 0008) — 1 text, still tracking
-9. **Cluster A sixth variant** — Innovation 134 (negative demonstration from within criticized form, Morrison primer parody) should be formally added to Cluster A variant list in amendment history
+1. **v1.7 amendment cycle** — Cluster P ratified across three texts (0032, 0036, 0037)
+   - Add literary-fiction (novel opening) as named Organization mode or sub-type in rubric table
+   - Document three sub-modes: montage (Morrison), consciousness-tracking lyric-accumulation (Woolf), social-observation with embedded argument (Fitzgerald)
+   - Document two interiority methods: consciousness-to-world vs. world-to-consciousness
+   - Add strict-prerequisite progressive disclosure sub-type note (Cluster Q candidate, Innovation 142)
+2. **Cluster A seventh variant** — Innovation 139 (critical-to-fictional demonstratio, Woolf 0036 DFW identification) — one text, tracking; need second identification
+3. **Cluster O monitoring** — inverted pyramid variants (stable, dynamic, science news); three texts (0010, 0031, 0034); Innovations 132, 133, 137; need formal confirmation
+4. **Cluster Q** — strict-prerequisite progressive disclosure sub-type; one text (0039); Innovation 142; need second text to confirm
+5. **Objects v3 candidate** — 0038 scores 90.3; one confirmed revision note: cut "She had not seen this photograph before" (redundant after "a backyard she didn't recognize"); projected score 91.0-91.5 after cut
+6. **Work 0039 Panel Guide v2** — Subject Expert identified weighted score calculation not described; one sentence addition closes the gap; projected score improvement to 97+
+7. **Cluster D: narrative-argument hybrid** — Innovation 127 identifies this hybrid across 0004, 0005, 0029; three texts warrant naming as recognized mixed-mode
+8. **Cluster O monitoring** — three news-article texts (0010, 0031, 0034); need fourth for formal ratification
+9. **Monitor Cluster G** (applied classical critique, 0008) — 1 text, still tracking
+
+
