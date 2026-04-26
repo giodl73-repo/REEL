@@ -388,7 +388,69 @@ Innovations are structural techniques that advance our understanding of what goo
 
 ---
 
-## Active Clusters After Works 0001-0039
+## 2026-04-23 (works 0040-0048)
+
+*Nine texts: D-Day AP dispatch (0040, news-article, Cluster O extension); Borges Funes (0041, short-story, Cluster A 7th variant confirmed); Generic academic abstract (0042, calibration text); original novel opening (0043, literary-fiction ceiling push); original personal letter (0044); original feature lighthouse (0045, montage); original science essay (0046, Feynman spiral); original lyric essay v3 (0047); original news article dynamic pyramid (0048). Innovations #145-155. Cluster A 7th variant confirmed (three independent identifications). Orwell correction confirmed stable at 4 points (third confirmation). New ceilings: literary-fiction 94.3, lyric-essay 92.7, feature-writing 92.6.*
+
+### Work 0040: AP D-Day Dispatch (June 6, 1944) — news-article, Cluster O extension
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 145 | 0040:Zinsser | Pyramid base as emotional keystone — confirmed across two texts | Organization / Economy | Innovation #144 (VJ Day) was single-text. D-Day (0040) is the second stable pyramid covering an event of catastrophic human weight where the informationally least-important base paragraphs simultaneously carry the greatest emotional weight. Named independently by Zinsser, Orwell, and First Reader. Cluster O extension: pattern confirmed across two texts. |
+| 146 | 0040:Feynman | Hybrid stable/dynamic inverted pyramid sub-type | Organization | When the most important fact is certain at filing time (stable lead) but the strategic outcome is uncertain (dynamic body), the inverted pyramid operates in two epistemic registers simultaneously. Formally distinct from pure stable (Moon Landing, VJ Day) and pure dynamic (Berlin Wall). Arises when: (1) the event has occurred and is certain; (2) the consequence or resolution is unknown. D-Day is the clearest historical case. One text; tracking for second identification. |
+
+### Work 0041: Borges "Funes the Memorious" (1942) — short-story, Cluster A 7th variant
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 147 | 0041:DFW | Cluster A 7th variant: Fictional demonstratio confirmed | Purpose / Style | A fiction that proves its claim about a condition by creating a reading experience that instantiates something like that condition. The story's argument is phenomenological rather than propositional: "this is what it would feel like." Distinct from all six prior Cluster A variants: (1) fiction not essay; (2) negative argument (condition is bad) not positive; (3) the performance is both critique and elegy (Woolf: "doubled affect"). Three independent identifications (DFW, Woolf, Rhetorician). Cluster A 7th variant CONFIRMED in one text; tracking for second text before rubric amendment. |
+
+### Work 0042: Generic Social-Science Abstract — academic-writing, calibration
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 148 | 0042:Orwell | Competent mediocre academic prose as calibration baseline | Economy | First text to fall below binding threshold (47.6). Establishes advisory floor for academic-writing form. Functional-to-habitual hedge ratio is the operative Cluster I criterion: functional hedges score well even under strict Economy; habitual hedges do not. Ratio near zero in this abstract. Gap between Goffman (78.5) and this abstract (47.6) = 31 points — the full range of Economy + Style dimensions. |
+
+### Work 0043: Original Novel Opening "The Correspondences" — literary-fiction, ceiling push
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 149 | 0043:Woolf | Translation choice as interiority method | Organization / Style | In literary fiction whose protagonist's work is translation, the translation choice (what to render, how to render it, what to annotate vs. let stand) functions as interiority revelation with the same efficiency as stream-of-consciousness but with the specific formal advantage that the choice is simultaneously professional and personal. Extends Cluster P interiority-method vocabulary: third method beyond consciousness-to-world and world-to-consciousness: choice-as-interiority. |
+| 150 | 0043:DFW | Formal-content alignment as scoring amplifier in literary fiction | Organization / Purpose | When the protagonist's professional activity (translation) is formally identical to the novel's organizational method (holding two things simultaneously), the formal choice is not just stylistically appropriate but thematically required. Candidate for Cluster A extension: when formal method IS thematic content, this is a variant of the self-demonstrating text. One identification; tracking. |
+
+### Work 0044: Original Personal Letter (Claire to Marcus) — personal-letter
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 151 | 0044:Woolf | Feedback-letter epistolary as reception-organized sub-type | Organization | When the letter's purpose is to deliver honest difficult information, the organizational logic is reception-driven: what sequence allows the recipient to receive what must be said? Good news first → diagnosis → direction → sustaining frame → concrete offer. Sub-type of epistolary organization. Extends Cluster J vocabulary. |
+
+### Work 0045: Original Feature "The Last Keeper" — feature-writing
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 152 | 0045:DFW | Single-"I" technique as writer-presence economy in montage journalism | Organization / Style | In montage literary journalism, the journalist's textual presence ("I") should appear at exactly one moment: the direct encounter (the interview). The writer is structural (present in decisions about inclusion, sequence, inference) but not textual elsewhere. Maintains montage discipline while acknowledging presence at the hinge. Distinct from Talese (0015) who renders himself invisible even in direct encounters. |
+
+### Work 0046: Original Science Essay "The Confident Failure" — science-writing
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 153 | 0046:Feynman | Feynman spiral as science-writing Organization sub-type | Organization | Distinct sub-type of lecture/spiral: (1) prior belief named and treated as legitimate; (2) single surprising finding that breaks prior belief; (3) mechanism explaining why gap exists; (4) real-world implication. The close is the prior belief corrected, not abandoned — which is why it is persuasive. Reader leaves with a corrected version of what they arrived with. First explicit naming of this sub-type as distinct from general lecture/spiral. |
+
+### Work 0047: Original Lyric Essay "Found" — lyric-essay, third attempt
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 154 | 0047:Dillard | Dead-sentence-free lyric essay as Economy ceiling marker | Economy | The lyric Economy ceiling (18.5-19.0) is reached when every sentence is perceptual and no sentence is dead. Dillard's audit of "Found" (0047) is the first dead-sentence-free audit in the project. Mechanism for ceiling: every sentence must see something throughout — not just in key passages. Orwell correction confirmed stable at 4 points for third consecutive lyric essay (0023: 4 pts, 0028: 4 pts, 0047: 4 pts). |
+
+### Work 0048: Original News Article "Gut Bacteria" — news-article, dynamic pyramid
+
+| # | Text:Reviewer | Technique Name | Rubric Dimension | Implication |
+|---|---------------|----------------|-----------------|-------------|
+| 155 | 0048:Feynman | Dynamic pyramid Economy of qualification: protects more trust than it costs | Economy | Extends Innovation 133 (qualification calibration as trust Economy) to science journalism. Operative criterion: each qualification must (1) accurately reflect epistemic status; (2) do so in minimum words; (3) protect more reader trust than it costs in brevity. "Proposed" before mechanism is the model: one word, exact, correctly distinguishes finding from hypothesis. Confirms Innovation 137 (mechanism-attribution problem) across science journalism sub-type. |
+
+---
+
+## Active Clusters After Works 0001-0048
 
 | Cluster | Name | Texts | Status |
 |---------|------|-------|--------|
@@ -409,3 +471,5 @@ Innovations are structural techniques that advance our understanding of what goo
 | O | Inverted pyramid variants (stable vs. dynamic) | 0010 Moon Landing (stable, planned event) + 0031 Berlin Wall (dynamic, developing story) + 0034 antibiotic (stable, confirmed science) + 0035 VJ Day (stable, catastrophic emotional pressure) | CONFIRMED -- four news-article texts, five primary reviewers per text, two sub-types confirmed: stable pyramid (known outcome; Economy challenge = restraint from adjectives) and dynamic pyramid (developing story; Economy challenge = qualification calibration). Innovations 132 (dynamic pyramid), 133 (qualification calibration), 137 (mechanism-attribution), 143 (Economy of restraint), 144 (pyramid base as emotional keystone). v1.6 amendment language in RUBRIC.md covers both sub-types fully. No additional amendment needed. |
 | P | Literary-fiction as distinct form from short-story | 0032 Morrison *The Bluest Eye* opening + 0036 Woolf *Mrs. Dalloway* opening + 0037 Fitzgerald *The Great Gatsby* Chapter I | RATIFIED — three texts, three sub-modes confirmed: montage with embedded lyric (Morrison 0032), consciousness-tracking lyric-accumulation (Woolf 0036), social-observation with embedded argument (Fitzgerald 0037). Four formal obligations of novel opening confirmed: narrator authority, world texture, protagonist interiority, reason to continue. Two interiority methods named: consciousness-to-world (Woolf) vs. world-to-consciousness (Fitzgerald) — Innovation 140. Novel opening opens; short story closes — confirmed across three texts. Recommend Organization mode note in rubric v1.7. |
 | Q | Strict-prerequisite ordering as progressive disclosure sub-type | 0039 Panel Guide (Feynman/White identification) | New candidate — two progressive disclosure sub-types now named: capability-ordered (Django 0027, Feedback Guide 0033) and strict-prerequisite (Panel Guide 0039). Strict-prerequisite: reordering is logically impossible because each step produces the material the next step requires. Capability-ordered: reordering is theoretically possible but pedagogically incorrect. Innovation 142. Extends Cluster M. 1 text; tracking. |
+| R | Hybrid stable/dynamic inverted pyramid | 0040 D-Day (Feynman, Orwell — 2 identifications, 1 text) | New candidate — hybrid sub-type of inverted pyramid: stable at lead level (fact certain), dynamic at body level (outcome uncertain). Formally distinct from pure stable and pure dynamic. Innovation 146. 1 text; tracking for second identification. |
+| S | Fictional demonstratio (Cluster A 7th variant) | 0041 Borges Funes (DFW, Woolf, Rhetorician — 3 identifications, 1 text) | CONFIRMED in one text — fiction that proves its phenomenological claim by creating the reading experience being described. Distinct from all prior 6 Cluster A variants: fiction not essay; negative argument; doubled affect (critique + elegy). Innovation 147. Tracking for second text before rubric amendment. |
