@@ -90,36 +90,25 @@ sources: []
 
 ## Current State (as of 2026-04-25)
 
-- **Rubric:** v1.2 — Organization now has Step 0 (mode classification: 6 modes confirmed)
-- **Texts:** 8 complete (0001-0008); directories 0009-0018 created but empty
-- **Innovations:** 47 logged
-- **Clusters ratified:** A (self-demonstrating text → v1.1), D (Organization modes → v1.2)
-- **Clusters pending:** B (iceberg, 1 text away — run 0009 Chekhov), F (voicelessness, 1 text away — run 0012 Apple HIG)
-- **Score range:** 83.9 (Baldwin) to 93.7 (Stripe docs)
-- **Project high:** 93.7 (Stripe) canonical; 88.0 (The Fog Machine) original
+- **Rubric:** v1.8 — 8 versions, 18 amendments ratified. Clusters A (7 variants), B, D, F, H, I, J, K, L, M, N, O, P all ratified. Fictional demonstratio (A 7th variant) and pyramid-base-as-emotional-keystone confirmed.
+- **Texts:** 48 complete (score range 47.6–96.9). 11 forms documented. 47 PASS, 1 ADVISORY.
+- **Score range:** 47.6 (0042 generic abstract — first quality ADVISORY in project) to 96.9 (0039 PROSE Panel Guide)
+- **Innovations:** 155 logged
+- **Clusters ratified:** A (v1.1, 7 variants), B (v1.3), D (v1.2), F (v1.3), H (v1.3), I (v1.4), J (v1.4), K (v1.5), L (v1.5), M (v1.5), N (v1.6), O (v1.7), P (v1.7)
+- **Active forming clusters:** R (hybrid stable/dynamic pyramid — nascent, 1 text: 0040 D-Day), S (fictional demonstratio — nascent, 1 text 3 reviewers: 0041 Borges Funes)
+- **Form ceilings:** technical-writing 96.9, literary-fiction 94.3, marketing-copy 93.4, lyric-essay 92.7, feature-writing 92.6, political-essay 91.1, short-story 90.3, personal-essay 89.8, personal-letter 89.8, news-article 89.9 (dynamic)/89.0 (stable), science-writing 88.6, literary-essay 83.9 (one text), academic-writing 81.2 (advisory floor 47.6)
 
 ## Immediate Next Actions
 
-**Run works 0009-0018.** All briefs are in `docs/handoff/2026-04-25-session-2.md`. Each work needs `prose-review` (assignment.md + text-description.md) then `prose-panel` (5 reviewer files + SUMMARY.md).
+1. **Confirm Cluster R** — second hybrid pyramid text needed. Candidate: original breaking-news piece with stable lead + dynamic body, or historical wire (VE Day). Three independent Innovation 146 identifications required for ratification.
+2. **Confirm Cluster S** — second fictional demonstratio text needed. Candidate: Kafka "The Metamorphosis" opening chapter (0049). Panel should include DFW (30%), Woolf (25%), Rhetorician (20%), Baldwin (15%), first-reader (10%).
+3. **Push literary-fiction past 94.3** — second original novel opening with explicit formal-content alignment from first sentence; target 95.0–95.5. Design: interiority-first (Woolf mode), reason-to-continue by paragraph 3.
 
-Priority order:
-1. **0009 Chekhov** — confirms Cluster B (Woolf primary)
-2. **0010 AP Moon Landing** — adds inverted pyramid as 7th Organization mode
-3. **0011 Dillard** — Dillard as primary first time (lyric Economy exception)
-4. **0012 Apple HIG** — confirms Cluster F (White + Zinsser name voicelessness)
-5. **0013 DFW** — DFW as primary first time (Cluster C evidence)
-6. **0014 Buffett** — first business-communication text
-7. **0015 Talese** — first feature-writing text
-8. **0016 Carson** — White as primary on someone else's text
-9. **0017 White "Once More to the Lake"** — Zinsser as primary first time
-10. **0018 Goffman** — first academic-writing text; will score lowest (~78-84, correct)
-
-After 0009 + 0012: apply Cluster B and F amendments (v1.3).
-After all 10: score database update, then original writing sprint.
+After Cluster R or S confirmation: draft v1.9 amendment language. After second original novel opening: update literary-fiction ceiling.
 
 ## Session Resume Protocol
 
-1. Read latest `docs/handoff/YYYY-MM-DD-<slug>.md` (most recent: `2026-04-25-session-2.md`)
+1. Read latest `docs/handoff/YYYY-MM-DD-<slug>.md` (most recent: `2026-04-25-session-3.md`)
 2. Confirm rubric version via `scoring/RUBRIC.md` header
 3. Report in one sentence: rubric version + most recent text + top priority
 4. Do NOT re-read full CLAUDE.md or TRACKER unless instructed
