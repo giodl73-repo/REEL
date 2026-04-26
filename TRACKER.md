@@ -1,6 +1,6 @@
 ﻿# PROSE Tracker
 
-**Rubric version:** v1.7 — Clusters O + P confirmed and ratified. Consciousness-tracking sub-type of lyric-accumulation named. v1.7 amendment applied. New ceiling: 96.9 (Panel Guide 0039). Session 0040-0048: 11 innovations (#145-155), Cluster A 7th variant confirmed (S), Cluster R (hybrid pyramid) nascent, lyric ceiling 92.7, literary-fiction ceiling 94.3, academic advisory floor 47.6.
+**Rubric version:** v1.8 — Clusters O + P confirmed and ratified. Consciousness-tracking sub-type of lyric-accumulation named. v1.7 amendment applied. New ceiling: 96.9 (Panel Guide 0039). Session 0040-0048: 11 innovations (#145-155), Cluster A 7th variant confirmed (S), Cluster R (hybrid pyramid) nascent, lyric ceiling 92.7, literary-fiction ceiling 94.3, academic advisory floor 47.6.
 **Texts completed:** 48
 **Forms documented:** 10 (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing, academic-writing, personal-letter, marketing-copy, literary-fiction)
 **Personas ready:** 10
