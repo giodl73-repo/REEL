@@ -1,6 +1,6 @@
 ﻿# PROSE Tracker
 
-**Rubric version:** v1.4 — Clusters I (academic Economy) ratified; Cluster J (epistolary) ratified. Clusters K, L, M confirmed at threshold; v1.5 amendment language drafted.
+**Rubric version:** v1.5 — Clusters I (academic Economy) ratified; Cluster J (epistolary) ratified. Clusters K, L, M confirmed at threshold; v1.5 amendment language drafted.
 **Texts completed:** 29
 **Forms documented:** 9 (political-essay, short-story, literary-essay, literary-journalism, science-writing, technical-writing, academic-writing, personal-letter, marketing-copy)
 **Personas ready:** 10
