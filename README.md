@@ -1,16 +1,53 @@
 # PROSE
 
-**A writing design lab.** Named for the rubric at its centre: every good piece of writing serves its Purpose, meets its Reader, earns its Organization, sustains its Style, and achieves Economy.
+**A writing design lab where disagreement improves the rubric.**
 
 **P**urpose · **R**eader · **O**rganization · **S**tyle · **E**conomy — five dimensions, 100 points, reviewed by ten historical writer voices.
 
-Claude Code-driven. Markdown-first. The rubric evolves from panel sessions — each text reveals something the rubric has not yet named, and the record of those discoveries is what the rubric becomes.
+PROSE studies writing by working across forms: technical documentation,
+fiction, journalism, essays, letters, academic writing, science writing, and
+marketing copy. Each panel asks not only whether a text succeeds, but what the
+text reveals that the current rubric cannot yet name.
 
-A sister project to [ASPECT](../degas/), the visualization design lab. Same methodology. Different medium.
+The rule is forward-only: new work can improve the standard, but completed work
+is never silently rescored under a later rubric.
+
+**Series:** [Design Labs](https://github.com/giodl73-repo/giodl73-repo/blob/main/series/design-labs.md)
+
+A sister project to [SCENE](https://github.com/giodl73-repo/SCENE), the
+visualization design lab. Same methodology. Different medium.
 
 **Review roles:** This repo uses
 [ROLES](https://github.com/giodl73-repo/ROLES), the `.roles` convention for
 repository-local review panels.
+
+---
+
+## Why PROSE
+
+Most writing rubrics freeze judgment into generic advice. PROSE treats judgment
+as evidence. Writers and editors disagree by design; repeated disagreements
+become innovations, clustered innovations become amendments, and amendments
+become a more precise vocabulary for the next text.
+
+The transferable principle is: **evaluation systems should learn in public
+without rewriting their own history.**
+
+## Evidence so far
+
+| Measure | Current state |
+|---------|---------------|
+| Rubric | PROSE v1.8 |
+| Completed texts | 48 |
+| Documented forms | 11 |
+| Logged innovations | 155 |
+| Ratified amendments | 18 |
+| Review outcomes | 47 PASS · 1 ADVISORY |
+| Score range | 47.6–96.9 |
+
+Start with the [rubric](scoring/RUBRIC.md), the
+[score analysis](scoring/SCORE-ANALYSIS.md), and the
+[innovation ledger](scoring/INNOVATIONS.md).
 
 ---
 
@@ -139,12 +176,17 @@ The SUMMARY aggregates the scores (weighted: primary 30%, secondary 25%, tertiar
 
 ## Status
 
-Rubric v1.0 PROSE · 0 texts · 0 innovations · 0 clusters · 0 forms documented · 10 personas ready  
-Score range: — · Advisory threshold < 60
+Rubric v1.8 · 48 completed texts · 155 innovations · 18 ratified amendments ·
+11 documented forms · 10 writer personas · 5 editorial lenses.
+
+Current priorities are to confirm the next emerging clusters and push the
+literary-fiction ceiling with new original work. See [`TRACKER.md`](TRACKER.md)
+for the live studio state.
 
 ---
 
-*Built in the PROSE writing studio. Named for the rubric: every good piece of writing serves its Purpose, meets its Reader, earns its Organization, sustains its Style, and achieves Economy.*
+*Named for the rubric: every good piece of writing serves its Purpose, meets
+its Reader, earns its Organization, sustains its Style, and achieves Economy.*
 
 ---
 
