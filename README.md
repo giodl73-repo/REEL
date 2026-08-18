@@ -160,6 +160,19 @@ Each reviewer produces a score table across all five PROSE dimensions, a voiced 
 
 The SUMMARY aggregates the scores (weighted: primary 30%, secondary 25%, tertiary 20%, lens 1 15%, lens 2 10%), surfaces the tensions, logs innovations, checks for cluster formation, and determines gate status.
 
+### Retained corpus proof
+
+Run the focused proof from the repository root:
+
+```powershell
+pwsh -NoProfile -File tools/check-prose-proof.ps1
+```
+
+The fixture checks the real Work 0048 PASS summary and Work 0042 ADVISORY
+summary against PROSE v1.8 dimension caps, score arithmetic, the declared
+100-point total, and the 60-point gate. It validates retained record mechanics,
+not the panel's literary judgment.
+
 ---
 
 ## Where to Go Next
