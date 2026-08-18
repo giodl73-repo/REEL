@@ -77,6 +77,19 @@ The SUMMARY aggregates tensions, logs innovations, and checks cluster formation.
 
 Open any `works/NNNN-slug/panel/SUMMARY.md` for a completed review. [`works/0001-napoleon-march/panel/SUMMARY.md`](works/0001-napoleon-march/panel/SUMMARY.md) is where it started: 9 innovations from the first canonical import.
 
+### Mechanical gate proof
+
+Run the focused proof from the repository root:
+
+```powershell
+pwsh -NoProfile -File tools/check-aspect-proof.ps1
+```
+
+The fixture covers the 60-point binding threshold, a 59-point advisory result,
+and a confirmed-coercion work that remains advisory despite scoring 78. The
+check validates dimension caps, totals, and gate mechanics only; it does not
+replace evidence review or persona judgment.
+
 ---
 
 ## The Learning Loop

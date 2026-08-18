@@ -1,0 +1,55 @@
+{
+  "rubric": "ASPECT v3.0",
+  "dimensionCaps": {
+    "Aim": 15,
+    "School": 20,
+    "Precision": 15,
+    "Effect": 15,
+    "Clarity": 15,
+    "Truth": 20
+  },
+  "cases": [
+    {
+      "id": "binding-threshold",
+      "scores": {
+        "Aim": 9,
+        "School": 12,
+        "Precision": 9,
+        "Effect": 9,
+        "Clarity": 9,
+        "Truth": 12
+      },
+      "coercionConfirmed": false,
+      "expectedTotal": 60,
+      "expectedGate": "PASS"
+    },
+    {
+      "id": "below-threshold",
+      "scores": {
+        "Aim": 8,
+        "School": 12,
+        "Precision": 9,
+        "Effect": 9,
+        "Clarity": 9,
+        "Truth": 12
+      },
+      "coercionConfirmed": false,
+      "expectedTotal": 59,
+      "expectedGate": "ADVISORY"
+    },
+    {
+      "id": "coercion-override",
+      "scores": {
+        "Aim": 7,
+        "School": 18,
+        "Precision": 14,
+        "Effect": 13,
+        "Clarity": 14,
+        "Truth": 12
+      },
+      "coercionConfirmed": true,
+      "expectedTotal": 78,
+      "expectedGate": "ADVISORY"
+    }
+  ]
+}
