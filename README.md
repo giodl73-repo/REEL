@@ -65,6 +65,11 @@ An imported dry vocal can now be mixed over the exact cache-verified backing
 passage through a versioned mix job. The WAV and receipt are stored by hash in
 the supplied cache; the job remains an unselected audition. This path has passed
 synthetic audio and permission-scope tests but has no selected Guajiro render.
+The score transfer also imports an existing USTX underlay into a separate
+source-linked performance score, preserving note merges and splits, and exports
+a singer-free USTX for local engine selection. The Guajiro English guide maps
+61 notes to 62 source events with two merges and one split. Its notes, wording,
+roles, and pronunciation remain draft material.
 Its 62 imported pitches and singer roles remain unapproved. Corrected score
 engraving, synthesis engine hosting, dry vocal rendering, bilingual phrase-fit
 tools, and a selected full-song performance remain open.
@@ -97,6 +102,20 @@ unselected state. A human-voice job also requires a hash-verified, project-owned
 permission record bound to that speaker, model, private-audition use, processing
 mode, and language. PERFORM checks its declared scope; the owning project must
 confirm the actual human decision.
+
+For a score transfer, install `requirements-score.txt`. The import reads only
+the exact USTX asset named by the song session. The export leaves the singer
+unset and does not imply that its pitches or words were approved:
+
+```powershell
+py -m perform import-ustx <session.json> --source-key english_underlay --language en --cache-root <project-cache> --out <performance-score.json>
+py -m perform export-ustx <session.json> <performance-score.json> --out <unselected-score.ustx>
+```
+
+The JSON score keeps stable performance-note IDs and source-event links, so a
+short source note can be absorbed or one event split across two sung notes.
+The owning project must cache and register these private derivatives before
+another producer uses them.
 
 ## License
 

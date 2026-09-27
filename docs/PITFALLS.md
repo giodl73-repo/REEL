@@ -15,7 +15,8 @@ uncertainty and evidence by event, and require a named human decision.
 
 **Status:** OPEN
 
-**Evidence:** `docs/vtrace/TRACE.md` `REQ-001`; no editor proof yet.
+**Evidence:** `docs/vtrace/TRACE.md` `REQ-001`; immutable candidate and
+source-linked USTX merge/split fixtures pass. Composer selection remains open.
 
 ## PERF-PF-02: A usable voice is mistaken for an authorized voice
 
@@ -32,7 +33,8 @@ reject jobs whose purpose, destination, or language is uncovered.
 
 **Status:** OPEN
 
-**Evidence:** `docs/vtrace/TRACE.md` `REQ-003`; no job validator yet.
+**Evidence:** `docs/vtrace/TRACE.md` `REQ-003`; imported-take mix jobs reject
+missing or mismatched declared permission. Synthesis-host gate remains open.
 
 ## PERF-PF-03: A mix loses the exact backing it used
 
@@ -49,4 +51,24 @@ settings, and output hash into every mix receipt and comparison view.
 
 **Status:** OPEN
 
-**Evidence:** `docs/vtrace/TRACE.md` `REQ-004`; no render proof yet.
+**Evidence:** `docs/vtrace/TRACE.md` `REQ-004`; synthetic mix/cache receipt
+passes. Real-song listening and engine render receipts remain open.
+
+## PERF-PF-04: English note edits erase the source relationship
+
+**Pattern:** A translation absorbs a short note or splits a word, and a
+one-to-one note export silently loses which Spanish event was changed.
+
+**Domain:** Bilingual performance scores and score-to-engine interchange.
+
+**Why it is hard to catch:** The new USTX may sound and look plausible while
+its note count differs from the source and a later correction cannot be traced.
+
+**Structural solution:** Give performance notes stable IDs and explicit lists
+of source-event IDs, record unmatched source events, and reject an export with
+unresolved coverage.
+
+**Status:** PARTIAL
+
+**Evidence:** `tests/test_performance_score.py` split/merge fixture; private
+Guajiro 61-note/62-event mapping. Human score review remains open.

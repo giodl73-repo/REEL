@@ -54,3 +54,25 @@ rechecked. Five workbench tests, `node --check`, Guajiro session validation,
 JSON Schema checks, and CAIMITOS ten-asset hydration subsequently passed for
 the first implementation slice. Three later synthetic mix/permission tests pass.
 Engine and listening proof remain pending.
+
+## Performance-score transfer checkpoint — 2026-09-27
+
+- **Score Evidence Reviewer:** The English underlay is represented as 61
+  performance notes linked to 62 immutable Spanish source events. Two
+  performance notes absorb a 30 ms source event each, and source event 036
+  maps to both “He” and “painted.” Every source event and performance note
+  has a link; pitches are still unreviewed proposals.
+- **Voice Rights Steward:** The exported USTX contains no selected singer.
+  Importing note and word timing from the rejected Tiger trial does not revive
+  that vocal route or grant a model permission.
+- **Reproducibility Reviewer:** The input USTX is verified against its session
+  cache hash. The exported project is a separate derivative. The CAIMITOS
+  lane must cache and register both retained files before a handoff.
+- **Musician Workflow Advocate:** OpenUtau's installed parser loads the
+  singer-free project, but no one has heard a new performance from it.
+  Phonetic hints specific to the prior singer were not transferred; “scent”
+  and the remaining English consonants need new voice-specific review.
+
+These are AI review lenses, not the named people's approval or a listening
+verdict. Ten synthetic tests and the external USTX parse passed; composer,
+poet, singer and musical-naturalness decisions remain open.

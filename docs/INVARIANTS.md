@@ -47,3 +47,19 @@ Synthesizer parameters and a full engine render receipt remain pending.
 **Evidence:** VTRACE `REQ-004`; synthetic mix/hash fixture.
 
 **Status:** PARTIAL
+
+## PERF-I-04: Performance notes retain source-event identity
+
+**Claim:** A split, merge, or omitted source event is visible in the
+performance score and never silently disappears during USTX export.
+
+**Why it matters:** English words may need different note groupings while the
+Spanish recording and score remain immutable evidence.
+
+**Enforcement:** The separate performance-score ledger stores stable note IDs
+and source-event links. Export rejects unmatched source events.
+
+**Evidence:** Synthetic split/merge tests and the Guajiro 61-note/62-event
+transfer; VTRACE `REQ-001` and `REQ-002`.
+
+**Status:** PARTIAL

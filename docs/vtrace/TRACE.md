@@ -5,8 +5,8 @@ the motivating failure mode; they are not proof of closure.
 
 | Requirement | Spec | Design surface | Implementation | Verification | Validation | Pitfall | Status |
 |---|---|---|---|---|---|---|---|
-| REQ-001 | SPEC-001 | `docs/ARCHITECTURE.md` document core | `perform/session.py`, `server.py`; candidate edits | Source/candidate and hash-rejection tests | Composer review pending | PERF-PF-01 | partial |
-| REQ-002 | SPEC-002 | Validator and editor | `perform/analysis.py`, pitch-proposal UI | 30 ms and word-fit screens; full four-defect fixture pending | Musician inspection pending | PERF-PF-01 | partial |
+| REQ-001 | SPEC-001 | `docs/ARCHITECTURE.md` document core | `perform/session.py`, `performance_score.py`, `server.py`; source-linked candidate and note splits | Source/candidate hash and USTX split/merge tests | Composer review pending | PERF-PF-01 | partial |
+| REQ-002 | SPEC-002 | Validator and editor | `perform/analysis.py`, pitch-proposal UI, performance-note source links | 30 ms and word-fit screens; Guajiro merge/split mapping; full four-defect fixture pending | Musician inspection pending | PERF-PF-01 | partial |
 | REQ-003 | SPEC-003 | Engine host | `perform/mix.py` imported-take gate; synthesis host pending | Human model/language/use rejection fixture | Project owner verifies human decision provenance | PERF-PF-02 | partial |
 | REQ-004 | SPEC-004 | Render and review | `perform/mix.py`, versioned job/receipt | Synthetic WAV, cache hash, receipt and backing tests | Real-song dry and same-backing audition pending | PERF-PF-03 | partial |
 | REQ-005 | SPEC-005 | Local editor | Browser event inspector and same-clock audio | Browser screenshot and HTTP smoke; phrase edit proof pending | Bilingual listening review pending | PERF-PF-01 | partial |

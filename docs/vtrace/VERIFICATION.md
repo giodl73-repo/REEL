@@ -3,7 +3,7 @@
 ## Current document gate
 
 Run commands in `CONTEXT.md`. Synthetic tests exercise the session, candidate,
-analysis, HTTP, and imported-vocal mix boundaries. The CAIMITOS pilot
+analysis, HTTP, imported-vocal mix, and USTX split/merge boundaries. The CAIMITOS pilot
 separately checks ten cache objects.
 
 ## Product proof still required
@@ -15,6 +15,12 @@ separately checks ten cache objects.
 | REQ-003 | Uncovered real-voice job fails before inference; covered synthetic job succeeds | partial: mix import rejects missing/wrong-scope human permission; synthesis host remains open |
 | REQ-004 | Exact input/output hashes round-trip; changed backing produces distinct receipt | partial: synthetic dry/backing/output and cached receipt hashes pass; distinct-backing and real-song proof pending |
 | REQ-005 | Musician edits both languages and auditions dry/mixed takes | partial: source playback and candidate edits; no new dry vocal or musician audition |
+
+Two synthetic USTX tests prove merge/split identity and reject a modified
+source or incomplete coverage. The Guajiro import maps all 62 source events
+through 61 English performance notes; the singer-free export loads in the
+installed OpenUtau 0.1.569 beta parser. This verifies interchange structure,
+not melody, lyric fit, voice quality, or singer-engine output.
 
 L0 is local schema/fixture validation once present. L1 adds all repo checks and
 editor/audio smoke before push. L2 adds a project-owned pilot, listening review,
