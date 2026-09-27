@@ -162,3 +162,27 @@ lyric edits under human authority.
 rejection; private Guajiro audits distinguish the energetic 60 ms “to” from
 its quieter following continuation and identify another quiet continuation
 near “dog's bark.” Listening and phoneme attribution remain open.
+
+## PERF-PF-09: Candidate edits silently reuse an old audition
+
+**Pattern:** A musician changes one note or phonetic idea but the player keeps
+an earlier take, or a preview silently drops an edit and presents the result
+as the changed score.
+
+**Domain:** Versioned score editing, synthetic preview and A/B comparison.
+
+**Why it is hard to catch:** Imported notes, edit ledgers, USTX files, model
+settings and mix receipts can each carry a different version while the page
+still plays plausible music.
+
+**Structural solution:** Derive the preview ID from exact input and
+implementation hashes; materialize and cache an effective score, singer USTX,
+engine job, dry render and mix receipts; reject unsupported phonetic hints and
+refuse to overwrite a completed take.
+
+**Status:** PARTIAL
+
+**Evidence:** `tests/test_preview.py` verifies new IDs after pitch edits,
+immutable imports, and phonetic/human-model rejection. A private Guajiro
+57-to-55 MIDI preview rendered and mixed through this path. Hands-on musician
+judgment and a browser-triggered render workflow remain open.

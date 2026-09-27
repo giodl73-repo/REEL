@@ -102,3 +102,13 @@ in the pinned audition. The synthetic test rejects a duplicate, changed
 report or different audition vocal. The private Guajiro workbench exposes
 the six flagged notes as context playback buttons. Listening and edits are
 still human review tasks.
+
+The candidate preview command records exact imported score, edit ledger,
+model profile, terms and implementation hashes before producing a new
+effective score and USTX. A synthetic test changes one pitch and gets a new
+preview ID without changing source bytes; unsupported phonetic hints and a
+human-model profile fail before rendering. The private Guajiro first-passage
+test changes only the English note linked to source `EGP-PERF-V1-006` from
+MIDI 57 to 55. Its scored OpenUtau render and exact-backing mix have separate
+cache receipts. This demonstrates the edit-to-render path, not an approved
+melody or natural performance.

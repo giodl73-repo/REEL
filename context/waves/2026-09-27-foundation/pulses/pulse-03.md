@@ -26,6 +26,14 @@ The editor can now load multiple cached passage audits, verify their source
 note links against the full performance score, and play each prompt on the
 pinned audition clock. The private Guajiro page exposes all six prompts.
 
+The candidate-preview CLI snapshots a saved performance-note candidate,
+synthetic singer profile and source hashes into a versioned score/USTX/engine
+plan, then renders and mixes an unselected take. A synthetic test proves a
+pitch edit gets a distinct preview ID while imported bytes stay fixed, and
+rejects unsupported phonetic hints and human-voice profiles. The private
+Guajiro pilot sounded a bounded 57-to-55 MIDI “ma” proposal in English using
+the same Leif Soil singer and exact backing; composer selection remains open.
+
 ## Open review
 
 The fixture has not had an independent hands-on musician walkthrough. No

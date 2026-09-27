@@ -244,3 +244,21 @@ musical or release decisions.
   a consonant, model behavior or phrasing caused either interval.
 
 These are AI review prompts. No composer, poet or listener approval is inferred.
+
+## 2026-09-27 score-candidate preview
+
+- **Score Evidence Reviewer:** The imported performance score remains fixed;
+  the effective score names the exact saved candidate hash. The Guajiro
+  57-to-55 MIDI “ma” variant is an unselected composer question.
+- **Voice Rights Steward:** The profile accepts a synthetic singer only, pins
+  local processing and a project-owned terms asset, and rejects a human-model
+  profile. Leif's recorded terms cover private technical auditions; a
+  commercial license and release choice remain open.
+- **Reproducibility Reviewer:** Input and implementation hashes create a new
+  preview ID. Score, USTX, engine, dry vocal, exact backing mix and receipts
+  are cache-bound. Completed previews cannot be overwritten under the same ID.
+- **Musician Workflow Advocate:** The private A/B compares a single pitch
+  change against the same Leif and backing, but the editor still needs an
+  integrated render trigger and listening-based acceptance.
+
+These are AI checklist findings, not Giovanni's or Andresito's decisions.

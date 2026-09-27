@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/openutau-preview-profile-v1.schema.json",
+  "title": "PERFORM private synthetic OpenUtau preview profile V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "profile_id", "selection_state", "voice_kind", "engine_id", "processing_mode", "license_scope", "language", "singer_id", "voice_color", "phonemizer", "vocal_gain", "singer_bundle", "vocoder_bundle", "runtime_core", "terms"],
+  "properties": {
+    "schema": {"const": "perform.openutau-preview-profile.v1"},
+    "profile_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+    "selection_state": {"const": "technical-audition-only"},
+    "voice_kind": {"const": "synthetic"},
+    "engine_id": {"const": "openutau-diffsinger"},
+    "processing_mode": {"const": "local"},
+    "license_scope": {"const": "private-technical-audition-only"},
+    "language": {"enum": ["es", "en"]},
+    "singer_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+    "voice_color": {"type": "string", "minLength": 1},
+    "phonemizer": {"type": "string", "pattern": "^OpenUtau\\.Core\\."},
+    "vocal_gain": {"type": "number", "minimum": 0, "maximum": 4},
+    "singer_bundle": {"$ref": "#/$defs/asset"},
+    "vocoder_bundle": {"$ref": "#/$defs/asset"},
+    "runtime_core": {"$ref": "#/$defs/asset"},
+    "terms": {"$ref": "#/$defs/asset"}
+  },
+  "$defs": {
+    "asset": {"type": "object", "required": ["logical_id", "cache_uri", "sha256", "bytes"],
+      "properties": {"logical_id": {"type": "string", "minLength": 1},
+        "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1}}}
+  }
+}

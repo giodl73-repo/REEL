@@ -215,6 +215,30 @@ notes. The command verifies the score, model, render receipt and dry WAV chain
 before measuring. A prompt asks for listening; it does not classify a phoneme
 as defective or repair the score.
 
+## Versioned score-candidate preview
+
+A project can test a saved performance-note candidate through the local
+synthetic OpenUtau engine without replacing the imported score or an earlier
+audition. A project-owned
+[`perform.openutau-preview-profile.v1`](schemas/openutau-preview-profile-v1.schema.json)
+pins the synthetic singer and vocoder bundles, runtime core, terms, phonemizer,
+voice color, language, private-use scope, and mix gain. Run:
+
+```powershell
+py -m perform preview-openutau <session.json> --candidate <event-candidate.json> --performance-score <imported-score.json> --score-candidate <note-candidate.json> --profile <private-profile.json> --cache-root <project-cache> --out-root <private-output-root> --prepare-only
+py -m perform preview-openutau <session.json> --candidate <event-candidate.json> --performance-score <imported-score.json> --score-candidate <note-candidate.json> --profile <private-profile.json> --cache-root <project-cache> --out-root <private-output-root> --runtime-root <OpenUtau-install> --singer-root <installed-singer> --vocoder-root <installed-vocoder>
+```
+
+The first command creates a versioned [plan](schemas/openutau-preview-plan-v1.schema.json),
+effective score, singer-free USTX, singer USTX and engine job. The second
+renders the dry vocal and an exact-backing mix with a
+[receipt](schemas/openutau-preview-receipt-v1.schema.json). Its directory ID
+changes when an input, profile, or relevant implementation changes. It
+refuses to overwrite a completed preview. This route supports one synthetic
+singer lane; a saved phonetic hint fails explicitly because singer-specific
+phoneme export is still open. The owning project retains private bytes and
+human decisions.
+
 ## License
 
 This private incubation repository is [all rights reserved](LICENSE.md) until

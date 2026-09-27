@@ -1,0 +1,205 @@
+"""Versioned private OpenUtau preview from a saved performance-score candidate."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+from .mix import _cache_output, mix_passage, sha256, validate_mix_job
+from .openutau_engine import render_openutau, validate_job
+from .performance_score import apply_score_candidate, export_ustx, validate_performance_score
+from .session import ID, SessionError, read_json, validate_candidate, validate_session, verify_asset
+
+PROFILE_SCHEMA = "perform.openutau-preview-profile.v1"
+PLAN_SCHEMA = "perform.openutau-preview-plan.v1"
+RECEIPT_SCHEMA = "perform.openutau-preview-receipt.v1"
+
+
+def _asset(cache_root: Path, path: Path, logical_id: str) -> dict[str, Any]:
+    return {"logical_id": logical_id, **_cache_output(cache_root, path)}
+
+
+def _write_new(path: Path, value: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        raise SessionError(f"refusing to overwrite preview artifact: {path.name}")
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _profile(path: Path, cache_root: Path) -> dict[str, Any]:
+    profile = read_json(path)
+    if (profile.get("schema") != PROFILE_SCHEMA
+            or profile.get("selection_state") != "technical-audition-only"
+            or profile.get("voice_kind") != "synthetic"
+            or profile.get("engine_id") != "openutau-diffsinger"
+            or profile.get("processing_mode") != "local"
+            or profile.get("license_scope") != "private-technical-audition-only"
+            or profile.get("language") not in ("es", "en")
+            or not isinstance(profile.get("profile_id"), str)
+            or not ID.fullmatch(profile["profile_id"])
+            or not isinstance(profile.get("singer_id"), str)
+            or not ID.fullmatch(profile["singer_id"])
+            or not isinstance(profile.get("phonemizer"), str)
+            or not profile["phonemizer"].startswith("OpenUtau.Core.")
+            or not isinstance(profile.get("voice_color"), str)
+            or not profile["voice_color"].strip()
+            or not isinstance(profile.get("vocal_gain"), (int, float))
+            or isinstance(profile["vocal_gain"], bool)
+            or not 0 <= profile["vocal_gain"] <= 4):
+        raise SessionError("invalid synthetic OpenUtau preview profile")
+    for field in ("singer_bundle", "vocoder_bundle", "runtime_core", "terms"):
+        if not isinstance(profile.get(field), dict):
+            raise SessionError(f"missing preview {field} asset")
+        verify_asset(cache_root, profile[field])
+    singer = read_json(verify_asset(cache_root, profile["singer_bundle"]))
+    vocoder = read_json(verify_asset(cache_root, profile["vocoder_bundle"]))
+    if (singer.get("component_kind") != "singer" or singer.get("voice_kind") != "synthetic"
+            or vocoder.get("component_kind") != "vocoder"):
+        raise SessionError("preview requires a synthetic singer and vocoder")
+    return profile
+
+
+def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_path: Path,
+                              score_candidate_path: Path, profile_path: Path,
+                              cache_root: Path, output_root: Path) -> tuple[dict, Path]:
+    session, score, score_candidate = map(read_json, (session_path, score_path, score_candidate_path))
+    validate_session(session)
+    for source in session["sources"].values():
+        verify_asset(cache_root, source)
+    candidate = read_json(candidate_path)
+    validate_candidate(session, candidate)
+    validate_performance_score(session, score)
+    profile = _profile(profile_path, cache_root)
+    if score["language"] != profile["language"]:
+        raise SessionError("preview singer language differs from score")
+    effective = apply_score_candidate(session, score, score_candidate, sha256(score_path))
+    if len({note["lane"] for note in effective["notes"]}) != 1:
+        raise SessionError("this OpenUtau preview supports one singer lane")
+    if any("phonetic_hint" in fields for fields in score_candidate["edits"].values()):
+        raise SessionError("phonetic hints need a singer-specific export; preview refuses to drop them")
+    inputs = {name: sha256(path) for name, path in (
+        ("session", session_path), ("candidate", candidate_path),
+        ("score", score_path), ("score_candidate", score_candidate_path),
+        ("profile", profile_path))}
+    package = Path(__file__).resolve().parent
+    inputs["implementation"] = sha256(Path(__file__))
+    inputs["score_export"] = sha256(package / "performance_score.py")
+    inputs["engine_adapter"] = sha256(package / "openutau_engine.py")
+    inputs["mixer"] = sha256(package / "mix.py")
+    inputs["engine_host"] = sha256(package.parent / "engines" / "openutau-host.ps1")
+    identity = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode("utf-8")).hexdigest()[:20]
+    output_dir = output_root / f"preview-{identity}"
+    plan_path = output_dir / "plan.json"
+    if plan_path.exists():
+        plan = read_json(plan_path)
+        if plan.get("schema") != PLAN_SCHEMA or plan.get("input_hashes") != inputs:
+            raise SessionError("preview plan differs from current inputs")
+        for name in ("effective_score", "singer_free_ustx", "singer_ustx", "engine_job"):
+            verify_asset(cache_root, plan[name])
+        return plan, output_dir
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise SessionError("preview directory contains unregistered files")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    effective_path = output_dir / "effective-score.json"
+    _write_new(effective_path, effective)
+    effective_asset = _asset(cache_root, effective_path, f"preview-{identity}-score")
+    free_path = output_dir / "singer-free.ustx"
+    export_ustx(session, effective, free_path)
+    free_asset = _asset(cache_root, free_path, f"preview-{identity}-singer-free-ustx")
+    try:
+        import yaml
+    except ImportError as exc:
+        raise SessionError("preview USTX needs PyYAML") from exc
+    project = yaml.safe_load(free_path.read_text(encoding="utf-8"))
+    if len(project["tracks"]) != 1 or len(project["voice_parts"]) != 1:
+        raise SessionError("preview export did not produce one singer part")
+    project["tracks"][0]["singer"] = profile["singer_id"]
+    project["tracks"][0]["phonemizer"] = profile["phonemizer"]
+    project["tracks"][0]["track_name"] = f"{profile['singer_id']} · preview {identity}"
+    singer_path = output_dir / "singer.ustx"
+    singer_path.write_text(yaml.safe_dump(project, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    singer_asset = _asset(cache_root, singer_path, f"preview-{identity}-singer-ustx")
+    singer_bundle = read_json(verify_asset(cache_root, profile["singer_bundle"]))
+    vocoder_bundle = read_json(verify_asset(cache_root, profile["vocoder_bundle"]))
+    engine_job = {"schema": "perform.openutau-job.v1",
+                  "job_id": f"preview-{identity}-engine", "selection_state": "technical-audition-only",
+                  "language": profile["language"], "singer_id": profile["singer_id"],
+                  "voice_color": profile["voice_color"],
+                  "singer_model_id": singer_bundle["model_id"],
+                  "vocoder_model_id": vocoder_bundle["model_id"],
+                  "singer_bundle_sha256": profile["singer_bundle"]["sha256"],
+                  "vocoder_bundle_sha256": profile["vocoder_bundle"]["sha256"],
+                  "ustx": singer_asset, "runtime_core": profile["runtime_core"]}
+    validate_job(engine_job)
+    engine_path = output_dir / "engine-job.json"
+    _write_new(engine_path, engine_job)
+    engine_asset = _asset(cache_root, engine_path, f"preview-{identity}-engine-job")
+    plan = {"schema": PLAN_SCHEMA, "preview_id": identity,
+            "selection_state": "unselected-audition", "input_hashes": inputs,
+            "session": _asset(cache_root, session_path, f"preview-{identity}-session"),
+            "candidate": _asset(cache_root, candidate_path, f"preview-{identity}-candidate"),
+            "source_score": _asset(cache_root, score_path, f"preview-{identity}-source-score"),
+            "score_candidate": _asset(cache_root, score_candidate_path, f"preview-{identity}-score-candidate"),
+            "profile": _asset(cache_root, profile_path, f"preview-{identity}-profile"),
+            "effective_score": effective_asset, "singer_free_ustx": free_asset,
+            "singer_ustx": singer_asset, "engine_job": engine_asset,
+            "claim_boundary": "Private synthetic singer audition plan; no score, lyric, singer or release approval."}
+    _write_new(plan_path, plan)
+    _asset(cache_root, plan_path, f"preview-{identity}-plan")
+    return plan, output_dir
+
+
+def render_openutau_preview(session_path: Path, candidate_path: Path, score_path: Path,
+                             score_candidate_path: Path, profile_path: Path, cache_root: Path,
+                             output_root: Path, runtime_root: Path, singer_root: Path,
+                             vocoder_root: Path) -> dict[str, Any]:
+    plan, output_dir = prepare_openutau_preview(
+        session_path, candidate_path, score_path, score_candidate_path,
+        profile_path, cache_root, output_root)
+    receipt_path = output_dir / "receipt.json"
+    if receipt_path.exists():
+        raise SessionError("preview already rendered; use its retained receipt or change the candidate")
+    profile = read_json(profile_path)
+    engine_receipt = render_openutau(output_dir / "engine-job.json",
+                                     verify_asset(cache_root, profile["singer_bundle"]),
+                                     verify_asset(cache_root, profile["vocoder_bundle"]),
+                                     runtime_root, singer_root, vocoder_root, cache_root,
+                                     output_dir / "render")
+    render_receipt_path = output_dir / "render" / f"{engine_receipt['job_id']}-receipt.json"
+    session = read_json(session_path)
+    mix_job = {"schema": "perform.mix-job.v1", "job_id": f"preview-{plan['preview_id']}-mix",
+               "session_id": session["session_id"], "candidate_sha256": plan["candidate"]["sha256"],
+               "backing_sha256": session["sources"]["backing"]["sha256"],
+               "language": profile["language"], "selection_state": "unselected-audition",
+               "vocal_gain": profile["vocal_gain"],
+               "dry_vocal": {"logical_id": f"preview-{plan['preview_id']}-dry", **engine_receipt["dry_vocal"]},
+               "performance_score": plan["effective_score"],
+               "engine": {"engine_id": "openutau-diffsinger", "voice_kind": "synthetic",
+                          "model": profile["singer_bundle"], "singer_id": profile["singer_id"],
+                          "voice_color": profile["voice_color"], "render_job": plan["engine_job"],
+                          "render_receipt": _asset(cache_root, render_receipt_path,
+                                                   f"preview-{plan['preview_id']}-engine-receipt")}}
+    validate_mix_job(session, candidate_path.read_bytes(), mix_job)
+    mix_job_path = output_dir / "mix-job.json"
+    _write_new(mix_job_path, mix_job)
+    mix_job_asset = _asset(cache_root, mix_job_path, f"preview-{plan['preview_id']}-mix-job")
+    mix_receipt = mix_passage(session_path, candidate_path, mix_job_path, cache_root,
+                              output_dir / "mix")
+    mix_receipt_path = output_dir / "mix" / f"{mix_job['job_id']}-receipt.json"
+    result = {"schema": RECEIPT_SCHEMA, "preview_id": plan["preview_id"],
+              "selection_state": "unselected-audition", "plan_sha256": sha256(output_dir / "plan.json"),
+              "score_candidate": plan["score_candidate"], "effective_score": plan["effective_score"],
+              "profile": plan["profile"], "engine_job": plan["engine_job"],
+              "engine_receipt": _asset(cache_root, render_receipt_path,
+                                       f"preview-{plan['preview_id']}-engine-receipt"),
+              "mix_job": mix_job_asset,
+              "mix_receipt": _asset(cache_root, mix_receipt_path,
+                                    f"preview-{plan['preview_id']}-mix-receipt"),
+              "dry_vocal": mix_job["dry_vocal"],
+              "mix_output": {"logical_id": f"preview-{plan['preview_id']}-mix", **mix_receipt["output"]},
+              "claim_boundary": "Private audition from candidate score; no creative selection or release."}
+    _write_new(receipt_path, result)
+    _asset(cache_root, receipt_path, f"preview-{plan['preview_id']}-receipt")
+    return result

@@ -11,6 +11,7 @@ from .mix import mix_passage
 from .model_registry import register_model, verify_model
 from .openutau_engine import render_openutau
 from .performance_score import apply_score_candidate, export_ustx, import_ustx, relationship_summary, validate_performance_score
+from .preview import prepare_openutau_preview, render_openutau_preview
 from .render_audit import audit_dry_render
 from .server import Workbench, serve
 from .session import read_json, validate_session, verify_asset
@@ -48,6 +49,18 @@ def main():
     dry_audit.add_argument("--candidate", type=Path, required=True)
     dry_audit.add_argument("--cache-root", type=Path, required=True)
     dry_audit.add_argument("--out", type=Path, required=True)
+    preview = sub.add_parser("preview-openutau")
+    preview.add_argument("session", type=Path)
+    preview.add_argument("--candidate", type=Path, required=True)
+    preview.add_argument("--performance-score", type=Path, required=True)
+    preview.add_argument("--score-candidate", type=Path, required=True)
+    preview.add_argument("--profile", type=Path, required=True)
+    preview.add_argument("--cache-root", type=Path, required=True)
+    preview.add_argument("--out-root", type=Path, required=True)
+    preview.add_argument("--prepare-only", action="store_true")
+    preview.add_argument("--runtime-root", type=Path)
+    preview.add_argument("--singer-root", type=Path)
+    preview.add_argument("--vocoder-root", type=Path)
     imported = sub.add_parser("import-ustx")
     imported.add_argument("session", type=Path)
     imported.add_argument("--source-key", required=True)
@@ -107,6 +120,18 @@ def main():
     elif args.command == "audit-dry":
         report = audit_dry_render(args.session, args.candidate, args.mix_job, args.cache_root, args.out)
         print(f"OK {report['mix_job_id']}: {report['summary']['notes']} notes, {report['summary']['isolated_low_energy_slots']} low-energy prompts")
+    elif args.command == "preview-openutau":
+        common = (args.session, args.candidate, args.performance_score,
+                  args.score_candidate, args.profile, args.cache_root, args.out_root)
+        if args.prepare_only:
+            plan, output_dir = prepare_openutau_preview(*common)
+            print(f"OK {plan['preview_id']}: plan -> {output_dir}")
+        else:
+            if not all((args.runtime_root, args.singer_root, args.vocoder_root)):
+                parser.error("rendering requires runtime, singer and vocoder roots")
+            receipt = render_openutau_preview(*common, args.runtime_root,
+                                              args.singer_root, args.vocoder_root)
+            print(f"OK {receipt['preview_id']}: {receipt['mix_output']['cache_uri']}")
     elif args.command == "import-ustx":
         session = read_json(args.session)
         validate_session(session)

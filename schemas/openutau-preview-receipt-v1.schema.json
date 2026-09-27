@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/openutau-preview-receipt-v1.schema.json",
+  "title": "PERFORM candidate preview receipt V1",
+  "type": "object",
+  "required": ["schema", "preview_id", "selection_state", "plan_sha256", "score_candidate", "effective_score", "profile", "engine_job", "engine_receipt", "mix_job", "mix_receipt", "dry_vocal", "mix_output", "claim_boundary"],
+  "properties": {
+    "schema": {"const": "perform.openutau-preview-receipt.v1"},
+    "preview_id": {"type": "string", "pattern": "^[0-9a-f]{20}$"},
+    "selection_state": {"const": "unselected-audition"},
+    "plan_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "claim_boundary": {"type": "string", "minLength": 1},
+    "score_candidate": {"$ref": "#/$defs/asset"}, "effective_score": {"$ref": "#/$defs/asset"},
+    "profile": {"$ref": "#/$defs/asset"}, "engine_job": {"$ref": "#/$defs/asset"},
+    "engine_receipt": {"$ref": "#/$defs/asset"}, "mix_job": {"$ref": "#/$defs/asset"},
+    "mix_receipt": {"$ref": "#/$defs/asset"}, "dry_vocal": {"$ref": "#/$defs/asset"},
+    "mix_output": {"$ref": "#/$defs/asset"}
+  },
+  "$defs": {"asset": {"type": "object", "required": ["logical_id", "cache_uri", "sha256", "bytes"],
+    "properties": {"logical_id": {"type": "string", "minLength": 1},
+      "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"},
+      "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+      "bytes": {"type": "integer", "minimum": 1}}}}
+}
