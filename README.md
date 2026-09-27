@@ -65,6 +65,8 @@ Against the private Guajiro baseline it reproduced the prototype's exact
 The score editor, preview planning, mixer, and browser server still run in the
 earlier Python prototype and require Rust migration before PERFORM is all Rust.
 See [the runtime decision](docs/RUST_RUNTIME.md).
+The [four-role product review](docs/reviews/2026-09-27-product-role-review.md)
+names the remaining first-song and Rust workflow acceptance gates.
 
 The first local workbench is implemented: a cache-verified song-session import,
 candidate edit ledger, conservative event screens, and a browser passage viewer

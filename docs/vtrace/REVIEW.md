@@ -395,3 +395,12 @@ These are AI checklist findings, not recorded principal judgments.
   is claimed. The “scent” timing candidate awaits listening.
 
 These are checklist findings, not Giovanni's creative judgment.
+
+## 2026-09-27 full product review
+
+The four role checklists were applied to PERFORM `883d9b5` and the live local
+Guajiro workbenches. The [full review](../reviews/2026-09-27-product-role-review.md)
+finds the current product a partial workbench: Rust owns only one dry-render
+command; score adjudication, phonetic performance editing, multi-singer
+routing, saved-take A/B, and human quality review remain open. These are agent
+checklist findings, not independent human review or creative approval.
