@@ -10,9 +10,11 @@ from .session import SessionError, read_json, verify_asset
 PROMPTS = {"short-word-onset-review", "isolated-low-energy-slot-review"}
 
 
-def load_dry_audit_prompts(paths: list[Path], cache_root: Path, full_score: dict) -> list[dict]:
+def load_dry_audit_prompts(paths: list[Path], cache_root: Path, full_score: dict,
+                           audition: dict) -> list[dict]:
     """Return only prompts whose report, dry audio and note links still match."""
     full_notes = {note["id"]: note for note in full_score["notes"]}
+    audition_passages = {item["mix_job"]["sha256"]: item for item in audition["passages"]}
     covered: set[str] = set()
     result: list[dict] = []
     for path in paths:
@@ -23,6 +25,11 @@ def load_dry_audit_prompts(paths: list[Path], cache_root: Path, full_score: dict
         report = read_json(path)
         if report.get("schema") != "perform.dry-render-audit.v1" or report.get("selection_state") != "unselected-audition":
             raise SessionError("unsupported or selected dry-render audit")
+        matching_passage = audition_passages.get(report.get("mix_job_sha256"))
+        if (matching_passage is None
+                or report.get("session_sha256") != matching_passage["session"]["sha256"]
+                or report["dry_vocal"]["sha256"] != matching_passage["dry_vocal"]["sha256"]):
+            raise SessionError("dry audit does not describe the pinned audition")
         score = read_json(verify_asset(cache_root, report["performance_score"]))
         verify_asset(cache_root, report["dry_vocal"])
         for item in (report["engine"]["model"], report["engine"]["render_job"],

@@ -58,16 +58,18 @@ class Workbench:
             apply_score_candidate(self.session, self.performance_score,
                                   self.score_candidate, self.performance_score_sha256)
         self.audition = None
+        self.audition_receipt = None
         if audition_receipt_path is not None:
             self.audition, audition_path = open_audition_receipt(
                 self.session, audition_receipt_path, cache_root,
                 self.performance_score["language"] if self.performance_score else None)
             self.media["audition"] = audition_path
             self.media_assets["audition"] = self.audition["output_asset"]
-        if dry_audit_paths and self.performance_score is None:
-            raise SessionError("dry audits require a performance score")
+            self.audition_receipt = read_json(audition_receipt_path)
+        if dry_audit_paths and (self.performance_score is None or self.audition is None):
+            raise SessionError("dry audits require a performance score and pinned audition")
         self.review_prompts = load_dry_audit_prompts(
-            dry_audit_paths or [], cache_root, self.performance_score) if dry_audit_paths else []
+            dry_audit_paths or [], cache_root, self.performance_score, self.audition_receipt) if dry_audit_paths else []
 
     def edit(self, change: dict) -> dict:
         event_id, field = change.get("event_id"), change.get("field")

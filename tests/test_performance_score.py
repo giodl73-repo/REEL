@@ -149,6 +149,7 @@ class PerformanceScoreTest(unittest.TestCase):
         dummy.write_bytes(b"synthetic dry and model bytes")
         dummy_asset = cached(dummy, "fixture-dry")
         report = {"schema": "perform.dry-render-audit.v1", "selection_state": "unselected-audition",
+                  "mix_job_sha256": "1" * 64, "session_sha256": "2" * 64,
                   "performance_score": score_asset, "dry_vocal": dummy_asset,
                   "engine": {"model": dummy_asset, "render_job": dummy_asset,
                              "render_receipt": dummy_asset},
@@ -159,14 +160,21 @@ class PerformanceScoreTest(unittest.TestCase):
         report_path = self.root / "dry-audit.json"
         report_path.write_text(json.dumps(report), encoding="utf-8")
         cached(report_path, "fixture-audit")
-        prompts = load_dry_audit_prompts([report_path], cache, score)
+        audition = {"passages": [{"mix_job": {"sha256": "1" * 64},
+                                   "session": {"sha256": "2" * 64},
+                                   "dry_vocal": dummy_asset}]}
+        prompts = load_dry_audit_prompts([report_path], cache, score, audition)
         self.assertEqual([prompt["note_id"] for prompt in prompts], [score["notes"][1]["id"]])
         with self.assertRaises(SessionError):
-            load_dry_audit_prompts([report_path, report_path], cache, score)
+            load_dry_audit_prompts([report_path, report_path], cache, score, audition)
+        wrong_audition = {"passages": [{**audition["passages"][0], "dry_vocal": {"sha256": "3" * 64}}]}
+        with self.assertRaises(SessionError):
+            load_dry_audit_prompts([report_path], cache, score, wrong_audition)
         report["notes"][1]["source_event_ids"] = ["s1"]
         report_path.write_text(json.dumps(report), encoding="utf-8")
+        cached(report_path, "changed-fixture-audit")
         with self.assertRaises(SessionError):
-            load_dry_audit_prompts([report_path], cache, score)
+            load_dry_audit_prompts([report_path], cache, score, audition)
 
 
 if __name__ == "__main__":

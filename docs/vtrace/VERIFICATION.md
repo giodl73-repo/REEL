@@ -97,7 +97,8 @@ phonetic explanation or performance-quality verdict.
 
 The workbench's optional dry-audit queue verifies each report in the cache,
 checks its passage score, dry vocal, model and render assets, then binds every
-reported note to the open full-song performance score. The synthetic test
-rejects a duplicate or changed report. The private Guajiro workbench exposes
+reported note to the open full-song performance score and the exact dry vocal
+in the pinned audition. The synthetic test rejects a duplicate, changed
+report or different audition vocal. The private Guajiro workbench exposes
 the six flagged notes as context playback buttons. Listening and edits are
 still human review tasks.
