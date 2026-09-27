@@ -17,6 +17,12 @@ Engine adapters must declare their model, voice, language, license/consent
 scope, input hashes, output hashes, and local/cloud processing mode. Keep
 editor, analysis, synthesis, mixing, and human review states separate.
 
+Implement new PERFORM product runtime paths in Rust. The existing Python
+workbench is a prototype to migrate, not a precedent for new render features.
+Project repositories supply versioned song inputs and review artifacts; do
+not put a project-specific renderer there. An external singer engine may use
+its native process behind a Rust-verified adapter.
+
 Make small, testable vertical slices. The first product test should use a
 synthetic song with an intentionally wrong note, short syllable, repeat, and
 two singer lanes; it should expose each defect without inventing a correction.
