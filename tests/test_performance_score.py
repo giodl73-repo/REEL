@@ -14,6 +14,7 @@ import yaml
 
 from perform.performance_score import apply_score_candidate, export_ustx, import_ustx, relationship_summary
 from perform.server import Workbench, make_handler
+from perform.review_prompts import load_dry_audit_prompts
 from perform.session import SessionError
 
 
@@ -129,6 +130,43 @@ class PerformanceScoreTest(unittest.TestCase):
         self.assertEqual(yaml.safe_load(output.read_text())['voice_parts'][0]['notes'][0]['tone'], 54)
         with self.assertRaises(SessionError):
             workbench.edit_score({"note_id": "fixture-en-n0001", "changes": {"source_event_ids": ["s3"]}})
+
+    def test_cached_dry_audit_prompts_link_to_immutable_score(self):
+        score = import_ustx(self.session, "english_underlay", self.source, "en")
+        cache = self.root / "cache"
+        def cached(path, logical_id):
+            data = path.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
+            target = cache / "objects" / "sha256" / digest[:2] / digest
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            return {"logical_id": logical_id, "cache_uri": f"cache://sha256/{digest}",
+                    "sha256": digest, "bytes": len(data)}
+        score_path = self.root / "score.json"
+        score_path.write_text(json.dumps(score), encoding="utf-8")
+        score_asset = cached(score_path, "fixture-score")
+        dummy = self.root / "dummy.bin"
+        dummy.write_bytes(b"synthetic dry and model bytes")
+        dummy_asset = cached(dummy, "fixture-dry")
+        report = {"schema": "perform.dry-render-audit.v1", "selection_state": "unselected-audition",
+                  "performance_score": score_asset, "dry_vocal": dummy_asset,
+                  "engine": {"model": dummy_asset, "render_job": dummy_asset,
+                             "render_receipt": dummy_asset},
+                  "notes": [{"note_id": note["id"], "source_event_ids": note["source_event_ids"],
+                             "lyric": note["lyric"], "start": note["start"], "end": note["end"],
+                             "rms": .1, "prompts": ["short-word-onset-review"] if index == 1 else []}
+                            for index, note in enumerate(score["notes"])]}
+        report_path = self.root / "dry-audit.json"
+        report_path.write_text(json.dumps(report), encoding="utf-8")
+        cached(report_path, "fixture-audit")
+        prompts = load_dry_audit_prompts([report_path], cache, score)
+        self.assertEqual([prompt["note_id"] for prompt in prompts], [score["notes"][1]["id"]])
+        with self.assertRaises(SessionError):
+            load_dry_audit_prompts([report_path, report_path], cache, score)
+        report["notes"][1]["source_event_ids"] = ["s1"]
+        report_path.write_text(json.dumps(report), encoding="utf-8")
+        with self.assertRaises(SessionError):
+            load_dry_audit_prompts([report_path], cache, score)
 
 
 if __name__ == "__main__":

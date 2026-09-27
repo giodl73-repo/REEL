@@ -15,6 +15,7 @@ from .analysis import analyze
 from .assembly import open_audition_receipt
 from .musicxml import read_score
 from .performance_score import apply_score_candidate, new_score_candidate, validate_performance_score
+from .review_prompts import load_dry_audit_prompts
 from .session import (
     SessionError, new_candidate, read_json, resolve_asset, validate_candidate,
     validate_session, verify_asset,
@@ -27,7 +28,8 @@ MEDIA = {"original", "vocal", "backing"}
 class Workbench:
     def __init__(self, session_path: Path, candidate_path: Path, cache_root: Path,
                  performance_score_path: Path | None = None, score_candidate_path: Path | None = None,
-                 audition_receipt_path: Path | None = None):
+                 audition_receipt_path: Path | None = None,
+                 dry_audit_paths: list[Path] | None = None):
         self.session = read_json(session_path)
         validate_session(self.session)
         self.cache_root = cache_root
@@ -62,6 +64,10 @@ class Workbench:
                 self.performance_score["language"] if self.performance_score else None)
             self.media["audition"] = audition_path
             self.media_assets["audition"] = self.audition["output_asset"]
+        if dry_audit_paths and self.performance_score is None:
+            raise SessionError("dry audits require a performance score")
+        self.review_prompts = load_dry_audit_prompts(
+            dry_audit_paths or [], cache_root, self.performance_score) if dry_audit_paths else []
 
     def edit(self, change: dict) -> dict:
         event_id, field = change.get("event_id"), change.get("field")
@@ -121,6 +127,7 @@ def make_handler(workbench: Workbench):
                 self._json({"session": workbench.session, "candidate": workbench.candidate,
                             "analysis": analyze(workbench.session), "written_score": workbench.score_model,
                             "performance_score": workbench.performance_score,
+                            "review_prompts": workbench.review_prompts,
                             "score_candidate": workbench.score_candidate,
                             "audition": {key: value for key, value in workbench.audition.items() if key != "output_asset"}
                             if workbench.audition else None})

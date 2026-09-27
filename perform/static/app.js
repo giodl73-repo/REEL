@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const svgNS = 'http://www.w3.org/2000/svg';
-  let session, candidate, analysis, writtenScore, performanceScore, scoreCandidate, audition;
+  let session, candidate, analysis, writtenScore, performanceScore, scoreCandidate, audition, reviewPrompts;
   let selected = null, selectedPerformance = null, pageStart = 0, scorePage = 0, playbackEnd = null;
   const scoreLookup = new Map();
   const audio = $('audio');
@@ -25,6 +25,41 @@
   function visibleEvents() { return session.events.filter(e => e.end > pageStart && e.start < pageStart + windowSize()); }
   function seek(time) { audio.currentTime = Math.max(session.passage.start, Math.min(time, session.passage.end)); }
   function play(start, end) { playbackEnd = end; seek(start); audio.play().catch(() => { $('message').textContent = 'Browser could not start audio.'; }); }
+  function chooseMode(mode, time, playTo = null) {
+    const wasPlaying = !audio.paused;
+    $('mode').value = mode;
+    const start = () => {
+      seek(time);
+      if (playTo !== null) playbackEnd = playTo;
+      if (playTo !== null || wasPlaying) audio.play().catch(() => { $('message').textContent = 'Browser could not start audio.'; });
+    };
+    if (audio.getAttribute('src') === `/media/${mode}`) start();
+    else { audio.src = `/media/${mode}`; audio.addEventListener('loadedmetadata', start, {once:true}); }
+  }
+
+  function renderReviewPrompts() {
+    if (!reviewPrompts?.length) return;
+    $('review-card').hidden = false;
+    $('review-count').textContent = `${reviewPrompts.length} listening prompts`;
+    const list = $('review-list'); list.replaceChildren();
+    for (const prompt of reviewPrompts) {
+      const button = element('button', {type:'button'}, list);
+      const kind = prompt.code === 'short-word-onset-review' ? 'Short word onset' : 'Quiet continuation';
+      label(button, `${fmt(prompt.start)} · ${kind} · “${prompt.lyric}”`);
+      label(button, `Source ${prompt.source_event_ids.map(id => id.split('-').at(-1)).join(' + ')} · ${(prompt.end - prompt.start).toFixed(3)} s · RMS ${prompt.rms.toFixed(3)}`, 'small');
+      button.addEventListener('click', () => {
+        const note = performanceScore.notes.find(item => item.id === prompt.note_id);
+        if (!note) return;
+        pageStart = Math.max(session.passage.start, Math.min(prompt.start - 1, session.passage.end - windowSize()));
+        select(prompt.source_event_ids[0]); selectPerformance(note.id);
+        const row = [...$('performance-notes').rows].find(item => item.dataset.noteId === note.id);
+        row?.scrollIntoView({block:'nearest'});
+        chooseMode(audition ? 'audition' : $('mode').value,
+          Math.max(session.passage.start, prompt.start - .6),
+          Math.min(session.passage.end, prompt.end + .6));
+      });
+    }
+  }
 
   function renderFacts() {
     $('title').textContent = session.title;
@@ -118,7 +153,7 @@
     const split=[...links.values()].filter(n=>n>1).length;
     $('performance-status').textContent=`${performanceScore.notes.length} notes · ${merged} merged · ${split} split · ${Object.keys(scoreCandidate.edits).length} edits`;
     for(const note of performanceScore.notes){
-      const row=element('tr',{},body);if(selectedPerformance===note.id)row.classList.add('selected');
+      const row=element('tr',{},body);row.dataset.noteId=note.id;if(selectedPerformance===note.id)row.classList.add('selected');
       const ids=note.source_event_ids.map(id=>id.split('-').at(-1)).join(' + ')||'unlinked';
       const sourcePitches=[...new Set(note.source_event_ids.map(id=>eventById(id).pitch_candidate??'?'))].join(',');
       const vocalPitches=[...new Set(note.source_event_ids.map(id=>eventById(id).vocal_pitch_candidate??'?'))].join(',');
@@ -197,7 +232,7 @@
   async function boot() {
     const response=await fetch('/api/state',{cache:'no-store'});
     if (!response.ok) throw new Error('Could not load song session');
-    ({session,candidate,analysis,written_score:writtenScore,performance_score:performanceScore,score_candidate:scoreCandidate,audition}=await response.json());pageStart=session.passage.start;
+    ({session,candidate,analysis,written_score:writtenScore,performance_score:performanceScore,score_candidate:scoreCandidate,audition,review_prompts:reviewPrompts}=await response.json());pageStart=session.passage.start;
     if (audition) {
       const choice = element('option', {value:'audition'}, $('mode'));
       choice.textContent = `${audition.language.toUpperCase()} guide · unselected`;
@@ -205,7 +240,7 @@
       $('audition-note').textContent = `Pinned ${audition.language.toUpperCase()} guide ${audition.output_sha256.slice(0, 12)}… on this song clock. Saved candidate edits do not change this audio until a new render and assembly is produced.`;
     }
     if(writtenScore){$('written-card').hidden=false;writtenScore.measures.forEach((m,i)=>m.notes.forEach(n=>{if(n.event_id)scoreLookup.set(n.event_id,i);}));scorePage=scoreLookup.get(session.events[0].id)||0;drawWritten();}
-    if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();$('performance-form').onsubmit=savePerformance;
+    if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();renderReviewPrompts();$('performance-form').onsubmit=savePerformance;
       $('performance-hear').onclick=()=>{const n=performanceScore.notes.find(item=>item.id===selectedPerformance);play(effectivePerformance(n,'start'),Math.min(effectivePerformance(n,'end')+.3,session.passage.end));};}
     audio.src='/media/original';$('clock').textContent=fmt(session.passage.start);renderFacts();drawStaff();renderRows();
     audio.addEventListener('loadedmetadata',()=>{if(audio.currentTime===0)seek(session.passage.start);},{once:true});
@@ -222,7 +257,7 @@
     $('score-next').onclick=()=>{scorePage=Math.min(writtenScore.measures.length-1,scorePage+4);drawWritten();};
     $('hear').onclick=()=>{const e=eventById(selected);play(e.start,Math.min(e.end+.3,session.passage.end));};
     $('form').onsubmit=save;
-    $('mode').onchange=()=>{const t=audio.currentTime,playing=!audio.paused;audio.src=`/media/${$('mode').value}`;audio.addEventListener('loadedmetadata',()=>{seek(t);if(playing)audio.play();},{once:true});};
+    $('mode').onchange=()=>chooseMode($('mode').value,audio.currentTime);
     $('seek').oninput=()=>seek(session.passage.start+Number($('seek').value)/1000*(session.passage.end-session.passage.start));
     audio.ontimeupdate=()=>{const t=audio.currentTime;$('clock').textContent=fmt(t);$('seek').value=Math.round(1000*(t-session.passage.start)/(session.passage.end-session.passage.start));if(playbackEnd!==null&&t>=playbackEnd){audio.pause();playbackEnd=null;}if(!audio.paused&&(t>=pageStart+windowSize()||t<pageStart)){pageStart=Math.max(session.passage.start,Math.min(t-.5,session.passage.end-windowSize()));drawStaff();renderRows();}const active=session.events.find(e=>t>=e.start&&t<e.end);for(const note of $('staff').querySelectorAll('[data-event-id]'))note.setAttribute('stroke',active&&note.getAttribute('data-event-id')===active.id?'#d54a3a':'#a26e36');for(const row of $('events').rows){const time=Number(row.cells[0].textContent.split(':')[0])*60+Number(row.cells[0].textContent.split(':')[1]);row.classList.toggle('active',Math.abs(time-t)<.23);}if(performanceScore){for(const row of $('performance-notes').rows){const n=performanceScore.notes[row.sectionRowIndex];row.classList.toggle('active',n&&t>=effectivePerformance(n,'start')&&t<effectivePerformance(n,'end'));}}};
     audio.addEventListener('timeupdate',()=>{if(!writtenScore)return;const active=session.events.find(e=>audio.currentTime>=e.start&&audio.currentTime<e.end);if(!active)return;const measureIndex=scoreLookup.get(active.id);if(!audio.paused&&measureIndex!==undefined&&!(measureIndex>=scorePage&&measureIndex<scorePage+4)){scorePage=measureIndex;drawWritten();}for(const mark of $('written-staff').querySelectorAll('[data-event-id]'))mark.setAttribute('fill',mark.getAttribute('data-event-id')===active.id?'#c24838':'#6a574a');});

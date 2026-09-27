@@ -117,6 +117,11 @@ previously assembled dry-vocal guide over its exact backing in the same source
 clock. The workbench verifies the receipt, job, source-event coverage, backing,
 and cached WAV before exposing an **unselected** audition mode. Candidate edits
 do not alter this pinned audio; render and assemble again to hear an edit.
+Add one `--dry-audit <cached-audit.json>` per passage to show verified
+source-linked listening prompts above the score. Each prompt selects the
+performance note and plays a short context excerpt from the pinned audition.
+The report, dry vocal, passage score and render assets must still match the
+project cache; this queue does not change the draft or pinned audio.
 
 To mix a locally rendered dry WAV after it and its engine model are registered
 in the owning project's cache, install `requirements-audio.txt` and create a

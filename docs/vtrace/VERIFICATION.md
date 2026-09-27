@@ -94,3 +94,10 @@ audits cover 61, 64 and 62 notes. They prompt review of two quiet continuations
 and four short word onsets. The 60 ms “to” itself has substantial signal;
 only its following continuation is quiet. This is signal evidence, not a
 phonetic explanation or performance-quality verdict.
+
+The workbench's optional dry-audit queue verifies each report in the cache,
+checks its passage score, dry vocal, model and render assets, then binds every
+reported note to the open full-song performance score. The synthetic test
+rejects a duplicate or changed report. The private Guajiro workbench exposes
+the six flagged notes as context playback buttons. Listening and edits are
+still human review tasks.

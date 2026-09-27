@@ -22,6 +22,9 @@ interval prompts back to source event IDs. A synthetic signal fixture verifies
 the prompt and a changed-dry rejection. The private Guajiro guide produces
 two quiet-continuation prompts and four short-word-onset prompts; they are
 listening cues rather than automatic corrections.
+The editor can now load multiple cached passage audits, verify their source
+note links against the full performance score, and play each prompt on the
+pinned audition clock. The private Guajiro page exposes all six prompts.
 
 ## Open review
 
