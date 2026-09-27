@@ -64,7 +64,8 @@ passage runs through it; project media and lyric bytes remain outside this repo.
 An imported dry vocal can now be mixed over the exact cache-verified backing
 passage through a versioned mix job. The WAV and receipt are stored by hash in
 the supplied cache; the job remains an unselected audition. This path has passed
-synthetic audio and permission-scope tests but has no selected Guajiro render.
+synthetic audio and permission-scope tests. A private Guajiro English passage
+now runs through the score-bound OpenUtau mix path; its take is unselected.
 The score transfer also imports an existing USTX underlay into a separate
 source-linked performance score, preserving note merges and splits, and exports
 a singer-free USTX for local engine selection. The Guajiro English guide maps
@@ -75,9 +76,12 @@ links and imported bytes.
 Its 62 imported pitches and singer roles remain unapproved. A first local
 OpenUtau adapter now verifies a registered synthetic singer, vocoder, pinned
 runtime and cached USTX, then renders a dry WAV with a cache receipt. A private
-six-note Spanish pilot rendered twice to the same output hash. This verifies
-the host path; Guajiro English singing, score correction, singer choice, and a
-selected full-song performance remain open.
+six-note Spanish pilot rendered twice to the same output hash. A second,
+English-recorded male DiffSinger model rendered Guajiro's full 61-note working
+passage and two first-line pitch variants. Its lower Soil mode and each exact
+output are pinned in private receipts; same-job Leif output can differ by one
+PCM16 step. The English wording, score correction, singer choice, vocal
+naturalness, and a selected full-song performance remain open.
 
 ## Run a local session
 
@@ -111,6 +115,11 @@ unselected state. A human-voice job also requires a hash-verified, project-owned
 permission record bound to that speaker, model, private-audition use, processing
 mode, and language. PERFORM checks its declared scope; the owning project must
 confirm the actual human decision.
+For `engine_id: openutau-diffsinger`, include the cached `performance_score`,
+`engine.render_job`, `engine.render_receipt`, `engine.singer_id`, and optional
+`engine.voice_color`. PERFORM checks every note's pitch, lyric, and clock in the
+render USTX against the performance score, then verifies the receipt and dry
+WAV before mixing. The score and mix remain unselected drafts.
 
 ## Local synthetic singer engine
 
@@ -128,7 +137,10 @@ This Windows host requires PowerShell 7 and an installed OpenUtau binary. It
 currently supports one track and one voice part with a synthetic singer. It
 waits for phonemization, rejects empty or silent output, and records dry WAV
 frames, sample rate, peak, model bundle hashes, host hash, runtime core, and
-cached output. The owning project keeps model terms and selection decisions.
+cached output. A job may pin a singer voice color; the receipt records it and
+the host rejects a color the installed singer lacks. The verified singer root
+must resolve to that singer ID inside the installed OpenUtau directory. The
+owning project keeps model terms and selection decisions.
 
 For a score transfer, install `requirements-score.txt`. The import reads only
 the exact USTX asset named by the song session. The export leaves the singer

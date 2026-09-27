@@ -13,7 +13,7 @@ separately checks ten cache objects.
 | REQ-001 | Import/edit fixture proves source hash and ID do not change | partial: synthetic immutable-edit and hash tests pass |
 | REQ-002 | Deliberately wrong note, short syllable, repeat, and role switch are all found without invented certainty | partial: Guajiro short-slot, gap, English-fit, and cross-proposal pitch screens; wrong-note adjudication and role proof pending |
 | REQ-003 | Uncovered real-voice job fails before inference; covered synthetic job succeeds | partial: mix import rejects missing/wrong-scope human permission; OpenUtau adapter permits registered synthetic singer only; human synthesis gate pending |
-| REQ-004 | Exact input/output hashes round-trip; changed backing produces distinct receipt | partial: synthetic mix fixture and private six-note Spanish dry vocal with repeat-identical WAV hash; full score/backing render chain pending |
+| REQ-004 | Exact input/output hashes round-trip; changed backing produces distinct receipt | partial: synthetic score/render/dry substitution tests and private 61-note Guajiro English score-bound mix; output hash matches earlier exact-backing mix; human review pending |
 | REQ-005 | Musician edits both languages and auditions dry/mixed takes | partial: source playback, candidate edits, and local Spanish dry technical guide; bilingual Guajiro listening pending |
 
 Two synthetic USTX tests prove merge/split identity and reject a modified
@@ -38,6 +38,25 @@ guides and exact-backing mixes with a private three-way page. This tests a
 bounded score-to-engine-to-mix path on the first song, while preserving the
 two-semitone “ma” conflict and the unmeasured 30 ms note for composer review.
 It is not an English vocal or an approved correction.
+
+A separate creator-published native-English male model, Leif DS v111, passed
+private archive/model hydration (66 singer files and two integrated vocoder
+files). The Guajiro passage now has a 61-note direct English dry render and a
+27-second mix over the exact original backing, plus two nine-note pitch
+variants. The named lower “Soil” mode changed the audio compared with the
+same-note default-color control. Repeating one Leif job changed WAV bytes by
+at most one PCM16 step; the two 178956-frame WAVs correlated above 0.99999999.
+These are technical checks. English phrasing, lyrics and voice fit remain open
+for hearing review. The model's embedded terms require a separate commercial
+license, which has not been recorded.
+
+PERFORM's mix command also reads the cached 61-note performance score, checks
+every pitch, lyric, and note time against the engine USTX, verifies the Leif
+Soil job/receipt/dry WAV chain, and mixes over the pinned original backing.
+Its PCM24 output hash is `8f3d1de748d8cb576da02c295f53d35b37f822fe1d89e1e63ebb98240f612b98`,
+byte-identical to the earlier project-side review mix. A synthetic fixture
+rejects substituted dry audio and a changed USTX pitch. This verifies the
+chain and mix arithmetic for this passage, not its unreviewed score.
 
 L0 is local schema/fixture validation once present. L1 adds all repo checks and
 editor/audio smoke before push. L2 adds a project-owned pilot, listening review,

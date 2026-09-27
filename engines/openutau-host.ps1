@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory=$true)][string]$Ustx,
     [Parameter(Mandatory=$true)][string]$OutputBase,
     [Parameter(Mandatory=$true)][string]$OpenUtauRoot,
-    [Parameter(Mandatory=$true)][string]$SingerId
+    [Parameter(Mandatory=$true)][string]$SingerId,
+    [string]$VoiceColor = ''
 )
 $ErrorActionPreference = 'Stop'
 $core = Join-Path $OpenUtauRoot 'OpenUtau.Core.dll'
@@ -29,6 +30,16 @@ foreach ($track in $project.tracks) {
     [OpenUtau.Core.Ustx.USinger].GetMethod('EnsureLoaded').Invoke($singer, @()) | Out-Null
 }
 $project.ValidateFull()
+if ($VoiceColor) {
+    $track = $project.tracks[0]
+    [OpenUtau.Core.Ustx.UTrack].GetMethod('GetSupportedExps').Invoke($track, [object[]]@($project)) | Out-Null
+    $descriptor = [OpenUtau.Core.Ustx.UTrack].GetProperty('VoiceColorExp').GetValue($track)
+    if ($null -eq $descriptor) { throw 'singer has no voice-color expression' }
+    $options = [OpenUtau.Core.Ustx.UExpressionDescriptor].GetField('options').GetValue($descriptor)
+    $colorIndex = [Array]::IndexOf($options, $VoiceColor)
+    if ($colorIndex -lt 0) { throw "singer does not provide voice color: $VoiceColor" }
+    [OpenUtau.Core.Ustx.UExpressionDescriptor].GetProperty('CustomDefaultValue').SetValue($descriptor, [float]$colorIndex)
+}
 $until = [DateTime]::UtcNow.AddSeconds(30)
 do {
     [PerformHeadlessPost]::Drain()

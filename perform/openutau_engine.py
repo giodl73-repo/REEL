@@ -21,8 +21,10 @@ def validate_job(job: dict[str, Any]) -> None:
             or not ID.fullmatch(job["job_id"])
             or job.get("selection_state") != "technical-audition-only"
             or job.get("language") not in ("es", "en")
-            or not isinstance(job.get("singer_id"), str) or not job["singer_id"].strip()):
+            or not isinstance(job.get("singer_id"), str) or not ID.fullmatch(job["singer_id"])):
         raise SessionError("invalid OpenUtau engine job")
+    if "voice_color" in job and (not isinstance(job["voice_color"], str) or not job["voice_color"].strip()):
+        raise SessionError("voice color must name an installed singer mode")
     for key in ("singer_model_id", "vocoder_model_id"):
         if not isinstance(job.get(key), str) or not ID.fullmatch(job[key]):
             raise SessionError(f"invalid {key}")
@@ -56,6 +58,9 @@ def render_openutau(job_path: Path, singer_bundle_path: Path, vocoder_bundle_pat
         raise SessionError("job/model bundle identity mismatch")
     verify_model(singer_bundle, singer_root, cache_root)
     verify_model(vocoder_bundle, vocoder_root, cache_root)
+    installed_singer = (runtime_root.resolve(strict=True) / "Singers" / job["singer_id"]).resolve(strict=True)
+    if singer_root.resolve(strict=True) != installed_singer:
+        raise SessionError("verified singer root differs from the OpenUtau singer ID")
     ustx = verify_asset(cache_root, job["ustx"])
     core = verify_asset(cache_root, job["runtime_core"])
     installed_core = runtime_root / "OpenUtau.Core.dll"
@@ -68,6 +73,8 @@ def render_openutau(job_path: Path, singer_bundle_path: Path, vocoder_bundle_pat
     command = ["pwsh", "-NoProfile", "-File", str(host), "-Ustx", str(ustx),
                "-OutputBase", str(output_dir / f"{job['job_id']}.wav"),
                "-OpenUtauRoot", str(runtime_root), "-SingerId", job["singer_id"]]
+    if job.get("voice_color"):
+        command.extend(["-VoiceColor", job["voice_color"]])
     result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False)
     if result.returncode:
         raise SessionError(f"OpenUtau host failed: {result.stderr.strip() or result.stdout.strip()}")
@@ -88,6 +95,7 @@ def render_openutau(job_path: Path, singer_bundle_path: Path, vocoder_bundle_pat
                "selection_state": "technical-audition-only", "language": job["language"],
                "job_sha256": sha256(job_path), "ustx": job["ustx"],
                "singer_id": job["singer_id"], "singer_model_id": singer_bundle["model_id"],
+               "voice_color": job.get("voice_color"),
                "singer_bundle_sha256": sha256(singer_bundle_path),
                "vocoder_model_id": vocoder_bundle["model_id"],
                "vocoder_bundle_sha256": sha256(vocoder_bundle_path),

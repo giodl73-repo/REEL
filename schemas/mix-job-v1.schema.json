@@ -14,6 +14,7 @@
     "selection_state": {"const": "unselected-audition"},
     "vocal_gain": {"type": "number", "minimum": 0, "maximum": 4},
     "dry_vocal": {"$ref": "#/$defs/asset"},
+    "performance_score": {"$ref": "#/$defs/asset"},
     "engine": {
       "type": "object",
       "required": ["engine_id", "voice_kind", "model"],
@@ -22,6 +23,10 @@
         "voice_kind": {"enum": ["synthetic", "human"]},
         "speaker_id": {"type": "string"},
         "model": {"$ref": "#/$defs/asset"},
+        "singer_id": {"type": "string", "minLength": 1},
+        "voice_color": {"type": "string", "minLength": 1},
+        "render_job": {"$ref": "#/$defs/asset"},
+        "render_receipt": {"$ref": "#/$defs/asset"},
         "permission": {
           "type": "object",
           "required": ["speaker_id", "model_sha256", "mode", "use", "languages", "receipt"],

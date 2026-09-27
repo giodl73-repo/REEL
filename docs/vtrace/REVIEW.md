@@ -117,3 +117,48 @@ These findings are AI review lenses, not principal feedback or approval.
 - **Musician Workflow Advocate:** The three-way page gives a focused auditory
   question. English syllable fit, original-singer quality, and the remainder
   of the song still need separate evaluation.
+
+## 2026-09-27 independent English singer screen
+
+- **Score Evidence Reviewer:** The first Guajiro 61-note English passage
+  remains an unreviewed underlay with source-event links. Leif's direct render
+  tests whether an English-recorded model handles its words and timing more
+  clearly; it does not resolve the score or the disputed “ma” pitch.
+- **Voice Rights Steward:** Leif DS v111 came from the creator's download. The
+  exact archive and embedded license are cached. A private technical audition
+  is within the stated terms; commercial use requires a separate license that
+  is absent. No original anonymous Golden voice or living person's voice was
+  cloned, and the rejected Tiger-to-Golden conversion was not rerun.
+- **Reproducibility Reviewer:** The 66-file model, integrated two-file
+  vocoder, singer ID, Soil mode, USTX, core DLL and each dry WAV have hashes.
+  The Soil/default control differs materially. One same-job repeat differed by
+  at most one PCM16 step, with correlation above 0.99999999; exact byte
+  determinism cannot be claimed for this singer.
+- **Musician Workflow Advocate:** The private page presents original Spanish,
+  two five-second English variants, and a full 27-second direct English guide
+  over the exact backing. Tiny local ASR roughly recognized the opening line
+  but looped repetitively on the final line; that screen is unreliable there.
+  The listener must judge consonants, gaps, Cuban character, and whether the
+  working English words deserve revision.
+
+These are AI review lenses and technical evidence, not principal approval,
+voice casting, a selected take, or release clearance.
+
+## 2026-09-27 score-bound Guajiro product mix
+
+- **Score Evidence Reviewer:** The product mix gate compares the exact 61
+  performance notes with the engine USTX, including clocks, lyrics and pitches.
+  It catches a changed note but cannot decide whether the shared draft is right.
+- **Voice Rights Steward:** The gate retains the creator-published Leif model
+  identity, mode and private-audition state. The project still has no recorded
+  commercial license, original-singer match, or release authorization.
+- **Reproducibility Reviewer:** The cached score, candidate, engine job/receipt,
+  singer bundle, dry vocal, original backing, mix job/receipt and output are
+  linked by hashes. PERFORM's output matches the earlier project-side WAV
+  byte for byte. The engine render itself is only near-sample repeatable.
+- **Musician Workflow Advocate:** The 27-second audition remains available
+  for hearing; the product chain adds provenance, not a new sound or full-song
+  performance. Pitch, diction, phrasing and song identity need human review.
+
+These are checklist findings on a private unselected artifact, not Giovanni's
+musical approval or a singer casting decision.

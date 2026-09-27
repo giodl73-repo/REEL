@@ -37,3 +37,15 @@ Run all commands in `CONTEXT.md`, `py -m unittest discover -s tests -v`, and
 review report against the JSON Schemas in CAIMITOS, then hydrate its manifest.
 The eleven synthetic tests and first project validation pass; product readiness
 and human musical review remain open.
+
+## Score-bound render and mix checkpoint
+
+The local OpenUtau adapter now has a creator-published English-recorded male
+technical singer route. Its render receipt pins singer mode, model bundles,
+runtime and dry audio. The mix command checks the cached performance score
+against every note in the rendered USTX and binds that render receipt, model,
+dry WAV, candidate and original backing. A synthetic test rejects changed
+score notes and substituted dry audio. In the private CAIMITOS pilot, the
+61-note Guajiro English passage produced a 27-second score-bound PCM24 mix
+identical to the earlier exact-backing review mix. This is reproducible chain
+evidence; musical correction, full-song performance and release remain open.

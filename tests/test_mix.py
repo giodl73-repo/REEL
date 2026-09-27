@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+import yaml
 
 from perform.mix import mix_passage, validate_mix_job
 from perform.session import SessionError, new_candidate
@@ -128,6 +129,77 @@ class MixTest(unittest.TestCase):
         with self.assertRaises(SessionError):
             mix_passage(self.session_path, self.candidate_path, self.job_path,
                         self.cache, self.root / "denied-out")
+
+    def test_openutau_mix_requires_matching_score_render_and_dry_vocal(self):
+        def store(name, data):
+            digest = hashlib.sha256(data).hexdigest()
+            path = self.cache / "objects" / "sha256" / digest[:2] / digest
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+            return {"logical_id": name, "cache_uri": f"cache://sha256/{digest}",
+                    "sha256": digest, "bytes": len(data)}
+
+        score = {"schema": "perform.performance-score.v1", "score_id": "fixture-en",
+                 "session_id": self.session["session_id"],
+                 "source_score_sha256": self.session["sources"]["score"]["sha256"],
+                 "import_source": self.session["sources"]["score"], "language": "en",
+                 "selection_state": "unselected-draft", "passage": self.session["passage"],
+                 "notes": [{"id": "fixture-n1", "start": 1.0, "end": 1.5,
+                            "pitch": 60, "lyric": "sun", "lane": "male",
+                            "review_state": "unreviewed", "source_event_ids": ["n1"]}],
+                 "unmapped_source_event_ids": []}
+        score_asset = store("performance-score", json.dumps(score).encode())
+        ustx = {"tempos": [{"position": 0, "bpm": 120}], "tracks": [{"singer": "fixture"}],
+                "voice_parts": [{"track_no": 0, "position": 0,
+                                 "notes": [{"position": 0, "duration": 480, "tone": 60, "lyric": "sun"}]}]}
+        ustx_asset = store("render-ustx", yaml.safe_dump(ustx).encode())
+        model = store("singer-model", json.dumps({"model_id": "fixture-model"}).encode())
+        render = {"schema": "perform.openutau-job.v1", "job_id": "fixture-render",
+                  "selection_state": "technical-audition-only", "language": "en",
+                  "singer_id": "fixture", "singer_model_id": "fixture-model",
+                  "vocoder_model_id": "fixture-vocoder",
+                  "singer_bundle_sha256": model["sha256"],
+                  "vocoder_bundle_sha256": "a" * 64,
+                  "ustx": ustx_asset, "runtime_core": self.model}
+        render_asset = store("render-job", json.dumps(render).encode())
+        receipt = {"schema": "perform.openutau-receipt.v1", "job_id": "fixture-render",
+                   "job_sha256": render_asset["sha256"],
+                   "selection_state": "technical-audition-only", "language": "en",
+                   "dry_vocal": {key: self.dry[key] for key in ("sha256", "bytes", "cache_uri")},
+                   "singer_id": "fixture", "voice_color": None,
+                   "singer_model_id": "fixture-model",
+                   "singer_bundle_sha256": model["sha256"],
+                   "vocoder_model_id": "fixture-vocoder",
+                   "vocoder_bundle_sha256": "a" * 64,
+                   "runtime_core": self.model, "ustx": ustx_asset}
+        receipt_asset = store("render-receipt", json.dumps(receipt).encode())
+        job = json.loads(json.dumps(self.job))
+        job["performance_score"] = score_asset
+        job["engine"] = {"engine_id": "openutau-diffsinger", "voice_kind": "synthetic",
+                         "model": model, "singer_id": "fixture",
+                         "render_job": render_asset, "render_receipt": receipt_asset}
+        self.job_path.write_text(json.dumps(job), encoding="utf-8")
+        mix_passage(self.session_path, self.candidate_path, self.job_path,
+                    self.cache, self.root / "openutau-out")
+        wrong = json.loads(json.dumps(job))
+        wrong["dry_vocal"] = self.backing
+        self.job_path.write_text(json.dumps(wrong), encoding="utf-8")
+        with self.assertRaisesRegex(SessionError, "mix dry vocal differs"):
+            mix_passage(self.session_path, self.candidate_path, self.job_path,
+                        self.cache, self.root / "wrong-dry-out")
+        wrong = json.loads(json.dumps(job))
+        changed = yaml.safe_load(yaml.safe_dump(ustx))
+        changed["voice_parts"][0]["notes"][0]["tone"] = 61
+        wrong_ustx = store("wrong-ustx", yaml.safe_dump(changed).encode())
+        wrong_render = dict(render, ustx=wrong_ustx)
+        wrong_render_asset = store("wrong-render-job", json.dumps(wrong_render).encode())
+        wrong_receipt = dict(receipt, job_sha256=wrong_render_asset["sha256"], ustx=wrong_ustx)
+        wrong["engine"]["render_job"] = wrong_render_asset
+        wrong["engine"]["render_receipt"] = store("wrong-render-receipt", json.dumps(wrong_receipt).encode())
+        self.job_path.write_text(json.dumps(wrong), encoding="utf-8")
+        with self.assertRaisesRegex(SessionError, "USTX notes differ"):
+            mix_passage(self.session_path, self.candidate_path, self.job_path,
+                        self.cache, self.root / "wrong-score-out")
 
 
 if __name__ == "__main__":

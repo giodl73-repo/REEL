@@ -21,9 +21,14 @@ class OpenUtauEngineTest(unittest.TestCase):
         with self.assertRaises(SessionError):
             validate_job(dict(job, singer_id=""))
         with self.assertRaises(SessionError):
+            validate_job(dict(job, singer_id="../different-model"))
+        with self.assertRaises(SessionError):
             validate_job(dict(job, runtime_core=dict(job["runtime_core"], cache_uri="file:///tmp/core")))
         with self.assertRaises(SessionError):
             validate_job(dict(job, selection_state="selected"))
+        with self.assertRaises(SessionError):
+            validate_job(dict(job, voice_color=""))
+        validate_job(dict(job, voice_color="05 Soil"))
 
 
 if __name__ == "__main__":

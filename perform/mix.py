@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .session import ID, SHA, SessionError, read_json, validate_candidate, validate_session, verify_asset
+from .performance_score import validate_performance_score
 
 MIX_JOB_SCHEMA = "perform.mix-job.v1"
 MIX_RECEIPT_SCHEMA = "perform.mix-receipt.v1"
@@ -61,6 +62,15 @@ def validate_mix_job(session: dict[str, Any], candidate_bytes: bytes, job: dict[
     if engine.get("voice_kind") not in ("synthetic", "human"):
         raise SessionError("voice kind required")
     _asset(engine.get("model"), "engine model")
+    if engine["engine_id"] == "openutau-diffsinger":
+        _asset(job.get("performance_score"), "performance score")
+        for key in ("render_job", "render_receipt"):
+            _asset(engine.get(key), f"engine {key}")
+        if not isinstance(engine.get("singer_id"), str) or not ID.fullmatch(engine["singer_id"]):
+            raise SessionError("OpenUtau mix singer ID required")
+        if "voice_color" in engine and (not isinstance(engine["voice_color"], str)
+                                        or not engine["voice_color"].strip()):
+            raise SessionError("invalid OpenUtau mix voice color")
     if engine["voice_kind"] == "human":
         permission = engine.get("permission")
         if not isinstance(permission, dict) or permission.get("speaker_id") != engine.get("speaker_id"):
@@ -87,6 +97,65 @@ def _verify_permission_record(path: Path, job: dict[str, Any]) -> None:
             or not isinstance(record.get("recorded_by"), str)
             or not record["recorded_by"].strip()):
         raise SessionError("voice permission record does not authorize this job scope")
+
+
+def _verify_openutau_chain(cache_root: Path, session: dict[str, Any], job: dict[str, Any]) -> None:
+    """Bind a scored audition to the exact engine job, receipt, and vocal bytes."""
+    engine = job["engine"]
+    score = read_json(verify_asset(cache_root, job["performance_score"]))
+    validate_performance_score(session, score)
+    if score["language"] != job["language"]:
+        raise SessionError("mix/performance-score language mismatch")
+    render_job = read_json(verify_asset(cache_root, engine["render_job"]))
+    render_receipt = read_json(verify_asset(cache_root, engine["render_receipt"]))
+    model = read_json(verify_asset(cache_root, engine["model"]))
+    from .openutau_engine import validate_job
+    from .performance_score import _seconds, _tempo_map
+    validate_job(render_job)
+    try:
+        import yaml
+    except ImportError as exc:
+        raise SessionError("OpenUtau score verification requires PyYAML") from exc
+    project = yaml.safe_load(verify_asset(cache_root, render_job["ustx"]).read_text(encoding="utf-8"))
+    tempos = _tempo_map(project)
+    notes = []
+    for part in project["voice_parts"]:
+        for note in part["notes"]:
+            tick = int(part.get("position", 0)) + int(note["position"])
+            notes.append((session["passage"]["start"] + _seconds(tick, tempos),
+                          session["passage"]["start"] + _seconds(tick + int(note["duration"]), tempos),
+                          int(note["tone"]), note["lyric"]))
+    notes.sort(key=lambda item: item[0])
+    if len(notes) != len(score["notes"]) or any(
+        abs(start - source["start"]) > .002 or abs(end - source["end"]) > .002
+        or pitch != source["pitch"] or lyric != source["lyric"]
+        for (start, end, pitch, lyric), source in zip(notes, score["notes"])
+    ):
+        raise SessionError("OpenUtau USTX notes differ from the pinned performance score")
+    if (render_receipt.get("schema") != "perform.openutau-receipt.v1"
+            or render_receipt.get("job_sha256") != engine["render_job"]["sha256"]
+            or render_receipt.get("job_id") != render_job["job_id"]
+            or render_receipt.get("selection_state") != "technical-audition-only"
+            or render_receipt.get("language") != job["language"]
+            or render_job["language"] != job["language"]):
+        raise SessionError("OpenUtau render receipt/job mismatch")
+    if (render_receipt.get("dry_vocal", {}).get("sha256") != job["dry_vocal"]["sha256"]
+            or render_receipt["dry_vocal"].get("bytes") != job["dry_vocal"]["bytes"]
+            or render_receipt["dry_vocal"].get("cache_uri") != job["dry_vocal"]["cache_uri"]):
+        raise SessionError("mix dry vocal differs from OpenUtau render")
+    if (render_receipt.get("singer_id") != engine["singer_id"]
+            or render_job["singer_id"] != engine["singer_id"]
+            or render_receipt.get("voice_color") != engine.get("voice_color")
+            or render_job.get("voice_color") != engine.get("voice_color")
+            or render_receipt.get("singer_model_id") != model.get("model_id")
+            or render_job["singer_model_id"] != model.get("model_id")
+            or render_receipt.get("singer_bundle_sha256") != engine["model"]["sha256"]
+            or render_job["singer_bundle_sha256"] != engine["model"]["sha256"]
+            or render_receipt.get("vocoder_model_id") != render_job["vocoder_model_id"]
+            or render_receipt.get("vocoder_bundle_sha256") != render_job["vocoder_bundle_sha256"]
+            or render_receipt.get("runtime_core") != render_job["runtime_core"]
+            or render_receipt.get("ustx") != render_job["ustx"]):
+        raise SessionError("OpenUtau singer/model/source mismatch")
 
 
 def _cache_output(cache_root: Path, output: Path) -> dict[str, Any]:
@@ -123,6 +192,8 @@ def mix_passage(session_path: Path, candidate_path: Path, job_path: Path,
     backing_path = verify_asset(cache_root, session["sources"]["backing"])
     dry_path = verify_asset(cache_root, job["dry_vocal"])
     verify_asset(cache_root, job["engine"]["model"])
+    if job["engine"]["engine_id"] == "openutau-diffsinger":
+        _verify_openutau_chain(cache_root, session, job)
     if job["engine"]["voice_kind"] == "human":
         permission_path = verify_asset(cache_root, job["engine"]["permission"]["receipt"])
         _verify_permission_record(permission_path, job)
@@ -163,6 +234,7 @@ def mix_passage(session_path: Path, candidate_path: Path, job_path: Path,
         "session_sha256": sha256(session_path), "score_source": session["sources"]["score"],
         "candidate_sha256": job["candidate_sha256"], "backing": session["sources"]["backing"],
         "dry_vocal": job["dry_vocal"], "engine": job["engine"],
+        "performance_score": job.get("performance_score"),
         "vocal_gain": job["vocal_gain"], "passage": session["passage"],
         "sample_rate": sample_rate, "channels": int(backing.shape[1]), "frames": frames,
         "prelimit_peak": prelimit_peak, "scale": scale, "output": output_asset,

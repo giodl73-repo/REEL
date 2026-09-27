@@ -51,8 +51,9 @@ settings, and output hash into every mix receipt and comparison view.
 
 **Status:** OPEN
 
-**Evidence:** `docs/vtrace/TRACE.md` `REQ-004`; synthetic mix/cache receipt
-passes. Real-song listening and engine render receipts remain open.
+**Evidence:** `docs/vtrace/TRACE.md` `REQ-004`; synthetic mix/cache receipt and
+score/render/dry substitution checks pass. The private Guajiro score-bound
+English mix matches the earlier exact-backing WAV hash. Listening remains open.
 
 ## PERF-PF-04: English note edits erase the source relationship
 
@@ -91,3 +92,28 @@ WAV for nonzero frames and signal before caching it.
 **Evidence:** Private six-note OpenUtau pilot first produced a 46-byte WAV;
 the corrected host rendered 186533 frames twice with identical hashes. Other
 engine adapters still need the same output gate.
+
+## PERF-PF-06: Identical jobs can produce different WAV bytes
+
+**Pattern:** A producer repeats a model job, sees a changed WAV hash, and
+silently treats the two outputs as interchangeable or claims deterministic
+rendering from the receipt alone.
+
+**Domain:** Singer-model execution and reproducibility claims.
+
+**Why it is hard to catch:** A one-sample-step difference can change the whole
+file hash while sounding the same. Other model or runtime changes can produce
+much larger differences under the same song title.
+
+**Structural solution:** Keep an exact receipt for each render; compare frame
+count, sample differences, and correlation when repeatability matters. Record
+the model, singer mode, job, host, and runtime hashes. Do not infer exact
+determinism from a successful job.
+
+**Status:** PARTIAL
+
+**Evidence:** The native-English Leif Guajiro first-line job repeated at the
+same 178956 frames with different WAV hashes, maximum PCM16 step difference
+`3.0517578125e-05`, and correlation above `0.99999999`. The distinct Soil
+voice color versus no-color control had correlation around `0.688`, so the
+mode selection materially changed the audio. Other backends remain untested.
