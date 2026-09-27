@@ -132,3 +132,14 @@ three-way private player offers Spanish Golden, Spanish technical guide and
 English technical guide on one clock. The owning project's 38-asset manifest
 hydrates. These results verify bilingual routing and an audible discrepancy,
 not score accuracy, naturalness, singer suitability or publication rights.
+
+A follow-up controlled score candidate changed nine pitches in one Spanish
+Guajiro phrase after a bounded isolated-vocal YIN screen showed a possible
+register conflict (source MIDI 52–59; draft 67–83). It preserved clocks,
+lyrics, source links, singer and exact backing. The focus note's dry RMS rose
+from 0.012846841 to 0.074338704 and the single low-energy prompt disappeared;
+eight short-onset prompts remained. PCM mix difference RMS is 0.060670533 in
+the changed phrase versus 0.000734670 before and 0.000262970 after. A private
+38-asset manifest hydrates both takes and their evidence. The F0 screen lacks
+voicing confidence and cannot certify the source melody or justify promotion
+without composer listening.

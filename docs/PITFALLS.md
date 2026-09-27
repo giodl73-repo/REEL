@@ -19,6 +19,9 @@ uncertainty and evidence by event, and require a named human decision.
 source-linked USTX merge/split fixtures pass. The synthetic two-lane fixture
 shows a known wrong note as a disagreement prompt without auto-correcting it.
 Composer selection remains open.
+The private Guajiro Spanish pilot later found a possible register conflict in
+nine source-linked draft notes and rendered a separate lower-pitch A/B. Its
+energy improvement remains a review prompt; the imported score was not changed.
 
 ## PERF-PF-02: A usable voice is mistaken for an authorized voice
 

@@ -318,3 +318,23 @@ These are AI checklist findings, not principal review or selection.
 
 These are AI checklist findings, not Giovanni's score decision, Andresito's
 poem decision, singer casting, or release approval.
+
+## 2026-09-27 Spanish register candidate
+
+- **Score Evidence Reviewer:** Nine isolated-vocal pitch estimates exposed a
+  possible 12–26-semitone register conflict in the unapproved draft. A separate
+  nine-note candidate tests those estimates; source IDs, words, note clocks and
+  imported score stay fixed. YIN has no voicing-confidence gate here, so no
+  note is accepted as the composer's melody.
+- **Voice Rights Steward:** Both A and B use the same private Kasori synthetic
+  profile and original backing. No original singer model, upload or release
+  authorization is implied.
+- **Reproducibility Reviewer:** The private A/B report pins source F0 screen,
+  candidate hash, both render chains and the 38-asset hydration manifest. Mix
+  changes concentrate in the edited phrase, with small engine variation
+  outside it.
+- **Musician Workflow Advocate:** The Golden/A/B player allows focused hearing
+  around the edited phrase. Improved dry energy is useful evidence but says
+  nothing by itself about diction, musical fit or which register feels right.
+
+These are AI checklist findings, not Giovanni's score choice.

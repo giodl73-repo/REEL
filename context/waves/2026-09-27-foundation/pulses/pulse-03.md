@@ -51,6 +51,13 @@ on the same 27-second clock. A source-linked dry audit found one low-energy
 Spanish syllable and eight short onset prompts; none selects a correction.
 This proves a bilingual first-song technical path, while role routing and
 hands-on musical judgment remain open.
+The owning project then screened the Spanish isolated vocal against nine notes
+in one phrase. Source F0 estimates were MIDI 52–59 while the unapproved draft
+used 67–83. A separate nine-note pitch candidate rendered through PERFORM
+without changing timing, words, source links, singer or backing. Its focused
+dry-vocal pitch moved to about MIDI 57 and its only isolated-low-energy prompt
+disappeared. The candidate and original high draft remain separate, unselected
+auditions for composer listening.
 
 ## Open review
 
