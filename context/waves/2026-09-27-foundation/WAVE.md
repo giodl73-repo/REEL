@@ -11,7 +11,7 @@ reveals score, lyric, repeat, and role errors and permits an A/B audition.
 |---|---|---|
 | [01](pulses/pulse-01.md) | Repo contract, review rules, and first schemas | complete |
 | [02](pulses/pulse-02.md) | Import and inspect synthetic song/session | complete |
-| 03 | Flag four seeded discrepancies and edit candidate score | active |
+| [03](pulses/pulse-03.md) | Flag four seeded discrepancies and edit candidate score | active |
 | 04 | Render two languages, mix, and compare | planned |
 | 05 | Export reproducible receipt and human review record | planned |
 

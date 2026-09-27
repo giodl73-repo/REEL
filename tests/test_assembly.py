@@ -3,15 +3,19 @@
 import hashlib
 import json
 import tempfile
+import threading
 import unittest
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 import numpy as np
 import soundfile as sf
 
 from perform.assembly import assemble_song
 from perform.mix import mix_passage
-from perform.session import SessionError, new_candidate
+from perform.server import Workbench, make_handler
+from perform.session import SessionError, new_candidate, verify_asset
 
 
 class AssemblyTest(unittest.TestCase):
@@ -79,6 +83,7 @@ class AssemblyTest(unittest.TestCase):
                     "song_session": self.full, "backing_sha256": backing["sha256"], "passages": self.passages}
         self.job_path = self.root / "assembly-job.json"
         self.job_path.write_text(json.dumps(self.job) + "\n", encoding="utf-8")
+        store("assembly-job", self.job_path.read_bytes())
 
     def tearDown(self):
         self.temp.cleanup()
@@ -110,3 +115,37 @@ class AssemblyTest(unittest.TestCase):
         with self.assertRaisesRegex(SessionError, "receipt"):
             assemble_song(self.job_path, self.cache, self.root / "damaged")
         self.assertFalse((self.root / "damaged/whole-en-mix.wav").exists())
+
+    def test_workbench_plays_only_cached_matching_audition(self):
+        assemble_song(self.job_path, self.cache, self.root / "assembled")
+        receipt_path = self.root / "assembled/whole-en-receipt.json"
+        session_path = verify_asset(self.cache, self.full)
+        workbench = Workbench(session_path, self.root / "review-candidate.json", self.cache,
+                              audition_receipt_path=receipt_path)
+        self.assertEqual(workbench.audition["source_event_count"], 2)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(workbench))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with urlopen(base + "/api/state") as response:
+                self.assertEqual(json.load(response)["audition"]["job_id"], "whole-en")
+            with urlopen(Request(base + "/media/audition", headers={"Range": "bytes=0-3"})) as response:
+                self.assertEqual(response.status, 206)
+                self.assertEqual(response.read(), b"RIFF")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+        changed = json.loads(receipt_path.read_text(encoding="utf-8"))
+        changed["backing"]["sha256"] = "0" * 64
+        bad_path = self.root / "wrong-backing-receipt.json"
+        bad_path.write_text(json.dumps(changed), encoding="utf-8")
+        data = bad_path.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        target = self.cache / "objects" / "sha256" / digest[:2] / digest
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        with self.assertRaisesRegex(SessionError, "backing"):
+            Workbench(session_path, self.root / "review-candidate.json", self.cache,
+                      audition_receipt_path=bad_path)

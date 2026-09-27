@@ -26,6 +26,7 @@ def main():
             command.add_argument("--candidate", type=Path, required=True)
             command.add_argument("--performance-score", type=Path)
             command.add_argument("--score-candidate", type=Path)
+            command.add_argument("--audition-receipt", type=Path)
             command.add_argument("--port", type=int, default=8765)
         elif name == "analyze":
             command.add_argument("--out", type=Path, required=True)
@@ -87,7 +88,8 @@ def main():
             print(f"OK {session['session_id']}: {len(session['events'])} events, {len(session['sources'])} verified sources")
     elif args.command == "serve":
         serve(Workbench(args.session, args.candidate, args.cache_root,
-                        args.performance_score, args.score_candidate), args.port)
+                        args.performance_score, args.score_candidate,
+                        args.audition_receipt), args.port)
     elif args.command == "mix":
         receipt = mix_passage(args.session, args.candidate, args.job, args.cache_root, args.out_dir)
         print(f"OK {receipt['job_id']}: {receipt['output']['cache_uri']}")

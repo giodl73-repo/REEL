@@ -77,3 +77,11 @@ passages and the original 150-second backing. Four historical first-passage
 phrase labels differ from the later full-song occurrence ledger; the receipt
 names those IDs. This is engineering coverage evidence, not a listener verdict
 or approval of its score, lyric, singer or final mix.
+
+The workbench can now open an already cached whole-song assembly receipt as a
+fourth playback mode. A synthetic fixture checks byte-range playback and
+rejects a cached receipt that names the wrong backing; the private Guajiro
+workbench loads the 188-event English guide beside its 187-note score. The
+audition remains pinned to its render receipt when a score candidate changes.
+This closes a playback wiring gap, not the human listening requirement in
+REQ-005.

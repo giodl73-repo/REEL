@@ -112,6 +112,11 @@ Add `--performance-score <score.json> --score-candidate <score-candidate.json>`
 to open the separate sung-note editor. The performance score must already be
 registered in the local cache. Edits are draft proposals; the source-event
 links cannot be changed through this editor.
+Add `--audition-receipt <cached-whole-song-assembly-receipt.json>` to play a
+previously assembled dry-vocal guide over its exact backing in the same source
+clock. The workbench verifies the receipt, job, source-event coverage, backing,
+and cached WAV before exposing an **unselected** audition mode. Candidate edits
+do not alter this pinned audio; render and assemble again to hear an edit.
 
 To mix a locally rendered dry WAV after it and its engine model are registered
 in the owning project's cache, install `requirements-audio.txt` and create a

@@ -204,3 +204,23 @@ These are product checklist findings, not a musician's approval of the UI.
 
 These are AI checklist findings, not composer, poet, performer or release
 approval.
+
+## 2026-09-27 pinned audition in the score workbench
+
+- **Score Evidence Reviewer:** The full English score still contains 187
+  unreviewed notes linked to 188 source events. Switching playback mode does
+  not edit or approve any of them. Saved candidate changes do not silently
+  replace the pinned guide.
+- **Voice Rights Steward:** The added mode resolves a cache-verified local WAV
+  from the existing synthetic Leif assembly receipt. It does not run an engine,
+  upload assets, train a model or extend the model's commercial terms.
+- **Reproducibility Reviewer:** The workbench verifies the cached receipt and
+  job, exact backing, source event coverage and output WAV bytes and clock. A
+  synthetic HTTP test rejects a wrong-backing receipt before playback.
+- **Musician Workflow Advocate:** Original mix, isolated vocal, backing and
+  unselected English guide now share one seek clock beside the written score
+  and English note table. A user must still hear and judge intelligibility,
+  pitch, singer character and the known short gaps.
+
+These are AI checklist findings on the named technical artifacts, not human
+musical or release decisions.

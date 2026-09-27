@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const svgNS = 'http://www.w3.org/2000/svg';
-  let session, candidate, analysis, writtenScore, performanceScore, scoreCandidate;
+  let session, candidate, analysis, writtenScore, performanceScore, scoreCandidate, audition;
   let selected = null, selectedPerformance = null, pageStart = 0, scorePage = 0, playbackEnd = null;
   const scoreLookup = new Map();
   const audio = $('audio');
@@ -31,7 +31,9 @@
     $('subtitle').textContent = `${session.source_status} · ${session.passage.note || 'Review passage'} · imported score and audio remain immutable`;
     $('facts').replaceChildren();
     const source = session.sources;
-    for (const fact of [`${session.events.length} performed events`, `${fmt(session.passage.start)}–${fmt(session.passage.end)}`, `Original ${source.original.sha256.slice(0, 12)}…`, `Backing ${source.backing.sha256.slice(0, 12)}…`, `${Object.keys(candidate.edits).length} edited events`]) label($('facts'), fact, 'span').className = 'fact';
+    const facts = [`${session.events.length} performed events`, `${fmt(session.passage.start)}–${fmt(session.passage.end)}`, `Original ${source.original.sha256.slice(0, 12)}…`, `Backing ${source.backing.sha256.slice(0, 12)}…`, `${Object.keys(candidate.edits).length} edited events`];
+    if (audition) facts.push(`Audition ${audition.output_sha256.slice(0, 12)}… · unselected`);
+    for (const fact of facts) label($('facts'), fact, 'span').className = 'fact';
     $('findings').replaceChildren();
     for (const [code,count] of Object.entries(analysis.summary)) label($('findings'), `${count} ${code.replaceAll('_',' ')}`, 'span').className='finding';
   }
@@ -195,7 +197,13 @@
   async function boot() {
     const response=await fetch('/api/state',{cache:'no-store'});
     if (!response.ok) throw new Error('Could not load song session');
-    ({session,candidate,analysis,written_score:writtenScore,performance_score:performanceScore,score_candidate:scoreCandidate}=await response.json());pageStart=session.passage.start;
+    ({session,candidate,analysis,written_score:writtenScore,performance_score:performanceScore,score_candidate:scoreCandidate,audition}=await response.json());pageStart=session.passage.start;
+    if (audition) {
+      const choice = element('option', {value:'audition'}, $('mode'));
+      choice.textContent = `${audition.language.toUpperCase()} guide · unselected`;
+      $('audition-note').hidden = false;
+      $('audition-note').textContent = `Pinned ${audition.language.toUpperCase()} guide ${audition.output_sha256.slice(0, 12)}… on this song clock. Saved candidate edits do not change this audio until a new render and assembly is produced.`;
+    }
     if(writtenScore){$('written-card').hidden=false;writtenScore.measures.forEach((m,i)=>m.notes.forEach(n=>{if(n.event_id)scoreLookup.set(n.event_id,i);}));scorePage=scoreLookup.get(session.events[0].id)||0;drawWritten();}
     if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();$('performance-form').onsubmit=savePerformance;
       $('performance-hear').onclick=()=>{const n=performanceScore.notes.find(item=>item.id===selectedPerformance);play(effectivePerformance(n,'start'),Math.min(effectivePerformance(n,'end')+.3,session.passage.end));};}

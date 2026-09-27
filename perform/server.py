@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .analysis import analyze
+from .assembly import open_audition_receipt
 from .musicxml import read_score
 from .performance_score import apply_score_candidate, new_score_candidate, validate_performance_score
 from .session import (
@@ -25,11 +26,13 @@ MEDIA = {"original", "vocal", "backing"}
 
 class Workbench:
     def __init__(self, session_path: Path, candidate_path: Path, cache_root: Path,
-                 performance_score_path: Path | None = None, score_candidate_path: Path | None = None):
+                 performance_score_path: Path | None = None, score_candidate_path: Path | None = None,
+                 audition_receipt_path: Path | None = None):
         self.session = read_json(session_path)
         validate_session(self.session)
         self.cache_root = cache_root
         self.media = {key: verify_asset(cache_root, self.session["sources"][key]) for key in MEDIA}
+        self.media_assets = {key: self.session["sources"][key] for key in MEDIA}
         verify_asset(cache_root, self.session["sources"]["score"])
         self.score_model = read_score(verify_asset(cache_root, self.session["sources"]["written_musicxml"]), self.session) if "written_musicxml" in self.session["sources"] else None
         self.candidate_path = candidate_path
@@ -52,6 +55,13 @@ class Workbench:
                                     else new_score_candidate(self.performance_score, self.performance_score_sha256))
             apply_score_candidate(self.session, self.performance_score,
                                   self.score_candidate, self.performance_score_sha256)
+        self.audition = None
+        if audition_receipt_path is not None:
+            self.audition, audition_path = open_audition_receipt(
+                self.session, audition_receipt_path, cache_root,
+                self.performance_score["language"] if self.performance_score else None)
+            self.media["audition"] = audition_path
+            self.media_assets["audition"] = self.audition["output_asset"]
 
     def edit(self, change: dict) -> dict:
         event_id, field = change.get("event_id"), change.get("field")
@@ -111,12 +121,14 @@ def make_handler(workbench: Workbench):
                 self._json({"session": workbench.session, "candidate": workbench.candidate,
                             "analysis": analyze(workbench.session), "written_score": workbench.score_model,
                             "performance_score": workbench.performance_score,
-                            "score_candidate": workbench.score_candidate})
+                            "score_candidate": workbench.score_candidate,
+                            "audition": {key: value for key, value in workbench.audition.items() if key != "output_asset"}
+                            if workbench.audition else None})
             elif path == "/api/candidate":
                 self._json(workbench.candidate, download="perform-candidate.json")
             elif path == "/api/score-candidate" and workbench.score_candidate is not None:
                 self._json(workbench.score_candidate, download="perform-score-candidate.json")
-            elif path.startswith("/media/") and path.removeprefix("/media/") in MEDIA:
+            elif path.startswith("/media/") and path.removeprefix("/media/") in workbench.media_assets:
                 self._media(path.removeprefix("/media/"))
             elif path in ("/", "/app.js", "/style.css"):
                 filename = "index.html" if path == "/" else path[1:]
@@ -164,7 +176,7 @@ def make_handler(workbench: Workbench):
             self.wfile.write(data)
 
         def _media(self, name):
-            source = workbench.session["sources"][name]
+            source = workbench.media_assets[name]
             path = resolve_asset(workbench.cache_root, source)
             size = source["bytes"]
             start, end = 0, size - 1
