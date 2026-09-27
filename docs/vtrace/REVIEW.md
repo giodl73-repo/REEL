@@ -338,3 +338,18 @@ poem decision, singer casting, or release approval.
   nothing by itself about diction, musical fit or which register feels right.
 
 These are AI checklist findings, not Giovanni's score choice.
+
+## 2026-09-27 whole-song source pitch screen
+
+- **Score Evidence Reviewer:** The report preserves each source event link,
+  score pitch, estimated source pitch and uncertainty status. A 126-note prompt
+  count cannot be promoted to 126 score errors; the composer must listen and
+  adjudicate phrase by phrase.
+- **Reproducibility Reviewer:** The command rejects changed cached vocal bytes,
+  verifies session sources and score, and emits their hashes. The private
+  four-asset manifest hydrates the exact report, session, score and vocal.
+- **Musician Workflow Advocate:** The full-song screen narrows the next review
+  to a broad register question. The focused nine-note Golden/A/B player is
+  available; the 126-note report is not yet a curated browser queue.
+
+These are AI checklist findings, not a musician walkthrough or score approval.

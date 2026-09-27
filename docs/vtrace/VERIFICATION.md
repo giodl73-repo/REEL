@@ -143,3 +143,12 @@ the changed phrase versus 0.000734670 before and 0.000262970 after. A private
 38-asset manifest hydrates both takes and their evidence. The F0 screen lacks
 voicing confidence and cannot certify the source melody or justify promotion
 without composer listening.
+
+The generic `audit-source-pitch` command verifies session assets and the
+performance-score hash in cache before scanning note windows. A synthetic
+220 Hz fixture confirms a 12-semitone disagreement prompt, matching note,
+silent note and changed-vocal rejection. Its private Guajiro run covers 188
+Spanish draft notes: 126 stable register prompts, nine screened, 32 unstable
+F0 and 21 short. Prior event estimates are within two semitones on 109 of 120
+comparable flags, but are drawn from the same vocal stem. The owning project
+keeps the report and four-asset hydration manifest; no score was corrected.

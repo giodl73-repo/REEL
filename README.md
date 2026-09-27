@@ -71,6 +71,10 @@ source-linked passages on the selected 150-second backing clock. The assembler
 checks source-event coverage, exact backing, passage mix receipts, dry vocals,
 and OpenUtau score/render chains before writing an unselected WAV and receipt.
 The private song package remains in CAIMITOS.
+PERFORM also has a local `audit-source-pitch` command for a cache-verified
+isolated vocal and a source-linked performance score. It reports stable
+source-versus-draft register differences as listening prompts, including
+uncertain and short windows. It never changes or selects a score note.
 The score transfer also imports an existing USTX underlay into a separate
 source-linked performance score, preserving note merges and splits, and exports
 a singer-free USTX for local engine selection. The Guajiro English guide maps

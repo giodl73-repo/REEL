@@ -14,6 +14,7 @@ from .performance_score import apply_score_candidate, export_ustx, import_ustx, 
 from .preview import prepare_openutau_preview, render_openutau_preview
 from .render_audit import audit_dry_render
 from .server import Workbench, serve
+from .source_pitch_audit import audit_source_pitch
 from .session import read_json, validate_session, verify_asset
 
 
@@ -54,6 +55,11 @@ def main():
     dry_audit.add_argument("--candidate", type=Path, required=True)
     dry_audit.add_argument("--cache-root", type=Path, required=True)
     dry_audit.add_argument("--out", type=Path, required=True)
+    source_pitch = sub.add_parser("audit-source-pitch")
+    source_pitch.add_argument("session", type=Path)
+    source_pitch.add_argument("--performance-score", type=Path, required=True)
+    source_pitch.add_argument("--cache-root", type=Path, required=True)
+    source_pitch.add_argument("--out", type=Path, required=True)
     preview = sub.add_parser("preview-openutau")
     preview.add_argument("session", type=Path)
     preview.add_argument("--candidate", type=Path, required=True)
@@ -127,6 +133,9 @@ def main():
     elif args.command == "audit-dry":
         report = audit_dry_render(args.session, args.candidate, args.mix_job, args.cache_root, args.out)
         print(f"OK {report['mix_job_id']}: {report['summary']['notes']} notes, {report['summary']['isolated_low_energy_slots']} low-energy prompts")
+    elif args.command == "audit-source-pitch":
+        report = audit_source_pitch(args.session, args.performance_score, args.cache_root, args.out)
+        print(f"OK {report['session_id']}: {report['summary']['notes']} notes, {report['summary']['register-disagreement-review']} register prompts")
     elif args.command == "preview-openutau":
         common = (args.session, args.candidate, args.performance_score,
                   args.score_candidate, args.profile, args.cache_root, args.out_root)

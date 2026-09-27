@@ -59,6 +59,16 @@ dry-vocal pitch moved to about MIDI 57 and its only isolated-low-energy prompt
 disappeared. The candidate and original high draft remain separate, unselected
 auditions for composer listening.
 
+The generic `audit-source-pitch` command now screens all linked score notes
+against a cache-verified isolated vocal, preserving the source and draft hashes.
+Its synthetic known-tone fixture flags an octave difference, accepts a match,
+skips silence, and rejects a changed cached vocal. On Guajiro's 188-note
+Spanish draft it produced 126 stable register prompts, nine screened notes,
+32 unstable F0 windows and 21 short windows. Of 120 flagged notes with an
+earlier event pitch proposal, 109 estimates are within two semitones. Both
+screens use the same isolated vocal, so that agreement is not independent
+confirmation. No score correction was selected.
+
 ## Open review
 
 The fixture has not had an independent hands-on musician walkthrough. No
