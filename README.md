@@ -239,6 +239,16 @@ singer lane; a saved phonetic hint fails explicitly because singer-specific
 phoneme export is still open. The owning project retains private bytes and
 human decisions.
 
+The local workbench can render and play a saved candidate when `serve` is
+given `--preview-profile`, `--preview-out-root`, `--preview-runtime-root`,
+`--preview-singer-root`, and `--preview-vocoder-root` alongside its performance
+score and score-candidate paths. **Render saved candidate** creates or reopens
+the exact versioned take, then adds it to the source-clock player. A passage
+mix beginning at audio time zero is aligned to its session start. Editing a
+note marks the loaded take as older than the current candidate. The server
+checks the cached engine, dry vocal, backing, mix receipt and output chain
+before reusing an existing take. The owning project configures the profile.
+
 ## License
 
 This private incubation repository is [all rights reserved](LICENSE.md) until

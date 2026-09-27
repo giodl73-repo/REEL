@@ -33,6 +33,13 @@ pitch edit gets a distinct preview ID while imported bytes stay fixed, and
 rejects unsupported phonetic hints and human-voice profiles. The private
 Guajiro pilot sounded a bounded 57-to-55 MIDI “ma” proposal in English using
 the same Leif Soil singer and exact backing; composer selection remains open.
+The local editor now accepts a configured private preview profile and renders
+the saved note candidate from its own button. It verifies a completed preview's
+engine/dry/mix chain before reuse, serves the resulting mix with byte ranges,
+and maps passage-local preview audio to the recording clock. A synthetic HTTP
+test covers the endpoint, playback, exact reuse, cross-origin refusal, and
+substituted cached output refusal. The Guajiro 62-event/61-note passage
+reopened its existing pitch-55 take from the editor with the exact mix hash.
 
 ## Open review
 

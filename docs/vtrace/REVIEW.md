@@ -262,3 +262,23 @@ These are AI review prompts. No composer, poet or listener approval is inferred.
   integrated render trigger and listening-based acceptance.
 
 These are AI checklist findings, not Giovanni's or Andresito's decisions.
+
+## 2026-09-27 browser candidate-preview connection
+
+- **Score Evidence Reviewer:** The button renders the saved performance-note
+  candidate; it does not promote the imported score. A later edit labels the
+  loaded take as older than the candidate. The Guajiro pitch choice remains
+  Giovanni's.
+- **Voice Rights Steward:** The server requires a project-configured private
+  synthetic singer profile and local runtime paths. It does not choose a human
+  voice or grant commercial rights. The Leif terms question remains open.
+- **Reproducibility Reviewer:** Reuse checks the preview plan hash, candidate,
+  profile, engine receipt, dry vocal, backing, mix job/receipt, and output
+  chain. The synthetic HTTP test rejects a substituted cached output; the
+  Guajiro endpoint reopens the exact existing pitch-55 mix.
+- **Musician Workflow Advocate:** The note editor now has a render action and
+  can play the result on the passage's source clock. The preview must still be
+  assessed by a musician for phrasing, lyric fit, voice quality and pitch.
+
+These are AI checklist findings on the named implementation and HTTP evidence,
+not a recorded musician walkthrough or principal approval.

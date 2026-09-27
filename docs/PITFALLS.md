@@ -183,6 +183,7 @@ refuse to overwrite a completed take.
 **Status:** PARTIAL
 
 **Evidence:** `tests/test_preview.py` verifies new IDs after pitch edits,
-immutable imports, and phonetic/human-model rejection. A private Guajiro
-57-to-55 MIDI preview rendered and mixed through this path. Hands-on musician
-judgment and a browser-triggered render workflow remain open.
+immutable imports, phonetic/human-model rejection, local HTTP preview playback,
+exact reuse, and refusal of a substituted cached mix output. A private Guajiro
+57-to-55 MIDI preview rendered and mixed through this path and reopened in the
+browser on its source clock. Hands-on musician judgment remains open.

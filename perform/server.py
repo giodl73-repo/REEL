@@ -6,6 +6,7 @@ import copy
 import hashlib
 import json
 import mimetypes
+import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,6 +16,7 @@ from .analysis import analyze
 from .assembly import open_audition_receipt
 from .musicxml import read_score
 from .performance_score import apply_score_candidate, new_score_candidate, validate_performance_score
+from .preview import prepare_openutau_preview, render_openutau_preview, RECEIPT_SCHEMA
 from .review_prompts import load_dry_audit_prompts
 from .session import (
     SessionError, new_candidate, read_json, resolve_asset, validate_candidate,
@@ -29,7 +31,12 @@ class Workbench:
     def __init__(self, session_path: Path, candidate_path: Path, cache_root: Path,
                  performance_score_path: Path | None = None, score_candidate_path: Path | None = None,
                  audition_receipt_path: Path | None = None,
-                 dry_audit_paths: list[Path] | None = None):
+                 dry_audit_paths: list[Path] | None = None,
+                 preview_profile_path: Path | None = None, preview_output_root: Path | None = None,
+                 preview_runtime_root: Path | None = None, preview_singer_root: Path | None = None,
+                 preview_vocoder_root: Path | None = None):
+        self.lock = threading.RLock()
+        self.session_path = session_path
         self.session = read_json(session_path)
         validate_session(self.session)
         self.cache_root = cache_root
@@ -38,6 +45,13 @@ class Workbench:
         verify_asset(cache_root, self.session["sources"]["score"])
         self.score_model = read_score(verify_asset(cache_root, self.session["sources"]["written_musicxml"]), self.session) if "written_musicxml" in self.session["sources"] else None
         self.candidate_path = candidate_path
+        self.performance_score_path = performance_score_path
+        self.preview_paths = (preview_profile_path, preview_output_root, preview_runtime_root,
+                              preview_singer_root, preview_vocoder_root)
+        if any(path is not None for path in self.preview_paths):
+            if performance_score_path is None or score_candidate_path is None or any(path is None for path in self.preview_paths):
+                raise SessionError("preview requires a performance score, candidate, profile, output and runtime roots")
+        self.preview_receipt = None
         self.candidate = read_json(candidate_path) if candidate_path.exists() else new_candidate(self.session)
         validate_candidate(self.session, self.candidate)
         self.performance_score = None
@@ -70,6 +84,64 @@ class Workbench:
             raise SessionError("dry audits require a performance score and pinned audition")
         self.review_prompts = load_dry_audit_prompts(
             dry_audit_paths or [], cache_root, self.performance_score, self.audition_receipt) if dry_audit_paths else []
+
+    def render_preview(self) -> dict:
+        if any(path is None for path in self.preview_paths):
+            raise SessionError("preview is not configured for this workbench")
+        profile, output_root, runtime, singer, vocoder = self.preview_paths
+        if not self.candidate_path.exists():
+            self.candidate_path.parent.mkdir(parents=True, exist_ok=True)
+            self.candidate_path.write_text(json.dumps(self.candidate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if not self.score_candidate_path.exists():
+            self.score_candidate_path.parent.mkdir(parents=True, exist_ok=True)
+            self.score_candidate_path.write_text(json.dumps(self.score_candidate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if read_json(self.candidate_path) != self.candidate or read_json(self.score_candidate_path) != self.score_candidate:
+            raise SessionError("candidate changed outside this workbench; reopen before preview")
+        plan, output_dir = prepare_openutau_preview(
+            self.session_path, self.candidate_path, self.performance_score_path,
+            self.score_candidate_path, profile, self.cache_root, output_root)
+        receipt_path = output_dir / "receipt.json"
+        if receipt_path.exists():
+            receipt = read_json(receipt_path)
+            if (receipt.get("schema") != RECEIPT_SCHEMA
+                    or receipt.get("preview_id") != plan["preview_id"]
+                    or receipt.get("plan_sha256") != hashlib.sha256((output_dir / "plan.json").read_bytes()).hexdigest()
+                    or receipt.get("score_candidate", {}).get("sha256") != plan["score_candidate"]["sha256"]
+                    or receipt.get("profile", {}).get("sha256") != plan["profile"]["sha256"]):
+                raise SessionError("preview receipt differs from current plan")
+            engine_receipt = read_json(verify_asset(self.cache_root, receipt["engine_receipt"]))
+            mix_job = read_json(verify_asset(self.cache_root, receipt["mix_job"]))
+            mix_receipt = read_json(verify_asset(self.cache_root, receipt["mix_receipt"]))
+            for key in ("dry_vocal", "mix_output"):
+                verify_asset(self.cache_root, receipt[key])
+            if (engine_receipt.get("schema") != "perform.openutau-receipt.v1"
+                    or engine_receipt.get("job_sha256") != plan["engine_job"]["sha256"]
+                    or engine_receipt.get("dry_vocal", {}).get("sha256") != receipt["dry_vocal"]["sha256"]
+                    or mix_job.get("schema") != "perform.mix-job.v1"
+                    or mix_job.get("performance_score", {}).get("sha256") != plan["effective_score"]["sha256"]
+                    or mix_job.get("dry_vocal", {}).get("sha256") != receipt["dry_vocal"]["sha256"]
+                    or mix_job.get("backing_sha256") != self.session["sources"]["backing"]["sha256"]
+                    or mix_receipt.get("schema") != "perform.mix-receipt.v1"
+                    or mix_receipt.get("output", {}).get("sha256") != receipt["mix_output"]["sha256"]
+                    or mix_receipt.get("candidate_sha256") != plan["candidate"]["sha256"]
+                    or mix_receipt.get("backing", {}).get("sha256") != self.session["sources"]["backing"]["sha256"]):
+                raise SessionError("preview render or mix chain differs from current plan")
+        else:
+            receipt = render_openutau_preview(
+                self.session_path, self.candidate_path, self.performance_score_path,
+                self.score_candidate_path, profile, self.cache_root, output_root,
+                runtime, singer, vocoder)
+        self.preview_receipt = receipt
+        self.media_assets["preview"] = receipt["mix_output"]
+        return self.preview_state()
+
+    def preview_state(self) -> dict | None:
+        if self.preview_receipt is None:
+            return None
+        return {"preview_id": self.preview_receipt["preview_id"],
+                "score_candidate_sha256": self.preview_receipt["score_candidate"]["sha256"],
+                "mix_sha256": self.preview_receipt["mix_output"]["sha256"],
+                "selection_state": self.preview_receipt["selection_state"]}
 
     def edit(self, change: dict) -> dict:
         event_id, field = change.get("event_id"), change.get("field")
@@ -131,6 +203,8 @@ def make_handler(workbench: Workbench):
                             "performance_score": workbench.performance_score,
                             "review_prompts": workbench.review_prompts,
                             "score_candidate": workbench.score_candidate,
+                            "preview_configured": all(path is not None for path in workbench.preview_paths),
+                            "preview": workbench.preview_state(),
                             "audition": {key: value for key, value in workbench.audition.items() if key != "output_asset"}
                             if workbench.audition else None})
             elif path == "/api/candidate":
@@ -154,7 +228,7 @@ def make_handler(workbench: Workbench):
 
         def do_POST(self):
             endpoint = urlsplit(self.path).path
-            if endpoint not in ("/api/edit", "/api/score-edit"):
+            if endpoint not in ("/api/edit", "/api/score-edit", "/api/preview"):
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
             try:
@@ -169,7 +243,16 @@ def make_handler(workbench: Workbench):
                 change = json.loads(self.rfile.read(length))
                 if not isinstance(change, dict):
                     raise SessionError("edit must be an object")
-                self._json(workbench.edit_score(change) if endpoint == "/api/score-edit" else workbench.edit(change))
+                with workbench.lock:
+                    if endpoint == "/api/preview":
+                        if change:
+                            raise SessionError("preview request must be empty")
+                        result = workbench.render_preview()
+                    elif endpoint == "/api/score-edit":
+                        result = workbench.edit_score(change)
+                    else:
+                        result = workbench.edit(change)
+                    self._json(result)
             except (ValueError, json.JSONDecodeError) as exc:
                 self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
 

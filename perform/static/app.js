@@ -23,7 +23,12 @@
   function label(parent, text, tag = 'span') { const node = element(tag, {}, parent); node.textContent = text; return node; }
   function svg(tag, attributes, parent) { return element(tag, attributes, parent, svgNS); }
   function visibleEvents() { return session.events.filter(e => e.end > pageStart && e.start < pageStart + windowSize()); }
-  function seek(time) { audio.currentTime = Math.max(session.passage.start, Math.min(time, session.passage.end)); }
+  const previewPlaying = () => audio.getAttribute('src') === '/media/preview';
+  const clockTime = () => audio.currentTime + (previewPlaying() ? session.passage.start : 0);
+  function seek(time) {
+    const bounded = Math.max(session.passage.start, Math.min(time, session.passage.end));
+    audio.currentTime = bounded - (previewPlaying() ? session.passage.start : 0);
+  }
   function play(start, end) { playbackEnd = end; seek(start); audio.play().catch(() => { $('message').textContent = 'Browser could not start audio.'; }); }
   function chooseMode(mode, time, playTo = null) {
     const wasPlaying = !audio.paused;
@@ -35,6 +40,28 @@
     };
     if (audio.getAttribute('src') === `/media/${mode}`) start();
     else { audio.src = `/media/${mode}`; audio.addEventListener('loadedmetadata', start, {once:true}); }
+  }
+
+  function showPreview(preview) {
+    let choice = [...$('mode').options].find(option => option.value === 'preview');
+    if (!choice) choice = element('option', {value:'preview'}, $('mode'));
+    choice.textContent = `Candidate take ${preview.preview_id.slice(0, 8)} · unselected`;
+    $('preview-status').textContent = `Take ${preview.preview_id} · mix ${preview.mix_sha256.slice(0, 12)}… · unselected`;
+  }
+
+  async function renderPreview() {
+    const button = $('render-preview');
+    button.disabled = true;
+    $('preview-status').textContent = 'Rendering saved candidate locally…';
+    try {
+      const response = await fetch('/api/preview', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Preview failed');
+      showPreview(result);
+      chooseMode('preview', clockTime());
+    } catch (error) {
+      $('preview-status').textContent = `Preview unavailable: ${error.message}`;
+    } finally { button.disabled = false; }
   }
 
   function renderReviewPrompts() {
@@ -139,7 +166,7 @@
     for (const e of shown) {
       const row=element('tr',{},body);
       if (selected===e.id) row.classList.add('selected');
-      if (audio.currentTime>=e.start && audio.currentTime<e.end) row.classList.add('active');
+      if (clockTime()>=e.start && clockTime()<e.end) row.classList.add('active');
       for (const value of [fmt(e.start),effective(e,'spanish'),effective(e,'english')||'—',`${effective(e,'pitch') ?? e.pitch_candidate ?? '?'} / ${e.vocal_pitch_candidate ?? '?'}`,effective(e,'lane')]) label(row,String(value),'td');
       row.addEventListener('click',()=>select(e.id));
     }
@@ -186,6 +213,7 @@
       const response=await fetch('/api/score-edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note_id:note.id,changes})});
       const result=await response.json();if(!response.ok)throw new Error(result.error);
       scoreCandidate=result;$('performance-message').textContent='Performance-note candidate saved separately.';
+      if (!$('preview-controls').hidden && [...$('mode').options].some(option => option.value === 'preview')) $('preview-status').textContent = 'Candidate changed. The loaded take is from an earlier saved version; render again to hear this edit.';
       renderPerformanceRows();
     }catch(error){$('performance-message').textContent=`Could not save: ${error.message}`;}
   }
@@ -232,7 +260,13 @@
   async function boot() {
     const response=await fetch('/api/state',{cache:'no-store'});
     if (!response.ok) throw new Error('Could not load song session');
-    ({session,candidate,analysis,written_score:writtenScore,performance_score:performanceScore,score_candidate:scoreCandidate,audition,review_prompts:reviewPrompts}=await response.json());pageStart=session.passage.start;
+    const state = await response.json();
+    ({session,candidate,analysis,written_score:writtenScore,performance_score:performanceScore,score_candidate:scoreCandidate,audition,review_prompts:reviewPrompts}=state);pageStart=session.passage.start;
+    if (state.preview_configured) {
+      $('preview-controls').hidden = false;
+      $('render-preview').onclick = renderPreview;
+      if (state.preview) showPreview(state.preview);
+    }
     if (audition) {
       const choice = element('option', {value:'audition'}, $('mode'));
       choice.textContent = `${audition.language.toUpperCase()} guide · unselected`;
@@ -257,10 +291,10 @@
     $('score-next').onclick=()=>{scorePage=Math.min(writtenScore.measures.length-1,scorePage+4);drawWritten();};
     $('hear').onclick=()=>{const e=eventById(selected);play(e.start,Math.min(e.end+.3,session.passage.end));};
     $('form').onsubmit=save;
-    $('mode').onchange=()=>chooseMode($('mode').value,audio.currentTime);
+    $('mode').onchange=()=>chooseMode($('mode').value,clockTime());
     $('seek').oninput=()=>seek(session.passage.start+Number($('seek').value)/1000*(session.passage.end-session.passage.start));
-    audio.ontimeupdate=()=>{const t=audio.currentTime;$('clock').textContent=fmt(t);$('seek').value=Math.round(1000*(t-session.passage.start)/(session.passage.end-session.passage.start));if(playbackEnd!==null&&t>=playbackEnd){audio.pause();playbackEnd=null;}if(!audio.paused&&(t>=pageStart+windowSize()||t<pageStart)){pageStart=Math.max(session.passage.start,Math.min(t-.5,session.passage.end-windowSize()));drawStaff();renderRows();}const active=session.events.find(e=>t>=e.start&&t<e.end);for(const note of $('staff').querySelectorAll('[data-event-id]'))note.setAttribute('stroke',active&&note.getAttribute('data-event-id')===active.id?'#d54a3a':'#a26e36');for(const row of $('events').rows){const time=Number(row.cells[0].textContent.split(':')[0])*60+Number(row.cells[0].textContent.split(':')[1]);row.classList.toggle('active',Math.abs(time-t)<.23);}if(performanceScore){for(const row of $('performance-notes').rows){const n=performanceScore.notes[row.sectionRowIndex];row.classList.toggle('active',n&&t>=effectivePerformance(n,'start')&&t<effectivePerformance(n,'end'));}}};
-    audio.addEventListener('timeupdate',()=>{if(!writtenScore)return;const active=session.events.find(e=>audio.currentTime>=e.start&&audio.currentTime<e.end);if(!active)return;const measureIndex=scoreLookup.get(active.id);if(!audio.paused&&measureIndex!==undefined&&!(measureIndex>=scorePage&&measureIndex<scorePage+4)){scorePage=measureIndex;drawWritten();}for(const mark of $('written-staff').querySelectorAll('[data-event-id]'))mark.setAttribute('fill',mark.getAttribute('data-event-id')===active.id?'#c24838':'#6a574a');});
+    audio.ontimeupdate=()=>{const t=clockTime();$('clock').textContent=fmt(t);$('seek').value=Math.round(1000*(t-session.passage.start)/(session.passage.end-session.passage.start));if(playbackEnd!==null&&t>=playbackEnd){audio.pause();playbackEnd=null;}if(!audio.paused&&(t>=pageStart+windowSize()||t<pageStart)){pageStart=Math.max(session.passage.start,Math.min(t-.5,session.passage.end-windowSize()));drawStaff();renderRows();}const active=session.events.find(e=>t>=e.start&&t<e.end);for(const note of $('staff').querySelectorAll('[data-event-id]'))note.setAttribute('stroke',active&&note.getAttribute('data-event-id')===active.id?'#d54a3a':'#a26e36');for(const row of $('events').rows){const time=Number(row.cells[0].textContent.split(':')[0])*60+Number(row.cells[0].textContent.split(':')[1]);row.classList.toggle('active',Math.abs(time-t)<.23);}if(performanceScore){for(const row of $('performance-notes').rows){const n=performanceScore.notes[row.sectionRowIndex];row.classList.toggle('active',n&&t>=effectivePerformance(n,'start')&&t<effectivePerformance(n,'end'));}}};
+    audio.addEventListener('timeupdate',()=>{if(!writtenScore)return;const active=session.events.find(e=>clockTime()>=e.start&&clockTime()<e.end);if(!active)return;const measureIndex=scoreLookup.get(active.id);if(!audio.paused&&measureIndex!==undefined&&!(measureIndex>=scorePage&&measureIndex<scorePage+4)){scorePage=measureIndex;drawWritten();}for(const mark of $('written-staff').querySelectorAll('[data-event-id]'))mark.setAttribute('fill',mark.getAttribute('data-event-id')===active.id?'#c24838':'#6a574a');});
   }
   boot().catch(error=>{$('title').textContent='Could not open session';$('subtitle').textContent=error.message;});
 })();
