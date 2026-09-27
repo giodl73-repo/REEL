@@ -68,3 +68,12 @@ cache-verified sources. This tests defect visibility, not singing quality.
 L0 is local schema/fixture validation once present. L1 adds all repo checks and
 editor/audio smoke before push. L2 adds a project-owned pilot, listening review,
 consent review, and exact-asset hydration before any real-song claim.
+
+The whole-song assembler now has a synthetic two-passage fixture. It proves
+full-clock output, exact two-event coverage, and refusal of a missing event or
+substituted mix receipt before any output is written. The private Guajiro
+assembly linked all 188 performed events through three provisional English
+passages and the original 150-second backing. Four historical first-passage
+phrase labels differ from the later full-song occurrence ledger; the receipt
+names those IDs. This is engineering coverage evidence, not a listener verdict
+or approval of its score, lyric, singer or final mix.

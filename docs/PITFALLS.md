@@ -119,3 +119,24 @@ same 178956 frames with different WAV hashes, maximum PCM16 step difference
 `3.0517578125e-05`, and correlation above `0.99999999`. The distinct Soil
 voice color versus no-color control had correlation around `0.688`, so the
 mode selection materially changed the audio. Other backends remain untested.
+
+## PERF-PF-07: Passage mixes masquerade as a complete song
+
+**Pattern:** Several convincing auditions are concatenated or laid over a
+similarly named backing while a repeated line or source event disappears.
+
+**Domain:** Full-song assembly and multilingual performance review.
+
+**Why it is hard to catch:** Each passage may sound complete on its own while
+the overall song has omitted or duplicated repetitions, or uses a different
+backing revision between passages.
+
+**Structural solution:** Bind each passage's source IDs and mix receipt to one
+full-song session and exact backing, reject overlap or missing events, and
+report any retained historical phrase-label differences.
+
+**Status:** PARTIAL
+
+**Evidence:** `tests/test_assembly.py` synthetic positive and negative cases;
+the private Guajiro assembly covers 188 events in three passages. Listening,
+score correction and singer approval remain open.

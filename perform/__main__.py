@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from .analysis import analyze
+from .assembly import assemble_song
 from .mix import mix_passage
 from .model_registry import register_model, verify_model
 from .openutau_engine import render_openutau
@@ -34,6 +35,10 @@ def main():
     mix.add_argument("--candidate", type=Path, required=True)
     mix.add_argument("--cache-root", type=Path, required=True)
     mix.add_argument("--out-dir", type=Path, required=True)
+    assembly = sub.add_parser("assemble-song")
+    assembly.add_argument("job", type=Path)
+    assembly.add_argument("--cache-root", type=Path, required=True)
+    assembly.add_argument("--out-dir", type=Path, required=True)
     imported = sub.add_parser("import-ustx")
     imported.add_argument("session", type=Path)
     imported.add_argument("--source-key", required=True)
@@ -86,6 +91,9 @@ def main():
     elif args.command == "mix":
         receipt = mix_passage(args.session, args.candidate, args.job, args.cache_root, args.out_dir)
         print(f"OK {receipt['job_id']}: {receipt['output']['cache_uri']}")
+    elif args.command == "assemble-song":
+        receipt = assemble_song(args.job, args.cache_root, args.out_dir)
+        print(f"OK {receipt['job_id']}: {receipt['source_event_count']} events -> {receipt['output']['cache_uri']}")
     elif args.command == "import-ustx":
         session = read_json(args.session)
         validate_session(session)

@@ -179,3 +179,28 @@ musical approval or a singer casting decision.
   open; the tones cannot stand in for a singer.
 
 These are product checklist findings, not a musician's approval of the UI.
+
+## 2026-09-27 whole-song assembly checkpoint
+
+- **Score Evidence Reviewer:** The assembler requires exactly one passage link
+  for each of the 188 Guajiro source events. Four first-passage `phrase_id`
+  labels predate the V3 occurrence alignment; their IDs and both labels are
+  retained in the assembly receipt. Source IDs, clocks, Spanish syllables and
+  written pitch proposals must still match. No pitch or phrase correction is
+  selected by this check.
+- **Voice Rights Steward:** The assembly uses the same cached Leif Soil
+  synthetic guide, local dry renders and original backing. No voice clone,
+  upload, training or new performer permission is inferred. Commercial model
+  licensing and final performance approval remain open.
+- **Reproducibility Reviewer:** The job pins the full song session, backing, and
+  three passage sessions/candidates/mix jobs/receipts. The product rechecks
+  their render chains, dry WAVs, models and cached mix outputs before writing
+  one 150-second PCM24 mix with a single global peak scale. A synthetic test
+  rejects an omitted source event and a substituted passage receipt.
+- **Musician Workflow Advocate:** The whole-song page now permits one-clock
+  listening across intro, all sung events, interludes and ending. Passage two
+  has an unresolved short gap; passage three gives “to” only 60 ms. English
+  intelligibility and naturalness still need an actual listening judgment.
+
+These are AI checklist findings, not composer, poet, performer or release
+approval.

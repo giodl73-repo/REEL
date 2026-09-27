@@ -66,6 +66,11 @@ passage through a versioned mix job. The WAV and receipt are stored by hash in
 the supplied cache; the job remains an unselected audition. This path has passed
 synthetic audio and permission-scope tests. A private Guajiro English passage
 now runs through the score-bound OpenUtau mix path; its take is unselected.
+The first complete Guajiro English technical guide now assembles three
+source-linked passages on the selected 150-second backing clock. The assembler
+checks source-event coverage, exact backing, passage mix receipts, dry vocals,
+and OpenUtau score/render chains before writing an unselected WAV and receipt.
+The private song package remains in CAIMITOS.
 The score transfer also imports an existing USTX underlay into a separate
 source-linked performance score, preserving note merges and splits, and exports
 a singer-free USTX for local engine selection. The Guajiro English guide maps
@@ -164,6 +169,25 @@ pitch, clock, lyric, and lane edits. Phonetic ideas are kept in the candidate
 but are not transferred to a singer until a phonemizer and voice are chosen.
 The owning project must cache and register these private derivatives before
 another producer uses them.
+
+## Whole-song audition
+
+After rendering and mixing each passage, create a
+`perform.song-assembly-job.v1` document following
+[`schemas/song-assembly-job-v1.schema.json`](schemas/song-assembly-job-v1.schema.json).
+It names the full song session, exact backing hash, and each passage's
+cache-registered session, candidate, mix job and mix receipt in clock order.
+Run:
+
+```powershell
+py -m perform assemble-song <assembly-job.json> --cache-root <project-cache> --out-dir <private-empty-output-directory>
+```
+
+The assembler requires every full-song source event exactly once, checks each
+passage against its song source and score-bound render chain, and writes one
+full-clock mix with a global peak scale. A historical phrase-label difference
+is named in the receipt; pitch, timing and source ID differences fail. It does
+not approve the words, score, singer, mix or release.
 
 ## License
 
