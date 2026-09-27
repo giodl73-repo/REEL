@@ -224,3 +224,23 @@ approval.
 
 These are AI checklist findings on the named technical artifacts, not human
 musical or release decisions.
+
+## 2026-09-27 source-linked dry-vocal signal audit
+
+- **Score Evidence Reviewer:** The audit links each measured interval to its
+  unchanged performance note and Spanish source IDs. It found four English
+  word onsets under 120 ms across three Guajiro passages. Length alone does
+  not establish a wrong rhythm or word placement.
+- **Voice Rights Steward:** The command reads only cached local dry vocals,
+  scores and receipts. It does not synthesize, train, upload or change the
+  singer's authorization state.
+- **Reproducibility Reviewer:** The reports name exact session, candidate, mix
+  job, performance score, model and dry WAV hashes. A synthetic changed-dry
+  asset fails before any audit report is written.
+- **Musician Workflow Advocate:** Two quiet continuation slots now have exact
+  source IDs for focused listening. The 60 ms “to” is energetic, while the
+  following 90 ms `+` continuation is quiet. The second passage also has a
+  quiet 90 ms continuation near “dog's bark.” The report cannot decide whether
+  a consonant, model behavior or phrasing caused either interval.
+
+These are AI review prompts. No composer, poet or listener approval is inferred.

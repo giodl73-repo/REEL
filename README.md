@@ -194,6 +194,21 @@ full-clock mix with a global peak scale. A historical phrase-label difference
 is named in the receipt; pitch, timing and source ID differences fail. It does
 not approve the words, score, singer, mix or release.
 
+## Dry-vocal review prompts
+
+For a score-bound passage that already has a cached dry vocal, run:
+
+```powershell
+py -m perform audit-dry <session.json> <mix-job.json> --candidate <candidate.json> --cache-root <project-cache> --out <new-audit.json>
+```
+
+The versioned [audit report](schemas/dry-render-audit-v1.schema.json) names
+every performance note and its source events, measures note-level RMS and peak,
+and flags word onsets under 120 ms or a quiet slot between adjacent louder
+notes. The command verifies the score, model, render receipt and dry WAV chain
+before measuring. A prompt asks for listening; it does not classify a phoneme
+as defective or repair the score.
+
 ## License
 
 This private incubation repository is [all rights reserved](LICENSE.md) until

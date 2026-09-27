@@ -17,6 +17,11 @@ a cached wrong-backing receipt. The private Guajiro session loads 188 source
 events, 56 written measures, 187 English performance notes, and a pinned
 150-second unselected English guide on one clock. The owning project keeps all
 private song and model bytes.
+The score-bound dry-render audit now measures each sung note and links quiet
+interval prompts back to source event IDs. A synthetic signal fixture verifies
+the prompt and a changed-dry rejection. The private Guajiro guide produces
+two quiet-continuation prompts and four short-word-onset prompts; they are
+listening cues rather than automatic corrections.
 
 ## Open review
 

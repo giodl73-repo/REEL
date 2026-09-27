@@ -140,3 +140,25 @@ report any retained historical phrase-label differences.
 **Evidence:** `tests/test_assembly.py` synthetic positive and negative cases;
 the private Guajiro assembly covers 188 events in three passages. Listening,
 score correction and singer approval remain open.
+
+## PERF-PF-08: A quiet phoneme is called a missing sung note
+
+**Pattern:** A short low-energy interval in a dry vocal is treated as proof
+that a score note failed, or a short but audible word is rewritten to fix a
+problem that has not been heard.
+
+**Domain:** Render inspection, English phonemization and score repair.
+
+**Why it is hard to catch:** Consonant closures can have little waveform energy;
+note slot length and actual vocal energy are different measurements.
+
+**Structural solution:** Report note-level RMS, neighboring energy, source
+links and word-onset duration as separate review prompts. Keep musical and
+lyric edits under human authority.
+
+**Status:** PARTIAL
+
+**Evidence:** `tests/test_render_audit.py` synthetic gap and changed-dry
+rejection; private Guajiro audits distinguish the energetic 60 ms “to” from
+its quieter following continuation and identify another quiet continuation
+near “dog's bark.” Listening and phoneme attribution remain open.
