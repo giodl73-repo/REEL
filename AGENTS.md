@@ -1,0 +1,19 @@
+# PERFORM agent instructions
+
+Read `README.md`, `docs/ARCHITECTURE.md`, and `docs/MILESTONES.md` before work.
+Keep source recordings and score revisions distinct. Never treat a model
+inference, waveform match, or successful render as a composer's score approval.
+
+Use synthetic or clearly licensed public fixtures in this repository. Private
+project recordings, lyrics, voice references, model weights, and consent
+records belong in the owning project's approved storage. Do not upload or
+train on them without the exact owner's production authorization and the
+speaker-specific permission required by that project.
+
+Engine adapters must declare their model, voice, language, license/consent
+scope, input hashes, output hashes, and local/cloud processing mode. Keep
+editor, analysis, synthesis, mixing, and human review states separate.
+
+Make small, testable vertical slices. The first product test should use a
+synthetic song with an intentionally wrong note, short syllable, repeat, and
+two singer lanes; it should expose each defect without inventing a correction.
