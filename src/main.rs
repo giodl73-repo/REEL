@@ -10,6 +10,8 @@ use std::io::{BufReader, Read};
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
+mod roles;
+
 fn digest(path: &Path) -> Result<String> {
     let mut reader =
         BufReader::new(File::open(path).with_context(|| format!("open {}", path.display()))?);
@@ -348,7 +350,10 @@ fn main() -> Result<()> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     match args.first().map(String::as_str) {
         Some("render-openutau") => render_openutau(&args),
-        _ => bail!("usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR"),
+        Some("suggest-roles") => roles::suggest_roles(&args),
+        _ => bail!(
+            "usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR | perform suggest-roles SESSION SCORE EVIDENCE DECISION CACHE CANDIDATE REPORT"
+        ),
     }
 }
 

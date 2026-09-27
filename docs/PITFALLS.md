@@ -211,3 +211,28 @@ behind a verified adapter.
 **Evidence:** A first Rust engine command reproduced one Guajiro dry WAV byte
 for byte. Score/preview preparation, mixing, and the editor still use the
 Python prototype, so the failure mode is not yet closed.
+
+## PERF-PF-11: A smooth contour invents a note or singer
+
+**Pattern:** A pitch smoother bridges an acoustic dropout as if a note were
+sung, or a male/female/chorus stem label is treated as proof of who sang a
+phrase even though the source audio was routed to a safety stem.
+
+**Domain:** Score reconstruction and singer-role defaults.
+
+**Why it is hard to catch:** The result looks clean in notation and plays
+plausibly. A stem can lose consonants, a note can contain vibrato, and a role
+split may reflect an old metadata decision rather than independent audio.
+
+**Structural solution:** Keep `unknown` as a solver state. Require source
+anchors, voiced probability, note-transition evidence and original-mix review
+before filling a pitch gap. Role defaults name their exact decision and source
+hash, remain candidate edits, and leave conflicting or existing lanes intact.
+
+**Status:** OPEN
+
+**Evidence:** Guajiro's 126 YIN register prompts lack voicing confidence; its
+four-lane split routes all 150 seconds to safety. The selected Golden owner
+description supports a male-lead candidate default, not accepted per-phrase
+casting. Rust role-default tests cover linked notes and false decision text;
+classical/AI note solver proof remains open.

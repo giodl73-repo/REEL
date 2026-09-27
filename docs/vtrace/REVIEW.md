@@ -404,3 +404,25 @@ finds the current product a partial workbench: Rust owns only one dry-render
 command; score adjudication, phonetic performance editing, multi-singer
 routing, saved-take A/B, and human quality review remain open. These are agent
 checklist findings, not independent human review or creative approval.
+
+## 2026-09-27 owner-evidence role defaults and note-solver design
+
+- **Score Evidence Reviewer:** The role command edits only candidate `lane`
+  fields on source-linked notes. Guajiro's 188 Spanish draft pitches remain
+  uncorrected; 126 YIN prompts are not an octave-shift authorization. The
+  proposed pYIN/DTW/Viterbi flow retains `unknown` for weak evidence.
+- **Voice Rights Steward:** The selected Golden owner description supports a
+  candidate male lead lane, while the four-stem split has all Guajiro audio in
+  safety. Neither proves a named speaker, model consent, chorus absence or
+  commercial singer license.
+- **Reproducibility Reviewer:** The Rust command checks exact session, score,
+  selected original recording and decision hashes. Separate Spanish/English
+  candidate/report files and the owning project's 13-asset hydration manifest
+  pin outputs. Existing lane values are not overwritten.
+- **Musician Workflow Advocate:** Both candidate files opened in separate
+  local score workbenches with 188 and 187 edits. This makes phrase review
+  faster, but the UI is still the Python prototype and no human has reviewed
+  all phrase assignments. Note smoothing and AI comparison are designed, not
+  implemented.
+
+These are agent checklist findings, not Giovanni's role or score approval.

@@ -67,6 +67,14 @@ earlier Python prototype and require Rust migration before PERFORM is all Rust.
 See [the runtime decision](docs/RUST_RUNTIME.md).
 The [four-role product review](docs/reviews/2026-09-27-product-role-review.md)
 names the remaining first-song and Rust workflow acceptance gates.
+Rust `suggest-roles` prepares source-bound candidate lane defaults from an
+exact owner decision while preserving imported notes and existing lanes. The
+private Guajiro pilot opens its 188 Spanish and 187 English male-lead defaults
+in separate review workbenches; these are not accepted casting. The
+[note reconstruction design](docs/NOTE_RECONSTRUCTION.md) specifies classical
+pitch/alignment methods and a local AI comparison route.
+See [role defaults](docs/ROLE_DEFAULTS.md) for the Rust command and evidence
+contract.
 
 The first local workbench is implemented: a cache-verified song-session import,
 candidate edit ledger, conservative event screens, and a browser passage viewer
