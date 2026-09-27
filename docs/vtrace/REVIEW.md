@@ -1,5 +1,13 @@
 # Foundation review record
 
+## Rust note review queue checklist — 2026-09-27
+
+- **Score Evidence Reviewer:** The new command checks score, audit and source-event IDs, clocks and pitch values before writing separate hypotheses. Four Guajiro notes have null line IDs and remain an unmapped review group. No note or gap is silently filled. The acoustic alternatives still come from one isolated-stem YIN screen, so the score remains unselected.
+- **Reproducibility Reviewer:** Session, score, pitch audit and isolated vocal must match cached hashes and byte counts; output refuses overwrite. Both Guajiro queue versions are cached with a six-asset hydration manifest. The method and its absent voicing probabilities are named in the queue.
+- **Musician Workflow Advocate:** The queue contains source-clock listening windows, but the current browser editor does not yet display this new queue directly. Hearing a phrase and accepting a score correction still requires separate manual review and candidate entry.
+
+These are AI role-checklist findings from code, tests, and the generated queue, not human musical approval or a claim that the local AI pitch comparison has run.
+
 **Artifact:** PERFORM scaffold at 2026-09-27 foundation wave.
 
 **Gate:** documentation scaffold; product specification and readiness deferred.

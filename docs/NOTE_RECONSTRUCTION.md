@@ -1,5 +1,28 @@
 # Evidence-led note reconstruction
 
+## Implemented Rust review pass
+
+`cargo run -- review-notes SESSION SCORE PITCH_AUDIT CACHE OUTPUT` verifies the
+three exact cached inputs and isolated vocal, requires matching session IDs,
+hashes, note IDs, source-event links, pitches, and clocks, then writes a new
+`perform.note-review-queue.v1` file. It never edits a score. Phrase groups use
+the imported line and occurrence; an unmapped line remains an explicit null
+group. Each note retains the written pitch, YIN observation, written/acoustic/
+octave/unknown hypotheses, and the source listening clock. Short or unstable
+measurements expose only written and unknown hypotheses. A median/MAD phrase
+offset is a listening prompt, never an automatic transposition. Spacing above
+30 ms is listed as an unresolved gap, with possible interpretations but no
+inferred note or silence classification. Ten-millisecond RMS bins from the
+cache-verified isolated vocal show gap energy relative to adjacent windows;
+that measurement cannot establish whether a gap is a breath, rest, unpitched
+sound, stem artifact, or score timing error.
+
+This is the first classical triage layer. The frame-level pYIN/Viterbi tracker,
+audio-to-score alignment, measured note boundaries, gap classification using
+original-mix and phone evidence, and a local CREPE comparison are still to be
+implemented. The current YIN report has no voiced probabilities, so a model
+agreement or correction confidence must not be inferred from this queue.
+
 PERFORM should use the selected recording, draft score, performed lyric form,
 and existing stems to propose a performance score. A guessed note must remain
 a candidate with a reason and a listening window. Repeated syllables, breaths,

@@ -10,6 +10,7 @@ use std::io::{BufReader, Read};
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
+mod notes;
 mod roles;
 
 fn digest(path: &Path) -> Result<String> {
@@ -351,8 +352,9 @@ fn main() -> Result<()> {
     match args.first().map(String::as_str) {
         Some("render-openutau") => render_openutau(&args),
         Some("suggest-roles") => roles::suggest_roles(&args),
+        Some("review-notes") => notes::review_notes(&args),
         _ => bail!(
-            "usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR | perform suggest-roles SESSION SCORE EVIDENCE DECISION CACHE CANDIDATE REPORT"
+            "usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR | perform suggest-roles SESSION SCORE EVIDENCE DECISION CACHE CANDIDATE REPORT | perform review-notes SESSION SCORE PITCH_AUDIT CACHE OUTPUT"
         ),
     }
 }

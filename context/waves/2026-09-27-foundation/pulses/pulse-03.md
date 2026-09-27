@@ -86,6 +86,17 @@ cannot establish a male lead or any selected singer lane.
 
 ## Open review
 
+Rust `review-notes` now validates the cached session, Spanish draft, isolated
+vocal and source-pitch audit before writing a separate phrase review queue. The
+private Guajiro run preserves all 188 note/event links in 24 groups, including
+four notes with an explicitly unmapped line ID. Four score-spaced gaps carry
+10 ms isolated-vocal RMS measurements and remain causally unresolved. Written,
+acoustic, octave and unknown alternatives are available only where the YIN
+screen is stable. Seven Rust tests, the 30 Python prototype tests, ROLES,
+PITFALL, VTRACE, Node syntax and the owning project's six-asset hydration
+manifest passed. This does not complete pYIN, original-mix gap comparison,
+local AI pitch inference, or composer selection.
+
 Giovanni specified Rust as the PERFORM runtime. The first Rust
 `render-openutau` command validates a retained private Guajiro job and
 registered local synthetic model bundle, invokes the pinned OpenUtau host,

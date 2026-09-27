@@ -71,8 +71,11 @@ Rust `suggest-roles` prepares source-bound candidate lane defaults from an
 exact owner decision while preserving imported notes and existing lanes. The
 private Guajiro pilot opens its 188 Spanish and 187 English male-lead defaults
 in separate review workbenches; these are not accepted casting. The
-[note reconstruction design](docs/NOTE_RECONSTRUCTION.md) specifies classical
-pitch/alignment methods and a local AI comparison route.
+[note reconstruction path](docs/NOTE_RECONSTRUCTION.md) now includes Rust
+`review-notes`, which verifies cached source evidence and groups written,
+acoustic, octave and unknown hypotheses by phrase. It measures isolated-vocal
+energy in score-spaced gaps but does not classify their cause or amend a score.
+Frame-level pYIN, alignment, and local AI comparison remain planned.
 See [role defaults](docs/ROLE_DEFAULTS.md) for the Rust command and evidence
 contract.
 
