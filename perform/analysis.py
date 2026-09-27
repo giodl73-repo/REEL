@@ -10,6 +10,8 @@ from typing import Any
 def analyze(session: dict[str, Any]) -> dict[str, Any]:
     events = session["events"]
     findings = []
+    seen_phrases: set[str] = set()
+    seen_occurrences: set[tuple[str, int]] = set()
 
     def add(event_id: str, code: str, detail: str, value: float | None = None):
         finding = {"id": f"{event_id}/{code}", "event_id": event_id,
@@ -20,6 +22,14 @@ def analyze(session: dict[str, Any]) -> dict[str, Any]:
 
     for index, event in enumerate(events):
         event_id = event["id"]
+        phrase, occurrence = event.get("phrase_id"), event.get("occurrence")
+        if isinstance(phrase, str) and isinstance(occurrence, int):
+            key = (phrase, occurrence)
+            if key not in seen_occurrences and phrase in seen_phrases:
+                add(event_id, "repeat_occurrence_review",
+                    f"Phrase {phrase} appears again as occurrence {occurrence}; verify repeated words and score form.")
+            seen_occurrences.add(key)
+            seen_phrases.add(phrase)
         duration = event["end"] - event["start"]
         if duration < 0.09:
             add(event_id, "short_source_slot", "Source slot is under 90 ms; inspect against vocal and original before changing it.", duration)
@@ -41,6 +51,9 @@ def analyze(session: dict[str, Any]) -> dict[str, Any]:
             add(event_id, "lane_unresolved", "Singer lane has not been verified for this event.")
         if index + 1 < len(events):
             following = events[index + 1]
+            if event["lane"] != "unknown" and following["lane"] != "unknown" and event["lane"] != following["lane"]:
+                add(event_id, "lane_change_review",
+                    f"Singer lane changes from {event['lane']} to {following['lane']} at {following['id']}; check the recorded handoff.")
             gap = following["start"] - event["end"]
             if gap > 0.35:
                 add(event_id, "gap_review", f"Gap before {following['id']} may be breath, rest, or alignment error.", gap)

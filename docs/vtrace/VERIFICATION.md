@@ -11,7 +11,7 @@ separately checks ten cache objects.
 | Requirement | Planned proof | Current result |
 |---|---|---|
 | REQ-001 | Import/edit fixture proves source hash and ID do not change | partial: synthetic immutable-edit and hash tests pass |
-| REQ-002 | Deliberately wrong note, short syllable, repeat, and role switch are all found without invented certainty | partial: Guajiro short-slot, gap, English-fit, and cross-proposal pitch screens; wrong-note adjudication and role proof pending |
+| REQ-002 | Deliberately wrong note, short syllable, repeat, and role switch are all found without invented certainty | partial: synthetic five-event fixture proves all four review prompts, including sounded A4 versus written F♯4; musician UI inspection and real-song adjudication pending |
 | REQ-003 | Uncovered real-voice job fails before inference; covered synthetic job succeeds | partial: mix import rejects missing/wrong-scope human permission; OpenUtau adapter permits registered synthetic singer only; human synthesis gate pending |
 | REQ-004 | Exact input/output hashes round-trip; changed backing produces distinct receipt | partial: synthetic score/render/dry substitution tests and private 61-note Guajiro English score-bound mix; output hash matches earlier exact-backing mix; human review pending |
 | REQ-005 | Musician edits both languages and auditions dry/mixed takes | partial: source playback, candidate edits, and local Spanish dry technical guide; bilingual Guajiro listening pending |
@@ -57,6 +57,13 @@ Its PCM24 output hash is `8f3d1de748d8cb576da02c295f53d35b37f822fe1d89e1e63ebb98
 byte-identical to the earlier project-side review mix. A synthetic fixture
 rejects substituted dry audio and a changed USTX pitch. This verifies the
 chain and mix arithmetic for this passage, not its unreviewed score.
+
+The product-owned four-second synthetic fixture generates sine-wave source
+audio and MusicXML. It has a 70 ms syllable, two occurrences of one phrase, a
+male-to-female handoff, and a final sounded A4 against a written F♯4
+candidate. The analyzer emits six review findings, including one for each
+seeded case. The workbench loaded all five events and two measures from
+cache-verified sources. This tests defect visibility, not singing quality.
 
 L0 is local schema/fixture validation once present. L1 adds all repo checks and
 editor/audio smoke before push. L2 adds a project-owned pilot, listening review,

@@ -82,6 +82,12 @@ passage and two first-line pitch variants. Its lower Soil mode and each exact
 output are pinned in private receipts; same-job Leif output can differ by one
 PCM16 step. The English wording, score correction, singer choice, vocal
 naturalness, and a selected full-song performance remain open.
+The product-owned [synthetic two-lane fixture](fixtures/synthetic-two-lane-v1/README.md)
+now supplies actual generated audio and MusicXML with a known wrong note,
+70 ms syllable, repeat and singer handoff. Its analysis labels each for review
+without modifying the source. In the private first song, the owning CAIMITOS
+project has also opened all 188 Guajiro events and an unapproved 188-note
+Spanish draft in the same workbench.
 
 ## Run a local session
 

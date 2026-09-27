@@ -9,11 +9,11 @@ reveals score, lyric, repeat, and role errors and permits an A/B audition.
 
 | Pulse | Product outcome | Status |
 |---|---|---|
-| [01](pulses/pulse-01.md) | Repo contract, review rules, and first schemas | active |
-| 02 | Import and inspect synthetic song/session | planned |
-| 03 | Flag four seeded discrepancies and edit candidate score | planned |
+| [01](pulses/pulse-01.md) | Repo contract, review rules, and first schemas | complete |
+| [02](pulses/pulse-02.md) | Import and inspect synthetic song/session | complete |
+| 03 | Flag four seeded discrepancies and edit candidate score | active |
 | 04 | Render two languages, mix, and compare | planned |
 | 05 | Export reproducible receipt and human review record | planned |
 
-The initial schema and fixture do not exist yet. Do not mark the wave as a
-working singing system from document checks alone.
+The synthetic fixture exists and exposes four seeded review prompts. The
+two-language render/mix workflow and hands-on musician review remain open.

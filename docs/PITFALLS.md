@@ -16,7 +16,9 @@ uncertainty and evidence by event, and require a named human decision.
 **Status:** OPEN
 
 **Evidence:** `docs/vtrace/TRACE.md` `REQ-001`; immutable candidate and
-source-linked USTX merge/split fixtures pass. Composer selection remains open.
+source-linked USTX merge/split fixtures pass. The synthetic two-lane fixture
+shows a known wrong note as a disagreement prompt without auto-correcting it.
+Composer selection remains open.
 
 ## PERF-PF-02: A usable voice is mistaken for an authorized voice
 

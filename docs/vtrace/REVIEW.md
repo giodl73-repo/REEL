@@ -162,3 +162,20 @@ voice casting, a selected take, or release clearance.
 
 These are checklist findings on a private unselected artifact, not Giovanni's
 musical approval or a singer casting decision.
+
+## 2026-09-27 product-owned synthetic two-lane fixture
+
+- **Score Evidence Reviewer:** The disclosed A4 truth for the final note and
+  F♯4 written proposal produce a pitch-class disagreement prompt. The short
+  syllable, repeated phrase and role handoff each have a separate prompt.
+  The analyzer does not silently accept an A4 score correction.
+- **Voice Rights Steward:** Audio is generated from sine waves, with no human
+  model or project recording.
+- **Reproducibility Reviewer:** The builder writes five cache-backed source
+  assets, a source session, candidate and truth ledger. The test checks the
+  actual waveform frequency and immutable-source edit boundary.
+- **Musician Workflow Advocate:** The browser loaded five events and two score
+  measures. A hands-on evaluation of timing edits and audition flow remains
+  open; the tones cannot stand in for a singer.
+
+These are product checklist findings, not a musician's approval of the UI.
