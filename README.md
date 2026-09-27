@@ -61,13 +61,17 @@ candidate edit ledger, conservative event screens, and a browser passage viewer
 with synchronized original/vocal/backing playback and source MusicXML measures,
 rests, and lyric notes linked to event IDs. The first private CAIMITOS
 passage runs through it; project media and lyric bytes remain outside this repo.
+An imported dry vocal can now be mixed over the exact cache-verified backing
+passage through a versioned mix job. The WAV and receipt are stored by hash in
+the supplied cache; the job remains an unselected audition. This path has passed
+synthetic audio and permission-scope tests but has no selected Guajiro render.
 Its 62 imported pitches and singer roles remain unapproved. Corrected score
 engraving, synthesis engine hosting, dry vocal rendering, bilingual phrase-fit
 tools, and a selected full-song performance remain open.
 
 ## Run a local session
 
-Python 3.10 or later is required. The runtime uses only the standard library.
+Python 3.10 or later is required. The editor uses only the standard library.
 
 ```powershell
 py -m perform validate <session.json> --cache-root <project-cache>
@@ -79,6 +83,20 @@ Open `http://127.0.0.1:8765/`. The server binds only to loopback, verifies all
 source hashes before starting, and writes only the separate candidate path.
 The imported session and cache objects remain unchanged. Run synthetic contract
 checks with `py -m unittest discover -s tests -v`.
+
+To mix a locally rendered dry WAV after it and its engine model are registered
+in the owning project's cache, install `requirements-audio.txt` and create a
+`perform.mix-job.v1` JSON file matching `schemas/mix-job-v1.schema.json`:
+
+```powershell
+py -m perform mix <session.json> <mix-job.json> --candidate <candidate.json> --cache-root <project-cache> --out-dir <private-output-directory>
+```
+
+The job pins the candidate, backing, dry WAV, engine/model, language, gain, and
+unselected state. A human-voice job also requires a hash-verified, project-owned
+permission record bound to that speaker, model, private-audition use, processing
+mode, and language. PERFORM checks its declared scope; the owning project must
+confirm the actual human decision.
 
 ## License
 

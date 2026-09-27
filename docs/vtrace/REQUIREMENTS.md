@@ -1,7 +1,7 @@
 # PERFORM requirements — foundation scope
 
-Requirements remain proposed until specification review. The first code slice
-partially implements REQ-001, REQ-002, and REQ-005; no real-song score or
+Requirements remain proposed until specification review. The code partially
+implements REQ-001 through REQ-005; no real-song corrected score or new
 singing-performance validation has occurred.
 `PRODUCT_PLAN.md` is the product plan; this file tracks testable obligations.
 

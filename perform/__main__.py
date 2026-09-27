@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from .analysis import analyze
+from .mix import mix_passage
 from .server import Workbench, serve
 from .session import read_json, validate_session, verify_asset
 
@@ -21,6 +22,12 @@ def main():
             command.add_argument("--port", type=int, default=8765)
         elif name == "analyze":
             command.add_argument("--out", type=Path, required=True)
+    mix = sub.add_parser("mix")
+    mix.add_argument("session", type=Path)
+    mix.add_argument("job", type=Path)
+    mix.add_argument("--candidate", type=Path, required=True)
+    mix.add_argument("--cache-root", type=Path, required=True)
+    mix.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
     if args.command in ("validate", "analyze"):
         session = read_json(args.session)
@@ -34,8 +41,11 @@ def main():
             print(f"OK {session['session_id']}: {len(report['findings'])} review findings -> {args.out}")
         else:
             print(f"OK {session['session_id']}: {len(session['events'])} events, {len(session['sources'])} verified sources")
-    else:
+    elif args.command == "serve":
         serve(Workbench(args.session, args.candidate, args.cache_root), args.port)
+    else:
+        receipt = mix_passage(args.session, args.candidate, args.job, args.cache_root, args.out_dir)
+        print(f"OK {receipt['job_id']}: {receipt['output']['cache_uri']}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/mix-receipt-v1.schema.json",
+  "title": "PERFORM passage mix receipt V1",
+  "type": "object",
+  "required": ["schema", "job_id", "session_id", "selection_state", "language", "session_sha256", "score_source", "candidate_sha256", "backing", "dry_vocal", "engine", "vocal_gain", "passage", "sample_rate", "channels", "frames", "prelimit_peak", "scale", "output", "processing"],
+  "properties": {
+    "schema": {"const": "perform.mix-receipt.v1"},
+    "job_id": {"type": "string"},
+    "session_id": {"type": "string"},
+    "selection_state": {"const": "unselected-audition"},
+    "language": {"enum": ["es", "en"]},
+    "session_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "score_source": {"type": "object"},
+    "candidate_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "backing": {"type": "object"},
+    "dry_vocal": {"type": "object"},
+    "engine": {"type": "object"},
+    "vocal_gain": {"type": "number"},
+    "passage": {"type": "object"},
+    "sample_rate": {"type": "integer", "minimum": 1},
+    "channels": {"type": "integer", "minimum": 1},
+    "frames": {"type": "integer", "minimum": 1},
+    "prelimit_peak": {"type": "number", "minimum": 0},
+    "scale": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "output": {"type": "object", "required": ["sha256", "bytes", "cache_uri"]},
+    "processing": {"type": "string"}
+  }
+}

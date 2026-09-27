@@ -12,13 +12,14 @@ have JSON Schemas and standard-library validation. A synthetic HTTP fixture
 exercises immutable source, edits, hash rejection, byte-range audio, and
 cross-origin edit denial. The first private Guajiro passage opens in the
 workbench with 62 source-linked events and exact cache-verified media.
-Engine-job and render-receipt contracts, engraved score UI, and a full synthetic
+A generic imported-dry-vocal mix job and hash-bound output receipt now exist,
+with a project-owned permission record gate for human-voice model inputs.
+Engine inference, a corrected engraved performance score, and a full synthetic
 song fixture remain open. VTRACE product requirements remain proposed or partial.
 
 ## Next implementation
 
-Define the engine-job and render-receipt contracts with permission scope,
-language, model, score and backing hashes. Add a generated synthetic song
+Define the synthesis engine job contract and host. Add a generated synthetic song
 fixture with wrong note, short syllable, repeat, and two singer lanes. Then
 move from pitch-proposal view to an engraved, editable performance score.
 
@@ -27,5 +28,5 @@ move from pitch-proposal view to an engraved, editable performance score.
 Run all commands in `CONTEXT.md`, `py -m unittest discover -s tests -v`, and
 `node --check perform/static/app.js`. Validate the private project session and
 review report against the JSON Schemas in CAIMITOS, then hydrate its manifest.
-The four synthetic tests and first project validation pass; product readiness
+The eight synthetic tests and first project validation pass; product readiness
 and human musical review remain open.

@@ -26,12 +26,15 @@ approval. Preserve future dissent and exact artifact version here.
   not a corrected or approved performance score. Score
   approval and wrong-note adjudication remain open.
 - **Voice Rights Steward:** The workbench imports recordings locally and performs
-  no synthesis, training, or upload. A real-voice job protocol and consent
-  enforcement remain open; no voice permission is inferred from the pilot.
+  no synthesis, training, or upload. Imported human-voice mix jobs now require
+  a scoped, hash-bound project record. The synthesis host and independent
+  confirmation of that record's human authority remain open; no permission is
+  inferred from the pilot.
 - **Reproducibility Reviewer:** Guajiro media, ledger, underlay, session, and
   review-event output are hash-bound and hydrated in the owning project. The
   candidate edit file has no immutable receipt until a human saves and reviews
-  one; render receipts remain open.
+  one. Synthetic imported-take mixes now produce cache-bound WAV and receipt;
+  actual engine render receipts remain open.
 - **Musician Workflow Advocate:** The first browser page synchronizes source
   modes and source-linked text, but English labels can crowd at dense onsets,
   and there is no dry-vocal render or full-song audition. Human workflow review
@@ -47,6 +50,7 @@ musical correctness.
 On 2026-09-27, the ROLES Python checker, PITFALL Python checker, PITFALL Rust
 CLI, VTRACE Rust CLI, and `git diff --check` passed for the scaffold. The
 VTRACE CLI first rejected a nonconforming review table; it was corrected and
-rechecked. Four synthetic tests, `node --check`, Guajiro session validation,
+rechecked. Five workbench tests, `node --check`, Guajiro session validation,
 JSON Schema checks, and CAIMITOS ten-asset hydration subsequently passed for
-the first implementation slice. Engine and listening proof remain pending.
+the first implementation slice. Three later synthetic mix/permission tests pass.
+Engine and listening proof remain pending.

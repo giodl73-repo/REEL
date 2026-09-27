@@ -24,11 +24,13 @@ recorded, speaker-specific permission scope that covers that use.
 **Why it matters:** Composition and manuscript rights do not grant voice-model
 rights.
 
-**Enforcement:** Planned engine-job validation; no engine host exists yet.
+**Enforcement:** Imported-take mix jobs require a cache-verified project
+permission record bound to speaker, model, language, private-audition use, and
+synthesis mode. The synthesis engine host is still pending.
 
-**Evidence:** VTRACE `REQ-003`; negative fixture pending.
+**Evidence:** VTRACE `REQ-003`; negative and positive synthetic mix fixtures.
 
-**Status:** OPEN
+**Status:** PARTIAL
 
 ## PERF-I-03: A render identifies exact inputs
 
@@ -38,8 +40,10 @@ backing, model, settings, and input/output hashes used to create it.
 **Why it matters:** An audition cannot be reproduced or compared if any input
 can silently change.
 
-**Enforcement:** Planned render-receipt schema and resolver checks.
+**Enforcement:** The imported-take mix receipt pins the song session, source
+score, candidate, dry vocal, exact backing, model, gain, and output cache hash.
+Synthesizer parameters and a full engine render receipt remain pending.
 
-**Evidence:** VTRACE `REQ-004`; fixture pending.
+**Evidence:** VTRACE `REQ-004`; synthetic mix/hash fixture.
 
-**Status:** OPEN
+**Status:** PARTIAL
