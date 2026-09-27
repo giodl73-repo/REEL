@@ -69,10 +69,11 @@ Engine and listening proof remain pending.
   cache hash. The exported project is a separate derivative. The CAIMITOS
   lane must cache and register both retained files before a handoff.
 - **Musician Workflow Advocate:** OpenUtau's installed parser loads the
-  singer-free project, but no one has heard a new performance from it.
+  singer-free project, and the browser now displays its 61 notes with source
+  links and a separate candidate editor. No one has heard a new performance.
   Phonetic hints specific to the prior singer were not transferred; “scent”
   and the remaining English consonants need new voice-specific review.
 
 These are AI review lenses, not the named people's approval or a listening
-verdict. Ten synthetic tests and the external USTX parse passed; composer,
+verdict. Eleven synthetic tests and the external USTX parse passed; composer,
 poet, singer and musical-naturalness decisions remain open.

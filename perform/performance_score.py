@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import copy
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ from typing import Any
 from .session import ID, SessionError, read_json, validate_session, verify_asset
 
 SCHEMA = "perform.performance-score.v1"
+SCORE_CANDIDATE_SCHEMA = "perform.performance-score-candidate.v1"
 TICKS_PER_QUARTER = 480
 LANES = {"unknown", "male", "female", "chorus", "duet"}
 
@@ -185,6 +187,45 @@ def relationship_summary(session: dict[str, Any], score: dict[str, Any]) -> dict
             "unlinked_notes": [note["id"] for note in score["notes"] if not note["source_event_ids"]],
             "unknown_lanes": sum(note["lane"] == "unknown" for note in score["notes"]),
             "unreviewed_notes": sum(note["review_state"] == "unreviewed" for note in score["notes"])}
+
+
+def new_score_candidate(score: dict[str, Any], score_sha256: str) -> dict[str, Any]:
+    return {"schema": SCORE_CANDIDATE_SCHEMA, "score_id": score["score_id"],
+            "score_sha256": score_sha256, "edits": {}}
+
+
+def apply_score_candidate(session: dict[str, Any], score: dict[str, Any],
+                          candidate: dict[str, Any], score_sha256: str) -> dict[str, Any]:
+    validate_performance_score(session, score)
+    if (candidate.get("schema") != SCORE_CANDIDATE_SCHEMA
+            or candidate.get("score_id") != score["score_id"]
+            or candidate.get("score_sha256") != score_sha256
+            or not isinstance(candidate.get("edits"), dict)):
+        raise SessionError("performance score candidate/import mismatch")
+    allowed = {"pitch", "start", "end", "lyric", "lane", "review_note", "phonetic_hint"}
+    effective = copy.deepcopy(score)
+    by_id = {note["id"]: note for note in effective["notes"]}
+    for note_id, fields in candidate["edits"].items():
+        if note_id not in by_id or not isinstance(fields, dict) or not fields or set(fields) - allowed:
+            raise SessionError(f"invalid performance score edit: {note_id}")
+        note = by_id[note_id]
+        for field, value in fields.items():
+            if field in ("start", "end"):
+                if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+                    raise SessionError(f"invalid {field} edit: {note_id}")
+            elif field == "pitch":
+                if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 127:
+                    raise SessionError(f"invalid pitch edit: {note_id}")
+            elif field == "lane":
+                if value not in LANES:
+                    raise SessionError(f"invalid lane edit: {note_id}")
+            elif not isinstance(value, str) or len(value) > 500 or (field == "lyric" and not value):
+                raise SessionError(f"invalid {field} edit: {note_id}")
+            note[field] = value
+        note["review_state"] = "candidate"
+    effective["notes"].sort(key=lambda note: (note["start"], note["id"]))
+    validate_performance_score(session, effective)
+    return effective
 
 
 def export_ustx(session: dict[str, Any], score: dict[str, Any], path: Path) -> None:

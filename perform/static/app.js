@@ -2,13 +2,16 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const svgNS = 'http://www.w3.org/2000/svg';
-  let session, candidate, analysis, writtenScore, selected = null, pageStart = 0, scorePage = 0, playbackEnd = null;
+  let session, candidate, analysis, writtenScore, performanceScore, scoreCandidate;
+  let selected = null, selectedPerformance = null, pageStart = 0, scorePage = 0, playbackEnd = null;
   const scoreLookup = new Map();
   const audio = $('audio');
   const fmt = value => `${Math.floor(value / 60).toString().padStart(2, '0')}:${(value % 60).toFixed(2).padStart(5, '0')}`;
   const eventById = id => session.events.find(e => e.id === id);
   const edits = event => candidate.edits[event.id] || {};
   const effective = (event, field) => Object.prototype.hasOwnProperty.call(edits(event), field) ? edits(event)[field] : event[field];
+  const performanceEdits = note => scoreCandidate?.edits[note.id] || {};
+  const effectivePerformance = (note, field) => Object.prototype.hasOwnProperty.call(performanceEdits(note), field) ? performanceEdits(note)[field] : note[field];
   const windowSize = () => Number($('window').value);
 
   function element(tag, attributes = {}, parent = null, ns = null) {
@@ -105,6 +108,51 @@
     }
   }
 
+  function renderPerformanceRows() {
+    if (!performanceScore) return;
+    const body=$('performance-notes');body.replaceChildren();
+    const links=new Map();for(const note of performanceScore.notes)for(const id of note.source_event_ids)links.set(id,(links.get(id)||0)+1);
+    const merged=performanceScore.notes.filter(n=>n.source_event_ids.length>1).length;
+    const split=[...links.values()].filter(n=>n>1).length;
+    $('performance-status').textContent=`${performanceScore.notes.length} notes · ${merged} merged · ${split} split · ${Object.keys(scoreCandidate.edits).length} edits`;
+    for(const note of performanceScore.notes){
+      const row=element('tr',{},body);if(selectedPerformance===note.id)row.classList.add('selected');
+      const ids=note.source_event_ids.map(id=>id.split('-').at(-1)).join(' + ')||'unlinked';
+      const sourcePitches=[...new Set(note.source_event_ids.map(id=>eventById(id).pitch_candidate??'?'))].join(',');
+      const vocalPitches=[...new Set(note.source_event_ids.map(id=>eventById(id).vocal_pitch_candidate??'?'))].join(',');
+      for(const value of [`${fmt(effectivePerformance(note,'start'))}–${fmt(effectivePerformance(note,'end'))}`,
+        effectivePerformance(note,'lyric'),effectivePerformance(note,'pitch'),`${sourcePitches} / ${vocalPitches}`,effectivePerformance(note,'lane'),ids])label(row,String(value),'td');
+      row.addEventListener('click',()=>selectPerformance(note.id));
+    }
+  }
+
+  function selectPerformance(id) {
+    selectedPerformance=id;
+    const note=performanceScore.notes.find(item=>item.id===id), change=performanceEdits(note);
+    $('performance-empty').hidden=true;$('performance-form').hidden=false;
+    $('performance-id').textContent=id.split('-').at(-1);
+    const sources=note.source_event_ids.map(eventId=>{const e=eventById(eventId);return `${eventId.split('-').at(-1)} “${e.spanish}” (score ${e.pitch_candidate??'?'}, vocal ${e.vocal_pitch_candidate??'?'})`;}).join(', ');
+    $('performance-source').textContent=`Imported ${fmt(note.start)}–${fmt(note.end)} · ${note.pitch} MIDI · source ${sources || 'unlinked'} · ${note.review_state}. ${note.source_event_ids.length>1?'This note absorbs multiple source events.':''}`;
+    for(const [field,input] of Object.entries({pitch:'performance-pitch',start:'performance-start',end:'performance-end',lyric:'performance-lyric',lane:'performance-lane',phonetic_hint:'performance-phonetic',review_note:'performance-review-note'}))
+      $(input).value=change[field]??note[field]??'';
+    $('performance-message').textContent='';renderPerformanceRows();seek(effectivePerformance(note,'start'));
+  }
+
+  async function savePerformance(event) {
+    event.preventDefault();if(!selectedPerformance)return;
+    const note=performanceScore.notes.find(item=>item.id===selectedPerformance);
+    const proposed={pitch:Number($('performance-pitch').value),start:Number($('performance-start').value),end:Number($('performance-end').value),
+      lyric:$('performance-lyric').value,lane:$('performance-lane').value,
+      phonetic_hint:$('performance-phonetic').value,review_note:$('performance-review-note').value};
+    const changes={};for(const [field,value] of Object.entries(proposed))changes[field]=value===(note[field]??'')?null:value;
+    try{
+      const response=await fetch('/api/score-edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note_id:note.id,changes})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error);
+      scoreCandidate=result;$('performance-message').textContent='Performance-note candidate saved separately.';
+      renderPerformanceRows();
+    }catch(error){$('performance-message').textContent=`Could not save: ${error.message}`;}
+  }
+
   function select(id) {
     selected=id;
     const e=eventById(id), change=edits(e);
@@ -147,9 +195,11 @@
   async function boot() {
     const response=await fetch('/api/state',{cache:'no-store'});
     if (!response.ok) throw new Error('Could not load song session');
-    ({session,candidate,analysis,written_score:writtenScore}=await response.json());pageStart=session.passage.start;
+    ({session,candidate,analysis,written_score:writtenScore,performance_score:performanceScore,score_candidate:scoreCandidate}=await response.json());pageStart=session.passage.start;
     if(writtenScore){$('written-card').hidden=false;writtenScore.measures.forEach((m,i)=>m.notes.forEach(n=>{if(n.event_id)scoreLookup.set(n.event_id,i);}));scorePage=scoreLookup.get(session.events[0].id)||0;drawWritten();}
-    audio.src='/media/original';renderFacts();drawStaff();renderRows();
+    if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();$('performance-form').onsubmit=savePerformance;
+      $('performance-hear').onclick=()=>{const n=performanceScore.notes.find(item=>item.id===selectedPerformance);play(effectivePerformance(n,'start'),Math.min(effectivePerformance(n,'end')+.3,session.passage.end));};}
+    audio.src='/media/original';$('clock').textContent=fmt(session.passage.start);renderFacts();drawStaff();renderRows();
     audio.addEventListener('loadedmetadata',()=>{if(audio.currentTime===0)seek(session.passage.start);},{once:true});
     const phrases=new Map();
     for(const e of session.events){const key=`${e.phrase_id || 'unmapped'}:${e.occurrence || 1}`;if(!phrases.has(key))phrases.set(key,e.start);}
@@ -166,7 +216,7 @@
     $('form').onsubmit=save;
     $('mode').onchange=()=>{const t=audio.currentTime,playing=!audio.paused;audio.src=`/media/${$('mode').value}`;audio.addEventListener('loadedmetadata',()=>{seek(t);if(playing)audio.play();},{once:true});};
     $('seek').oninput=()=>seek(session.passage.start+Number($('seek').value)/1000*(session.passage.end-session.passage.start));
-    audio.ontimeupdate=()=>{const t=audio.currentTime;$('clock').textContent=fmt(t);$('seek').value=Math.round(1000*(t-session.passage.start)/(session.passage.end-session.passage.start));if(playbackEnd!==null&&t>=playbackEnd){audio.pause();playbackEnd=null;}if(!audio.paused&&(t>=pageStart+windowSize()||t<pageStart)){pageStart=Math.max(session.passage.start,Math.min(t-.5,session.passage.end-windowSize()));drawStaff();renderRows();}const active=session.events.find(e=>t>=e.start&&t<e.end);for(const note of $('staff').querySelectorAll('[data-event-id]'))note.setAttribute('stroke',active&&note.getAttribute('data-event-id')===active.id?'#d54a3a':'#a26e36');for(const row of $('events').rows){const time=Number(row.cells[0].textContent.split(':')[0])*60+Number(row.cells[0].textContent.split(':')[1]);row.classList.toggle('active',Math.abs(time-t)<.23);}};
+    audio.ontimeupdate=()=>{const t=audio.currentTime;$('clock').textContent=fmt(t);$('seek').value=Math.round(1000*(t-session.passage.start)/(session.passage.end-session.passage.start));if(playbackEnd!==null&&t>=playbackEnd){audio.pause();playbackEnd=null;}if(!audio.paused&&(t>=pageStart+windowSize()||t<pageStart)){pageStart=Math.max(session.passage.start,Math.min(t-.5,session.passage.end-windowSize()));drawStaff();renderRows();}const active=session.events.find(e=>t>=e.start&&t<e.end);for(const note of $('staff').querySelectorAll('[data-event-id]'))note.setAttribute('stroke',active&&note.getAttribute('data-event-id')===active.id?'#d54a3a':'#a26e36');for(const row of $('events').rows){const time=Number(row.cells[0].textContent.split(':')[0])*60+Number(row.cells[0].textContent.split(':')[1]);row.classList.toggle('active',Math.abs(time-t)<.23);}if(performanceScore){for(const row of $('performance-notes').rows){const n=performanceScore.notes[row.sectionRowIndex];row.classList.toggle('active',n&&t>=effectivePerformance(n,'start')&&t<effectivePerformance(n,'end'));}}};
     audio.addEventListener('timeupdate',()=>{if(!writtenScore)return;const active=session.events.find(e=>audio.currentTime>=e.start&&audio.currentTime<e.end);if(!active)return;const measureIndex=scoreLookup.get(active.id);if(!audio.paused&&measureIndex!==undefined&&!(measureIndex>=scorePage&&measureIndex<scorePage+4)){scorePage=measureIndex;drawWritten();}for(const mark of $('written-staff').querySelectorAll('[data-event-id]'))mark.setAttribute('fill',mark.getAttribute('data-event-id')===active.id?'#c24838':'#6a574a');});
   }
   boot().catch(error=>{$('title').textContent='Could not open session';$('subtitle').textContent=error.message;});

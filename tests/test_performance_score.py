@@ -3,12 +3,17 @@
 import hashlib
 import json
 import tempfile
+import threading
 import unittest
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 import yaml
 
-from perform.performance_score import export_ustx, import_ustx, relationship_summary
+from perform.performance_score import apply_score_candidate, export_ustx, import_ustx, relationship_summary
+from perform.server import Workbench, make_handler
 from perform.session import SessionError
 
 
@@ -78,6 +83,52 @@ class PerformanceScoreTest(unittest.TestCase):
         score["unmapped_source_event_ids"] = ["s2"]
         with self.assertRaises(SessionError):
             export_ustx(self.session, score, self.root / "incomplete.ustx")
+
+    def test_browser_candidate_edits_performance_note_without_changing_import(self):
+        score = import_ustx(self.session, "english_underlay", self.source, "en")
+        score_path = self.root / "score.json"
+        score_path.write_text(json.dumps(score), encoding="utf-8")
+        session_path = self.root / "session.json"
+        session_path.write_text(json.dumps(self.session), encoding="utf-8")
+        cache = self.root / "cache"
+        for path in (self.source, score_path):
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            target = cache / "objects" / "sha256" / digest[:2] / digest
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(path.read_bytes())
+        source_bytes, score_bytes = self.source.read_bytes(), score_path.read_bytes()
+        workbench = Workbench(session_path, self.root / "event-candidate.json", cache,
+                              score_path, self.root / "score-candidate.json")
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(workbench))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with urlopen(base + "/api/state") as response:
+                self.assertEqual(json.load(response)["performance_score"]["notes"][0]["id"], "fixture-en-n0001")
+            body = json.dumps({"note_id": "fixture-en-n0001",
+                               "changes": {"pitch": 54, "review_note": "check octave"}}).encode()
+            with urlopen(Request(base + "/api/score-edit", data=body,
+                                 headers={"Content-Type": "application/json", "Origin": base})) as response:
+                updated = json.load(response)
+            with self.assertRaises(HTTPError) as denied:
+                urlopen(Request(base + "/api/score-edit", data=body,
+                                headers={"Content-Type": "application/json", "Origin": "https://example.invalid"}))
+            self.assertEqual(denied.exception.code, 400)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+        effective = apply_score_candidate(self.session, score, updated,
+                                          hashlib.sha256(score_bytes).hexdigest())
+        self.assertEqual(effective["notes"][0]["pitch"], 54)
+        self.assertEqual(effective["notes"][0]["source_event_ids"], ["s1", "s2"])
+        self.assertEqual((self.source.read_bytes(), score_path.read_bytes()), (source_bytes, score_bytes))
+        output = self.root / "candidate-transfer.ustx"
+        export_ustx(self.session, effective, output)
+        self.assertEqual(yaml.safe_load(output.read_text())['voice_parts'][0]['notes'][0]['tone'], 54)
+        with self.assertRaises(SessionError):
+            workbench.edit_score({"note_id": "fixture-en-n0001", "changes": {"source_event_ids": ["s3"]}})
 
 
 if __name__ == "__main__":

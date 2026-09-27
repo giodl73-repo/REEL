@@ -21,6 +21,10 @@ source or incomplete coverage. The Guajiro import maps all 62 source events
 through 61 English performance notes; the singer-free export loads in the
 installed OpenUtau 0.1.569 beta parser. This verifies interchange structure,
 not melody, lyric fit, voice quality, or singer-engine output.
+An additional candidate test proves a note pitch can change and export while
+the imported USTX, performance score, and source-event links remain byte-for-byte
+intact. The browser loaded the 61-note Guajiro score and showed both note and
+source relationships; no human edit or listening selection is recorded.
 
 L0 is local schema/fixture validation once present. L1 adds all repo checks and
 editor/audio smoke before push. L2 adds a project-owned pilot, listening review,

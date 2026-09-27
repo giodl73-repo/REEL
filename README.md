@@ -69,7 +69,9 @@ The score transfer also imports an existing USTX underlay into a separate
 source-linked performance score, preserving note merges and splits, and exports
 a singer-free USTX for local engine selection. The Guajiro English guide maps
 61 notes to 62 source events with two merges and one split. Its notes, wording,
-roles, and pronunciation remain draft material.
+roles, and pronunciation remain draft material. The browser can now edit those
+performance notes into a separate candidate file while preserving their source
+links and imported bytes.
 Its 62 imported pitches and singer roles remain unapproved. Corrected score
 engraving, synthesis engine hosting, dry vocal rendering, bilingual phrase-fit
 tools, and a selected full-song performance remain open.
@@ -88,6 +90,10 @@ Open `http://127.0.0.1:8765/`. The server binds only to loopback, verifies all
 source hashes before starting, and writes only the separate candidate path.
 The imported session and cache objects remain unchanged. Run synthetic contract
 checks with `py -m unittest discover -s tests -v`.
+Add `--performance-score <score.json> --score-candidate <score-candidate.json>`
+to open the separate sung-note editor. The performance score must already be
+registered in the local cache. Edits are draft proposals; the source-event
+links cannot be changed through this editor.
 
 To mix a locally rendered dry WAV after it and its engine model are registered
 in the owning project's cache, install `requirements-audio.txt` and create a
@@ -114,6 +120,9 @@ py -m perform export-ustx <session.json> <performance-score.json> --out <unselec
 
 The JSON score keeps stable performance-note IDs and source-event links, so a
 short source note can be absorbed or one event split across two sung notes.
+Pass `--candidate <score-candidate.json>` to the export command to apply saved
+pitch, clock, lyric, and lane edits. Phonetic ideas are kept in the candidate
+but are not transferred to a singer until a phonemizer and voice are chosen.
 The owning project must cache and register these private derivatives before
 another producer uses them.
 

@@ -1,12 +1,13 @@
 """PERFORM command-line entry point."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 from .analysis import analyze
 from .mix import mix_passage
-from .performance_score import export_ustx, import_ustx, relationship_summary, validate_performance_score
+from .performance_score import apply_score_candidate, export_ustx, import_ustx, relationship_summary, validate_performance_score
 from .server import Workbench, serve
 from .session import read_json, validate_session, verify_asset
 
@@ -20,6 +21,8 @@ def main():
         command.add_argument("--cache-root", type=Path, required=True)
         if name == "serve":
             command.add_argument("--candidate", type=Path, required=True)
+            command.add_argument("--performance-score", type=Path)
+            command.add_argument("--score-candidate", type=Path)
             command.add_argument("--port", type=int, default=8765)
         elif name == "analyze":
             command.add_argument("--out", type=Path, required=True)
@@ -38,6 +41,7 @@ def main():
     exported = sub.add_parser("export-ustx")
     exported.add_argument("session", type=Path)
     exported.add_argument("score", type=Path)
+    exported.add_argument("--candidate", type=Path)
     exported.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.command in ("validate", "analyze"):
@@ -53,7 +57,8 @@ def main():
         else:
             print(f"OK {session['session_id']}: {len(session['events'])} events, {len(session['sources'])} verified sources")
     elif args.command == "serve":
-        serve(Workbench(args.session, args.candidate, args.cache_root), args.port)
+        serve(Workbench(args.session, args.candidate, args.cache_root,
+                        args.performance_score, args.score_candidate), args.port)
     elif args.command == "mix":
         receipt = mix_passage(args.session, args.candidate, args.job, args.cache_root, args.out_dir)
         print(f"OK {receipt['job_id']}: {receipt['output']['cache_uri']}")
@@ -72,6 +77,10 @@ def main():
     else:
         session, score = read_json(args.session), read_json(args.score)
         validate_performance_score(session, score)
+        if args.candidate:
+            candidate = read_json(args.candidate)
+            score = apply_score_candidate(session, score, candidate,
+                                          hashlib.sha256(args.score.read_bytes()).hexdigest())
         export_ustx(session, score, args.out)
         print(f"OK {score['score_id']}: unselected USTX -> {args.out}")
 

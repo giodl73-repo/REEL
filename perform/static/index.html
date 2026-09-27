@@ -42,6 +42,34 @@
       <div class="page-controls"><button id="score-prev">← Earlier measures</button><button id="score-next">Later measures →</button></div>
       <div class="staff-wrap"><svg id="written-staff" role="img" aria-label="Imported MusicXML notes, rests, and lyrics by measure"></svg></div>
     </section>
+    <section class="card" id="performance-card" hidden>
+      <div class="section-title"><h2 id="performance-title">Performance notes</h2><span id="performance-status"></span></div>
+      <p class="notice">These are the separate sung-note proposals. A note can link to several Spanish source events, or one source event can split across notes. All edits remain in a candidate file; no pitch, word, lane, or singer is approved here.</p>
+      <div class="workspace">
+        <div class="event-list">
+          <div class="table-wrap"><table><thead><tr><th>Clock</th><th>Word</th><th>MIDI</th><th>Source / vocal pitch</th><th>Lane</th><th>Source events</th></tr></thead><tbody id="performance-notes"></tbody></table></div>
+        </div>
+        <div class="inspector">
+          <div class="section-title"><h3>Performance note</h3><span id="performance-id">Select a note</span></div>
+          <p id="performance-empty">Choose a row to hear it and propose a correction.</p>
+          <form id="performance-form" hidden>
+            <div class="source-box" id="performance-source"></div>
+            <div class="form-grid">
+              <label>Pitch (MIDI)<input id="performance-pitch" type="number" min="0" max="127"></label>
+              <label>Singer lane<select id="performance-lane"><option value="unknown">Unknown</option><option value="male">Male</option><option value="female">Female</option><option value="chorus">Chorus</option><option value="duet">Duet</option></select></label>
+              <label>Start (seconds)<input id="performance-start" type="number" step="0.001"></label>
+              <label>End (seconds)<input id="performance-end" type="number" step="0.001"></label>
+              <label>English lyric<input id="performance-lyric" type="text"></label>
+              <label>Phonetic idea<input id="performance-phonetic" type="text" placeholder="voice-specific; not exported yet"></label>
+            </div>
+            <label>Review note<textarea id="performance-review-note" rows="3"></textarea></label>
+            <div class="form-actions"><button type="button" id="performance-hear">Hear source window</button><button type="submit">Save note candidate</button></div>
+            <p id="performance-message" role="status"></p>
+          </form>
+          <div class="export"><a href="/api/score-candidate" download>Download performance-score candidate</a><p>The exported USTX uses saved candidate edits only when passed explicitly to the export command.</p></div>
+        </div>
+      </div>
+    </section>
     <section class="workspace">
       <div class="card event-list">
         <div class="section-title"><h2>Performed events</h2><span id="count"></span></div>

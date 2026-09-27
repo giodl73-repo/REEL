@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import mimetypes
 from http import HTTPStatus
@@ -12,6 +13,7 @@ from urllib.parse import urlsplit
 
 from .analysis import analyze
 from .musicxml import read_score
+from .performance_score import apply_score_candidate, new_score_candidate, validate_performance_score
 from .session import (
     SessionError, new_candidate, read_json, resolve_asset, validate_candidate,
     validate_session, verify_asset,
@@ -22,7 +24,8 @@ MEDIA = {"original", "vocal", "backing"}
 
 
 class Workbench:
-    def __init__(self, session_path: Path, candidate_path: Path, cache_root: Path):
+    def __init__(self, session_path: Path, candidate_path: Path, cache_root: Path,
+                 performance_score_path: Path | None = None, score_candidate_path: Path | None = None):
         self.session = read_json(session_path)
         validate_session(self.session)
         self.cache_root = cache_root
@@ -32,6 +35,23 @@ class Workbench:
         self.candidate_path = candidate_path
         self.candidate = read_json(candidate_path) if candidate_path.exists() else new_candidate(self.session)
         validate_candidate(self.session, self.candidate)
+        self.performance_score = None
+        self.score_candidate = None
+        if performance_score_path is not None:
+            if score_candidate_path is None:
+                raise SessionError("performance score candidate path required")
+            score_bytes = performance_score_path.read_bytes()
+            self.performance_score_sha256 = hashlib.sha256(score_bytes).hexdigest()
+            verify_asset(cache_root, {"logical_id": "performance-score",
+                                      "sha256": self.performance_score_sha256, "bytes": len(score_bytes)})
+            self.performance_score = json.loads(score_bytes)
+            validate_performance_score(self.session, self.performance_score)
+            verify_asset(cache_root, self.performance_score["import_source"])
+            self.score_candidate_path = score_candidate_path
+            self.score_candidate = (read_json(score_candidate_path) if score_candidate_path.exists()
+                                    else new_score_candidate(self.performance_score, self.performance_score_sha256))
+            apply_score_candidate(self.session, self.performance_score,
+                                  self.score_candidate, self.performance_score_sha256)
 
     def edit(self, change: dict) -> dict:
         event_id, field = change.get("event_id"), change.get("field")
@@ -53,6 +73,35 @@ class Workbench:
         self.candidate = trial
         return trial
 
+    def edit_score(self, change: dict) -> dict:
+        if self.performance_score is None:
+            raise SessionError("no performance score is open")
+        note_id = change.get("note_id")
+        changes = change.get("changes")
+        if changes is None:
+            changes = {change.get("field"): change.get("value")}
+        if (not isinstance(note_id, str) or not isinstance(changes, dict) or not changes
+                or set(changes) - {"pitch", "start", "end", "lyric", "lane", "review_note", "phonetic_hint"}):
+            raise SessionError("unsupported performance score edit")
+        if note_id not in {note["id"] for note in self.performance_score["notes"]}:
+            raise SessionError("unknown performance note")
+        trial = copy.deepcopy(self.score_candidate)
+        for field, value in changes.items():
+            if value is None:
+                if note_id in trial["edits"]:
+                    trial["edits"][note_id].pop(field, None)
+                    if not trial["edits"][note_id]:
+                        trial["edits"].pop(note_id)
+            else:
+                trial["edits"].setdefault(note_id, {})[field] = value
+        apply_score_candidate(self.session, self.performance_score, trial, self.performance_score_sha256)
+        self.score_candidate_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.score_candidate_path.with_suffix(self.score_candidate_path.suffix + ".tmp")
+        tmp.write_text(json.dumps(trial, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(self.score_candidate_path)
+        self.score_candidate = trial
+        return trial
+
 
 def make_handler(workbench: Workbench):
     class Handler(BaseHTTPRequestHandler):
@@ -60,9 +109,13 @@ def make_handler(workbench: Workbench):
             path = urlsplit(self.path).path
             if path == "/api/state":
                 self._json({"session": workbench.session, "candidate": workbench.candidate,
-                            "analysis": analyze(workbench.session), "written_score": workbench.score_model})
+                            "analysis": analyze(workbench.session), "written_score": workbench.score_model,
+                            "performance_score": workbench.performance_score,
+                            "score_candidate": workbench.score_candidate})
             elif path == "/api/candidate":
                 self._json(workbench.candidate, download="perform-candidate.json")
+            elif path == "/api/score-candidate" and workbench.score_candidate is not None:
+                self._json(workbench.score_candidate, download="perform-score-candidate.json")
             elif path.startswith("/media/") and path.removeprefix("/media/") in MEDIA:
                 self._media(path.removeprefix("/media/"))
             elif path in ("/", "/app.js", "/style.css"):
@@ -79,7 +132,8 @@ def make_handler(workbench: Workbench):
                 self.send_error(HTTPStatus.NOT_FOUND)
 
         def do_POST(self):
-            if urlsplit(self.path).path != "/api/edit":
+            endpoint = urlsplit(self.path).path
+            if endpoint not in ("/api/edit", "/api/score-edit"):
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
             try:
@@ -94,7 +148,7 @@ def make_handler(workbench: Workbench):
                 change = json.loads(self.rfile.read(length))
                 if not isinstance(change, dict):
                     raise SessionError("edit must be an object")
-                self._json(workbench.edit(change))
+                self._json(workbench.edit_score(change) if endpoint == "/api/score-edit" else workbench.edit(change))
             except (ValueError, json.JSONDecodeError) as exc:
                 self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
 
