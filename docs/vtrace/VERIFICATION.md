@@ -33,6 +33,12 @@ probe's 46-byte empty WAV is recorded as PERF-PF-05. The private CAIMITOS
 11-asset manifest verifies retained job, receipts, bundles, and audio. This
 does not test English phonemes, Guajiro score correctness, or voice quality.
 
+The first Guajiro use of that adapter also produced two 10-note Spanish pitch
+guides and exact-backing mixes with a private three-way page. This tests a
+bounded score-to-engine-to-mix path on the first song, while preserving the
+two-semitone “ma” conflict and the unmeasured 30 ms note for composer review.
+It is not an English vocal or an approved correction.
+
 L0 is local schema/fixture validation once present. L1 adds all repo checks and
 editor/audio smoke before push. L2 adds a project-owned pilot, listening review,
 consent review, and exact-asset hydration before any real-song claim.

@@ -97,3 +97,23 @@ poet, singer and musical-naturalness decisions remain open.
 The first render produced only a 46-byte WAV because phonemization had not
 finished. The host now waits for phonemes and rejects empty or silent WAVs.
 These findings are AI review lenses, not principal feedback or approval.
+
+## 2026-09-27 Guajiro line-one private pitch comparison
+
+- The CAIMITOS pilot generated two 10-note Spanish USTX guides from the
+  unchanged PERFORM passage: written pitch classes at the vocal register and
+  isolated-vocal pitch estimates. Eight of nine measured pitches agree after
+  octave alignment. Event `EGP-PERF-V1-006` (“ma”) differs by two semitones;
+  event `004` lasts 30 ms and has no measured vocal pitch.
+- The local engine rendered both guides through the same synthetic Spanish
+  singer, then the project mixed them over the exact same original backing at
+  a common gain and scale. The original recording and two mixes are available
+  in the private 16-asset CAIMITOS listening package.
+- **Score Evidence Reviewer:** This narrows the first composer decision to
+  one heard interval and one short unmeasured note. It does not select either
+  source as the correct score.
+- **Voice Rights Steward:** The synthetic female carrier is an analysis tool,
+  not the Guajiro male voice or a voice permission claim.
+- **Musician Workflow Advocate:** The three-way page gives a focused auditory
+  question. English syllable fit, original-singer quality, and the remainder
+  of the song still need separate evaluation.
