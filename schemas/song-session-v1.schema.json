@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/song-session-v1.schema.json",
+  "title": "PERFORM song session V1",
+  "type": "object",
+  "required": ["schema", "session_id", "title", "source_status", "passage", "sources", "events"],
+  "properties": {
+    "schema": {"const": "perform.song-session.v1"},
+    "session_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+    "title": {"type": "string", "minLength": 1},
+    "source_status": {"type": "string", "minLength": 1},
+    "claim_boundary": {"type": "string"},
+    "passage": {"type": "object", "required": ["start", "end"], "properties": {"start": {"type": "number", "minimum": 0}, "end": {"type": "number", "exclusiveMinimum": 0}, "note": {"type": "string"}}},
+    "sources": {"type": "object", "required": ["score", "original", "vocal", "backing"], "additionalProperties": {"$ref": "#/$defs/source"}},
+    "events": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/event"}}
+  },
+  "$defs": {
+    "source": {"type": "object", "required": ["logical_id", "cache_uri", "sha256", "bytes"], "properties": {"logical_id": {"type": "string", "minLength": 1}, "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "bytes": {"type": "integer", "minimum": 1}}},
+    "event": {"type": "object", "required": ["id", "start", "end", "spanish", "pitch_candidate", "pitch_status", "lane"], "properties": {"id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"}, "start": {"type": "number", "minimum": 0}, "end": {"type": "number", "exclusiveMinimum": 0}, "spanish": {"type": "string", "minLength": 1}, "english": {"type": "string"}, "pitch_candidate": {"type": ["integer", "null"], "minimum": 0, "maximum": 127}, "vocal_pitch_candidate": {"type": ["integer", "null"], "minimum": 0, "maximum": 127}, "vocal_pitch_overlap_seconds": {"type": "number", "minimum": 0}, "pitch_status": {"type": "string"}, "lane": {"enum": ["unknown", "male", "female", "chorus", "duet"]}, "phrase_id": {"type": "string"}, "occurrence": {"type": "integer", "minimum": 1}, "evidence": {"type": "string"}}}
+  }
+}

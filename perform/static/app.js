@@ -1,0 +1,173 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  let session, candidate, analysis, writtenScore, selected = null, pageStart = 0, scorePage = 0, playbackEnd = null;
+  const scoreLookup = new Map();
+  const audio = $('audio');
+  const fmt = value => `${Math.floor(value / 60).toString().padStart(2, '0')}:${(value % 60).toFixed(2).padStart(5, '0')}`;
+  const eventById = id => session.events.find(e => e.id === id);
+  const edits = event => candidate.edits[event.id] || {};
+  const effective = (event, field) => Object.prototype.hasOwnProperty.call(edits(event), field) ? edits(event)[field] : event[field];
+  const windowSize = () => Number($('window').value);
+
+  function element(tag, attributes = {}, parent = null, ns = null) {
+    const node = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+  function label(parent, text, tag = 'span') { const node = element(tag, {}, parent); node.textContent = text; return node; }
+  function svg(tag, attributes, parent) { return element(tag, attributes, parent, svgNS); }
+  function visibleEvents() { return session.events.filter(e => e.end > pageStart && e.start < pageStart + windowSize()); }
+  function seek(time) { audio.currentTime = Math.max(session.passage.start, Math.min(time, session.passage.end)); }
+  function play(start, end) { playbackEnd = end; seek(start); audio.play().catch(() => { $('message').textContent = 'Browser could not start audio.'; }); }
+
+  function renderFacts() {
+    $('title').textContent = session.title;
+    $('subtitle').textContent = `${session.source_status} · ${session.passage.note || 'Review passage'} · imported score and audio remain immutable`;
+    $('facts').replaceChildren();
+    const source = session.sources;
+    for (const fact of [`${session.events.length} performed events`, `${fmt(session.passage.start)}–${fmt(session.passage.end)}`, `Original ${source.original.sha256.slice(0, 12)}…`, `Backing ${source.backing.sha256.slice(0, 12)}…`, `${Object.keys(candidate.edits).length} edited events`]) label($('facts'), fact, 'span').className = 'fact';
+    $('findings').replaceChildren();
+    for (const [code,count] of Object.entries(analysis.summary)) label($('findings'), `${count} ${code.replaceAll('_',' ')}`, 'span').className='finding';
+  }
+
+  function drawStaff() {
+    const root = $('staff');
+    root.replaceChildren();
+    root.setAttribute('viewBox', '0 0 1200 330');
+    svg('rect', {x:0,y:0,width:1200,height:330,fill:'#f3eee3'}, root);
+    for (let n = 0; n <= windowSize(); n++) {
+      const x = 50 + n * 1100 / windowSize();
+      svg('line', {x1:x,y1:62,x2:x,y2:292,stroke:'#d9d0c0','stroke-width':n===0?2:1}, root);
+      const tick = svg('text',{x:x+3,y:54,fill:'#675f54','font-size':12},root); tick.textContent = fmt(pageStart+n);
+    }
+    for (let y = 100; y <= 140; y += 10) svg('line',{x1:40,y1:y,x2:1160,y2:y,stroke:'#736e68','stroke-width':1.2},root);
+    const shown = visibleEvents();
+    for (const e of shown) {
+      const start = effective(e,'start'), end = effective(e,'end');
+      const x = 50 + (start-pageStart)*1100/windowSize();
+      const w = Math.max(2,(end-start)*1100/windowSize());
+      const chosen = Object.prototype.hasOwnProperty.call(edits(e),'pitch');
+      const pitch = chosen ? edits(e).pitch : e.pitch_candidate;
+      const y = pitch == null ? 171 : Math.max(75, Math.min(186, 140-(pitch-64)*5));
+      svg('line',{x1:x,y1:y,x2:x+w,y2:y,stroke:chosen?'#267b71':'#b4864e','stroke-width':2,opacity:.7},root);
+      const note = svg('ellipse',{cx:x+4,cy:y,rx:7,ry:5,fill:chosen?'#267b71':'#f3eee3',stroke:pitch==null?'#84898d':'#a26e36','stroke-width':2},root);
+      note.setAttribute('data-event-id',e.id);
+      note.style.cursor='pointer'; note.addEventListener('click',()=>select(e.id));
+      if (pitch == null) {const cross=svg('text',{x:x-1,y:y+4,fill:'#858585','font-size':14},root);cross.textContent='×';}
+      const text = svg('text',{x:x,y:215+(shown.indexOf(e)%3)*23,fill:selected===e.id?'#a45f2d':'#3b4145','font-size':12,'font-weight':selected===e.id?700:400},root);
+      text.textContent=effective(e,'spanish'); text.style.cursor='pointer';text.addEventListener('click',()=>select(e.id));
+      const english = effective(e,'english');
+      if (english && english !== '+') {const sub=svg('text',{x:x,y:285,fill:'#727d84','font-size':11},root);sub.textContent=english;}
+      if (selected===e.id) svg('circle',{cx:x+4,cy:y,r:11,fill:'none',stroke:'#267b71','stroke-width':1.5},root);
+    }
+    $('page-label').textContent=`${fmt(pageStart)}–${fmt(Math.min(pageStart+windowSize(),session.passage.end))}`;
+    $('prev').disabled=pageStart<=session.passage.start;
+    $('next').disabled=pageStart+windowSize()>=session.passage.end;
+  }
+
+  function drawWritten() {
+    if (!writtenScore) return;
+    const root=$('written-staff');root.replaceChildren();root.setAttribute('viewBox','0 0 1200 260');
+    svg('rect',{x:0,y:0,width:1200,height:260,fill:'#f3eee3'},root);
+    const measures=writtenScore.measures.slice(scorePage,scorePage+4);
+    for(const [index,measure] of measures.entries()){
+      const left=40+index*285, width=275;
+      for(let y=82;y<=122;y+=10)svg('line',{x1:left,y1:y,x2:left+width,y2:y,stroke:'#746f69','stroke-width':1.2},root);
+      svg('line',{x1:left,y1:81,x2:left,y2:123,stroke:'#746f69','stroke-width':1.4},root);
+      svg('line',{x1:left+width,y1:81,x2:left+width,y2:123,stroke:'#746f69','stroke-width':1.4},root);
+      const caption=svg('text',{x:left,y:55,fill:'#635d52','font-size':13,'font-weight':700},root);caption.textContent=`Measure ${measure.number}`;
+      if(index===0){const meter=svg('text',{x:left+3,y:72,fill:'#635d52','font-size':11},root);meter.textContent=`${measure.beats||'?'} / ${measure.beat_type||'?'} · ${measure.key_fifths===null?'key not declared':`${measure.key_fifths} fifths`}`;}
+      const beatWidth=(width-35)/(measure.beats||3);
+      for(const note of measure.notes){
+        const x=left+18+note.beat*beatWidth, y=102;
+        if(note.rest){const rest=svg('text',{x:x-4,y:y+6,fill:'#5f676c','font-size':21},root);rest.textContent='𝄽';}
+        else if(note.unpitched){const mark=svg('text',{x:x-5,y:y+6,fill:selected===note.event_id?'#267b71':'#6a574a','font-size':20,'font-weight':700},root);mark.textContent='×';if(note.event_id){mark.style.cursor='pointer';mark.setAttribute('data-event-id',note.event_id);mark.addEventListener('click',()=>select(note.event_id));}}
+        else {const mark=svg('ellipse',{cx:x,cy:y,rx:7,ry:5,fill:'#f3eee3',stroke:'#6a574a','stroke-width':2},root);if(note.event_id){mark.style.cursor='pointer';mark.setAttribute('data-event-id',note.event_id);mark.addEventListener('click',()=>select(note.event_id));}}
+        if(note.lyric){const lyric=svg('text',{x:x-4,y:164+(measure.notes.indexOf(note)%2)*24,fill:selected===note.event_id?'#267b71':'#394149','font-size':13},root);lyric.textContent=note.lyric;if(note.event_id){lyric.style.cursor='pointer';lyric.addEventListener('click',()=>select(note.event_id));}}
+      }
+    }
+    $('written-status').textContent=`Measures ${scorePage+1}–${Math.min(scorePage+4,writtenScore.measures.length)} · ${writtenScore.tempo_bpm ?? 'tempo unknown'} BPM candidate`;
+    $('score-prev').disabled=scorePage===0;$('score-next').disabled=scorePage+4>=writtenScore.measures.length;
+  }
+
+  function renderRows() {
+    const body=$('events');body.replaceChildren();
+    const shown=visibleEvents();$('count').textContent=`${shown.length} shown`;
+    for (const e of shown) {
+      const row=element('tr',{},body);
+      if (selected===e.id) row.classList.add('selected');
+      if (audio.currentTime>=e.start && audio.currentTime<e.end) row.classList.add('active');
+      for (const value of [fmt(e.start),effective(e,'spanish'),effective(e,'english')||'—',`${effective(e,'pitch') ?? e.pitch_candidate ?? '?'} / ${e.vocal_pitch_candidate ?? '?'}`,effective(e,'lane')]) label(row,String(value),'td');
+      row.addEventListener('click',()=>select(e.id));
+    }
+  }
+
+  function select(id) {
+    selected=id;
+    const e=eventById(id), change=edits(e);
+    const measureIndex=scoreLookup.get(id);
+    if(measureIndex!==undefined&&!(measureIndex>=scorePage&&measureIndex<scorePage+4))scorePage=measureIndex;
+    $('empty').hidden=true;$('form').hidden=false;$('event-id').textContent=id;
+    const findings=analysis.findings.filter(f=>f.event_id===id).map(f=>f.detail).join(' ');
+    $('source-box').textContent=`Source: ${fmt(e.start)}–${fmt(e.end)} · ${e.phrase_id || 'phrase unknown'} occurrence ${e.occurrence || '?'} · “${e.spanish}” · written-score pitch proposal ${e.pitch_candidate ?? 'unknown'}; isolated-vocal proposal ${e.vocal_pitch_candidate ?? 'unknown'} (${e.pitch_status}) · lane ${e.lane}. ${e.evidence || ''} ${findings}`;
+    $('pitch').value=change.pitch ?? '';
+    $('start').value=change.start ?? e.start;
+    $('end').value=change.end ?? e.end;
+    $('lane').value=change.lane ?? e.lane;
+    $('spanish').value=change.spanish ?? e.spanish;
+    $('english').value=change.english ?? e.english ?? '';
+    $('note').value=change.note ?? '';
+    $('message').textContent='';
+    drawStaff();drawWritten();renderRows();
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    if (!selected) return;
+    const e=eventById(selected);
+    const proposed={pitch:$('pitch').value===''?null:Number($('pitch').value),start:Number($('start').value),end:Number($('end').value),lane:$('lane').value,spanish:$('spanish').value,english:$('english').value,note:$('note').value};
+    const original={pitch:null,start:e.start,end:e.end,lane:e.lane,spanish:e.spanish,english:e.english??'',note:''};
+    try {
+      for (const [field,value] of Object.entries(proposed)) {
+        const old=Object.prototype.hasOwnProperty.call(edits(e),field)?edits(e)[field]:original[field];
+        if (old===value) continue;
+        const response=await fetch('/api/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event_id:e.id,field,value:value===original[field]?null:value})});
+        const result=await response.json();
+        if (!response.ok) throw new Error(result.error);
+        candidate=result;
+      }
+      $('message').textContent='Candidate saved separately from the source.';
+      renderFacts();drawStaff();renderRows();
+    } catch (error) { $('message').textContent=`Could not save: ${error.message}`; }
+  }
+
+  async function boot() {
+    const response=await fetch('/api/state',{cache:'no-store'});
+    if (!response.ok) throw new Error('Could not load song session');
+    ({session,candidate,analysis,written_score:writtenScore}=await response.json());pageStart=session.passage.start;
+    if(writtenScore){$('written-card').hidden=false;writtenScore.measures.forEach((m,i)=>m.notes.forEach(n=>{if(n.event_id)scoreLookup.set(n.event_id,i);}));scorePage=scoreLookup.get(session.events[0].id)||0;drawWritten();}
+    audio.src='/media/original';renderFacts();drawStaff();renderRows();
+    audio.addEventListener('loadedmetadata',()=>{if(audio.currentTime===0)seek(session.passage.start);},{once:true});
+    const phrases=new Map();
+    for(const e of session.events){const key=`${e.phrase_id || 'unmapped'}:${e.occurrence || 1}`;if(!phrases.has(key))phrases.set(key,e.start);}
+    for(const [key,start] of phrases){const option=element('option',{value:String(start)},$('phrase'));option.textContent=key.replace('guajiro-line-','Line ').replace(':',' · take ');}
+    $('phrase').onchange=()=>{if($('phrase').value){pageStart=Math.max(session.passage.start,Math.min(Number($('phrase').value)-.5,session.passage.end-windowSize()));drawStaff();renderRows();seek(Number($('phrase').value));}};
+    $('play').onclick=()=>play(session.passage.start,session.passage.end);
+    $('stop').onclick=()=>{audio.pause();playbackEnd=null;};
+    $('prev').onclick=()=>{pageStart=Math.max(session.passage.start,pageStart-windowSize());drawStaff();renderRows();};
+    $('next').onclick=()=>{pageStart=Math.min(session.passage.end-windowSize(),pageStart+windowSize());drawStaff();renderRows();};
+    $('window').onchange=()=>{drawStaff();renderRows();};
+    $('score-prev').onclick=()=>{scorePage=Math.max(0,scorePage-4);drawWritten();};
+    $('score-next').onclick=()=>{scorePage=Math.min(writtenScore.measures.length-1,scorePage+4);drawWritten();};
+    $('hear').onclick=()=>{const e=eventById(selected);play(e.start,Math.min(e.end+.3,session.passage.end));};
+    $('form').onsubmit=save;
+    $('mode').onchange=()=>{const t=audio.currentTime,playing=!audio.paused;audio.src=`/media/${$('mode').value}`;audio.addEventListener('loadedmetadata',()=>{seek(t);if(playing)audio.play();},{once:true});};
+    $('seek').oninput=()=>seek(session.passage.start+Number($('seek').value)/1000*(session.passage.end-session.passage.start));
+    audio.ontimeupdate=()=>{const t=audio.currentTime;$('clock').textContent=fmt(t);$('seek').value=Math.round(1000*(t-session.passage.start)/(session.passage.end-session.passage.start));if(playbackEnd!==null&&t>=playbackEnd){audio.pause();playbackEnd=null;}if(!audio.paused&&(t>=pageStart+windowSize()||t<pageStart)){pageStart=Math.max(session.passage.start,Math.min(t-.5,session.passage.end-windowSize()));drawStaff();renderRows();}const active=session.events.find(e=>t>=e.start&&t<e.end);for(const note of $('staff').querySelectorAll('[data-event-id]'))note.setAttribute('stroke',active&&note.getAttribute('data-event-id')===active.id?'#d54a3a':'#a26e36');for(const row of $('events').rows){const time=Number(row.cells[0].textContent.split(':')[0])*60+Number(row.cells[0].textContent.split(':')[1]);row.classList.toggle('active',Math.abs(time-t)<.23);}};
+    audio.addEventListener('timeupdate',()=>{if(!writtenScore)return;const active=session.events.find(e=>audio.currentTime>=e.start&&audio.currentTime<e.end);if(!active)return;const measureIndex=scoreLookup.get(active.id);if(!audio.paused&&measureIndex!==undefined&&!(measureIndex>=scorePage&&measureIndex<scorePage+4)){scorePage=measureIndex;drawWritten();}for(const mark of $('written-staff').querySelectorAll('[data-event-id]'))mark.setAttribute('fill',mark.getAttribute('data-event-id')===active.id?'#c24838':'#6a574a');});
+  }
+  boot().catch(error=>{$('title').textContent='Could not open session';$('subtitle').textContent=error.message;});
+})();

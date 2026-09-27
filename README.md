@@ -56,9 +56,29 @@ The [product plan](PRODUCT_PLAN.md), [operating context](CONTEXT.md), and
 
 ## Current state
 
-Product charter established. Editor, engine host, validator, and renderer are
-planned, not yet implemented or auditioned. No CAIMITOS audio has been copied
-into this repository.
+The first local workbench is implemented: a cache-verified song-session import,
+candidate edit ledger, conservative event screens, and a browser passage viewer
+with synchronized original/vocal/backing playback and source MusicXML measures,
+rests, and lyric notes linked to event IDs. The first private CAIMITOS
+passage runs through it; project media and lyric bytes remain outside this repo.
+Its 62 imported pitches and singer roles remain unapproved. Corrected score
+engraving, synthesis engine hosting, dry vocal rendering, bilingual phrase-fit
+tools, and a selected full-song performance remain open.
+
+## Run a local session
+
+Python 3.10 or later is required. The runtime uses only the standard library.
+
+```powershell
+py -m perform validate <session.json> --cache-root <project-cache>
+py -m perform analyze <session.json> --cache-root <project-cache> --out <review-events.json>
+py -m perform serve <session.json> --cache-root <project-cache> --candidate <candidate.json> --port 8765
+```
+
+Open `http://127.0.0.1:8765/`. The server binds only to loopback, verifies all
+source hashes before starting, and writes only the separate candidate path.
+The imported session and cache objects remain unchanged. Run synthetic contract
+checks with `py -m unittest discover -s tests -v`.
 
 ## License
 

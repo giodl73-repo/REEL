@@ -16,9 +16,37 @@
 These are AI checklist findings, not independent human review or creative
 approval. Preserve future dissent and exact artifact version here.
 
+## First implementation checkpoint — 2026-09-27
+
+- **Score Evidence Reviewer:** The source score and edit ledger stay distinct,
+  and a cache hash mismatch blocks startup. The Guajiro pilot compares
+  written-score and isolated-vocal proposals on 54 events; 47 register/chroma
+  disagreements need listening. The UI links imported MusicXML unpitched notes,
+  rests, and lyrics to events beside a provisional pitch-candidate staff; it is
+  not a corrected or approved performance score. Score
+  approval and wrong-note adjudication remain open.
+- **Voice Rights Steward:** The workbench imports recordings locally and performs
+  no synthesis, training, or upload. A real-voice job protocol and consent
+  enforcement remain open; no voice permission is inferred from the pilot.
+- **Reproducibility Reviewer:** Guajiro media, ledger, underlay, session, and
+  review-event output are hash-bound and hydrated in the owning project. The
+  candidate edit file has no immutable receipt until a human saves and reviews
+  one; render receipts remain open.
+- **Musician Workflow Advocate:** The first browser page synchronizes source
+  modes and source-linked text, but English labels can crowd at dense onsets,
+  and there is no dry-vocal render or full-song audition. Human workflow review
+  remains open.
+
+The implementation was inspected through a local browser screenshot and an
+HTTP state request for the exact 62-event Guajiro passage. Those observations
+prove the page loads and data is wired; they do not prove playback quality or
+musical correctness.
+
 ## Validation
 
 On 2026-09-27, the ROLES Python checker, PITFALL Python checker, PITFALL Rust
-CLI, VTRACE Rust CLI, and `git diff --check` all passed. The VTRACE CLI first
-rejected a nonconforming review table; the table was corrected and rechecked.
-These results cover document structure only. Product proof remains pending.
+CLI, VTRACE Rust CLI, and `git diff --check` passed for the scaffold. The
+VTRACE CLI first rejected a nonconforming review table; it was corrected and
+rechecked. Four synthetic tests, `node --check`, Guajiro session validation,
+JSON Schema checks, and CAIMITOS ten-asset hydration subsequently passed for
+the first implementation slice. Engine and listening proof remain pending.

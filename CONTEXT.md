@@ -22,6 +22,8 @@ promise; `PRODUCT_PLAN.md` sets scope; `context/waves/` records execution.
 From this repository, run:
 
 ```powershell
+py -m unittest discover -s tests -v
+node --check perform/static/app.js
 py C:/src/tracker/repos/standards-protocols/roles/tools/check_roles.py .
 py C:/src/tracker/repos/standards-protocols/pitfall/tools/check_pitfall.py .
 cargo run -q --manifest-path C:/src/tracker/repos/standards-protocols/pitfall/Cargo.toml -p pitfall-cli -- .

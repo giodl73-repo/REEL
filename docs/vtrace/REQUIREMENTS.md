@@ -1,6 +1,8 @@
 # PERFORM requirements — foundation scope
 
-All requirements are **proposed targets** until the first specification review.
+Requirements remain proposed until specification review. The first code slice
+partially implements REQ-001, REQ-002, and REQ-005; no real-song score or
+singing-performance validation has occurred.
 `PRODUCT_PLAN.md` is the product plan; this file tracks testable obligations.
 
 | ID | Requirement | Parent need | Priority | Owner | Verification | Status |

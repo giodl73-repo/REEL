@@ -8,11 +8,13 @@ score or its identity.
 **Why it matters:** Otherwise a guessed correction can masquerade as original
 composer notation.
 
-**Enforcement:** Planned versioned song-session contract and immutable import.
+**Enforcement:** V1 workbench writes event edits only to a separate candidate
+file and validates the source score hash before loading it.
 
-**Evidence:** No implementation test yet; VTRACE `REQ-001`.
+**Evidence:** `tests/test_workbench.py` source-byte and reopened-candidate test;
+VTRACE `REQ-001`. Other future edit surfaces still require this gate.
 
-**Status:** OPEN
+**Status:** PARTIAL
 
 ## PERF-I-02: Real-voice jobs require scoped permission
 
