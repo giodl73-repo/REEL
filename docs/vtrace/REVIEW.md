@@ -298,3 +298,23 @@ not a recorded musician walkthrough or principal approval.
   No musician walkthrough or performance acceptance has been recorded.
 
 These are AI checklist findings, not principal review or selection.
+
+## 2026-09-27 first-song Spanish technical guide
+
+- **Score Evidence Reviewer:** The 62-note Spanish passage is a separate
+  unapproved cut from the 188-note full draft. All 62 source-event links are
+  preserved. The weak “ga” slot is a listening prompt, not a score change.
+- **Voice Rights Steward:** Kasori and its OpenVPI vocoder are registered
+  synthetic local tools for private technical review. The new terms record
+  preserves references and explicitly leaves release clearance unresolved.
+- **Reproducibility Reviewer:** The Spanish score, profile, model bundles,
+  engine render, exact-backing mix, audit and three-way page are bound in the
+  owning project's 38-asset hydration manifest. The editor reopened the same
+  receipt and mix hash.
+- **Musician Workflow Advocate:** A listener can compare the selected Spanish
+  original, Spanish score guide and English score guide at the same passage
+  times, and edit/rerender the Spanish notes separately. The low-energy “ga”
+  and eight short onsets need actual listening and phrasing judgment.
+
+These are AI checklist findings, not Giovanni's score decision, Andresito's
+poem decision, singer casting, or release approval.

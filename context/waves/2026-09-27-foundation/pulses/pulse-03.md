@@ -44,6 +44,13 @@ The same editor/render route also produced and reopened a complete 150-second
 Guajiro English preview from the unchanged 187-note candidate, alongside the
 pinned guide and six dry-vocal prompts. The owning project's 34-asset manifest
 hydrates; full-song musical and lyric judgments remain open.
+The first Guajiro passage now also has a 62-note Spanish candidate rendered
+through the same local preview route with a registered Kasori technical singer.
+The private project compares Spanish Golden, Spanish guide and English guide
+on the same 27-second clock. A source-linked dry audit found one low-energy
+Spanish syllable and eight short onset prompts; none selects a correction.
+This proves a bilingual first-song technical path, while role routing and
+hands-on musical judgment remain open.
 
 ## Open review
 

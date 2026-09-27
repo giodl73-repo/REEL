@@ -121,3 +121,14 @@ beside the pinned guide and six dry-vocal prompts. The new mix and the earlier
 continuous take differ by RMS 0.000005181; this checks clock and render
 continuity, not lyric, melody, singer quality or release readiness. The owning
 project's 34-asset manifest verifies the exact private render chain.
+
+The private Guajiro first passage now has a separate 62-note Spanish score
+with complete links to the same 62 source events. A registered Spanish
+synthetic singer produced a dry vocal and exact-backing mix; the local editor
+reopened its versioned receipt. Its 62-note dry audit found a low-energy “ga”
+slot at 25.88–26.01 seconds: generated RMS 0.012846842 versus isolated source
+vocal RMS 0.138311803. Eight short onsets are also listening prompts. The
+three-way private player offers Spanish Golden, Spanish technical guide and
+English technical guide on one clock. The owning project's 38-asset manifest
+hydrates. These results verify bilingual routing and an audible discrepancy,
+not score accuracy, naturalness, singer suitability or publication rights.
