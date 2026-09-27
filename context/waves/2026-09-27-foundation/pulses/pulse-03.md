@@ -75,6 +75,15 @@ context. The private full-song Spanish page returned 188 events, 188 notes and
 126 prompts; its page, script and source-vocal byte range returned 200, 200
 and 206. Composer review and correction remain open.
 
+Phrase-level role review now groups source-linked score notes for original or
+isolated-vocal listening. A listener can save one candidate lane per phrase;
+the route validates complete coverage, refuses cross-phrase note links,
+retains unrelated edits and leaves the imported score untouched. Synthetic
+HTTP tests cover the route, cross-origin refusal and invalid roles. Guajiro's
+188 Spanish notes remain unknown across 24 score edit groups. The human form
+has 23 occurrences with no chorus flags but blank voice IDs; those records
+cannot establish a male lead or any selected singer lane.
+
 ## Open review
 
 The fixture has not had an independent hands-on musician walkthrough. No

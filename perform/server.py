@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from .analysis import analyze
 from .assembly import open_audition_receipt
 from .musicxml import read_score
-from .performance_score import apply_score_candidate, new_score_candidate, validate_performance_score
+from .performance_score import LANES, apply_score_candidate, new_score_candidate, validate_performance_score
 from .preview import prepare_openutau_preview, render_openutau_preview, RECEIPT_SCHEMA
 from .review_prompts import load_dry_audit_prompts, load_source_pitch_prompts
 from .session import (
@@ -198,6 +198,44 @@ class Workbench:
         self.score_candidate = trial
         return trial
 
+    def edit_score_phrase_lane(self, change: dict) -> dict:
+        """Save one candidate singer lane across a complete performed phrase."""
+        if self.performance_score is None:
+            raise SessionError("no performance score is open")
+        phrase_id, occurrence, lane = (change.get("phrase_id"), change.get("occurrence"),
+                                       change.get("lane"))
+        if (not isinstance(phrase_id, str) or not phrase_id
+                or not isinstance(occurrence, int) or isinstance(occurrence, bool)
+                or occurrence < 1 or lane not in LANES):
+            raise SessionError("invalid phrase lane edit")
+        event_ids = {event["id"] for event in self.session["events"]
+                     if event.get("phrase_id") == phrase_id and event.get("occurrence", 1) == occurrence}
+        if not event_ids:
+            raise SessionError("unknown performed phrase")
+        selected = [note for note in self.performance_score["notes"]
+                    if event_ids.intersection(note["source_event_ids"])]
+        if (not selected or any(set(note["source_event_ids"]) - event_ids for note in selected)
+                or set().union(*(set(note["source_event_ids"]) for note in selected)) != event_ids):
+            raise SessionError("phrase crosses or omits linked performance notes; edit notes individually")
+        trial = copy.deepcopy(self.score_candidate)
+        for note in selected:
+            note_id = note["id"]
+            if lane == note["lane"]:
+                if note_id in trial["edits"]:
+                    trial["edits"][note_id].pop("lane", None)
+                    if not trial["edits"][note_id]:
+                        trial["edits"].pop(note_id)
+            else:
+                trial["edits"].setdefault(note_id, {})["lane"] = lane
+        apply_score_candidate(self.session, self.performance_score, trial,
+                              self.performance_score_sha256)
+        self.score_candidate_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.score_candidate_path.with_suffix(self.score_candidate_path.suffix + ".tmp")
+        tmp.write_text(json.dumps(trial, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(self.score_candidate_path)
+        self.score_candidate = trial
+        return trial
+
 
 def make_handler(workbench: Workbench):
     class Handler(BaseHTTPRequestHandler):
@@ -236,7 +274,7 @@ def make_handler(workbench: Workbench):
 
         def do_POST(self):
             endpoint = urlsplit(self.path).path
-            if endpoint not in ("/api/edit", "/api/score-edit", "/api/preview"):
+            if endpoint not in ("/api/edit", "/api/score-edit", "/api/score-phrase-lane", "/api/preview"):
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
             try:
@@ -258,6 +296,8 @@ def make_handler(workbench: Workbench):
                         result = workbench.render_preview()
                     elif endpoint == "/api/score-edit":
                         result = workbench.edit_score(change)
+                    elif endpoint == "/api/score-phrase-lane":
+                        result = workbench.edit_score_phrase_lane(change)
                     else:
                         result = workbench.edit(change)
                     self._json(result)

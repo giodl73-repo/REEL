@@ -78,6 +78,9 @@ uncertain and short windows. It never changes or selects a score note.
 The local workbench can load that report with `--source-pitch-audit` and lets a
 musician select each flagged note and hear its isolated or original vocal
 context on the score clock.
+It also groups source-linked notes by performed phrase for singer-role review.
+A listener may hear the source and save a versioned male, female, chorus, duet,
+or unknown lane candidate for that phrase; the imported score stays fixed.
 The score transfer also imports an existing USTX underlay into a separate
 source-linked performance score, preserving note merges and splits, and exports
 a singer-free USTX for local engine selection. The Guajiro English guide maps

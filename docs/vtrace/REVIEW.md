@@ -360,3 +360,19 @@ and original vocal, while candidate edits remain separate. The
 **Reproducibility Reviewer** confirms cached report, source, score, vocal and
 note-link checks. The **Musician Workflow Advocate** can now filter flagged
 phrases and hear source context, but has not recorded a hands-on judgment.
+
+## 2026-09-27 phrase singer-role review
+
+- **Score Evidence Reviewer:** Phrase-wide lane edits remain in the versioned
+  score candidate. A note linked across phrase boundaries cannot be assigned
+  by the batch control, and the imported score remains fixed.
+- **Voice Rights Steward:** A male, female, duet or chorus lane label is a
+  performance hypothesis, not an identified singer, model consent or release
+  authorization. Guajiro's source role IDs are blank.
+- **Reproducibility Reviewer:** The route validates the score candidate against
+  its source score hash and writes the whole updated candidate atomically.
+- **Musician Workflow Advocate:** The role queue lets a listener hear each
+  phrase before assigning a candidate lane. All 188 Guajiro notes still await
+  human role review; the 24 score groups include a split human occurrence.
+
+These are AI checklist findings, not recorded principal judgments.

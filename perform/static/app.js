@@ -124,6 +124,69 @@
     draw();
   }
 
+  function renderRoleReview() {
+    if (!performanceScore) return;
+    const groups = new Map();
+    for (const event of session.events) {
+      if (!event.phrase_id) continue;
+      const key = `${event.phrase_id}:${event.occurrence || 1}`;
+      if (!groups.has(key)) groups.set(key, {phrase_id:event.phrase_id, occurrence:event.occurrence || 1, events:[]});
+      groups.get(key).events.push(event);
+    }
+    if (!groups.size) return;
+    $('role-card').hidden = false;
+    const unknown = performanceScore.notes.filter(note => effectivePerformance(note, 'lane') === 'unknown').length;
+    $('role-count').textContent = `${unknown}/${performanceScore.notes.length} notes with unknown lane`;
+    const list = $('role-list'); list.replaceChildren();
+    for (const group of groups.values()) {
+      const ids = new Set(group.events.map(event => event.id));
+      const notes = performanceScore.notes.filter(note => note.source_event_ids.some(id => ids.has(id)));
+      const crosses = notes.some(note => note.source_event_ids.some(id => !ids.has(id)));
+      const covered = new Set(notes.flatMap(note => note.source_event_ids));
+      const complete = group.events.every(event => covered.has(event.id));
+      const lanes = [...new Set(notes.map(note => effectivePerformance(note, 'lane')))];
+      const row = element('div', {class:'role-row'}, list);
+      const description = element('div', {class:'role-description'}, row);
+      const title = group.phrase_id.replace('guajiro-line-', 'Line ');
+      label(description, `${title} · take ${group.occurrence} · ${fmt(group.events[0].start)}–${fmt(group.events.at(-1).end)}`);
+      label(description, `${notes.length} notes · ${lanes.join(' + ') || 'unmapped'} · ${group.events.map(event => event.spanish).join(' ')}`, 'small');
+      const hear = element('button', {type:'button'}, row); hear.textContent = 'Hear source';
+      hear.onclick = () => {
+        const first = group.events[0];
+        pageStart = Math.max(session.passage.start, Math.min(first.start - .6, session.passage.end - windowSize()));
+        select(first.id);
+        if (notes.length) selectPerformance(notes[0].id);
+        chooseMode($('role-mode').value, Math.max(session.passage.start, first.start - .35),
+          Math.min(session.passage.end, group.events.at(-1).end + .35));
+      };
+      const lane = element('select', {'aria-label':`Candidate singer lane for ${title} take ${group.occurrence}`}, row);
+      for (const value of ['unknown','male','female','chorus','duet']) {
+        const option = element('option', {value}, lane); option.textContent = value[0].toUpperCase() + value.slice(1);
+      }
+      lane.value = lanes.length === 1 ? lanes[0] : 'unknown';
+      const save = element('button', {type:'button'}, row); save.textContent = 'Save lane candidate';
+      save.disabled = crosses || !complete || !notes.length;
+      if (save.disabled) save.title = 'A linked note crosses this phrase or an event has no note; edit individual notes.';
+      save.onclick = async () => {
+        save.disabled = true;
+        try {
+          const response = await fetch('/api/score-phrase-lane', {method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({phrase_id:group.phrase_id, occurrence:group.occurrence, lane:lane.value})});
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Lane candidate failed');
+          scoreCandidate = result;
+          $('role-message').textContent = `${title} take ${group.occurrence}: ${lane.value} candidate saved. No role is approved.`;
+          if (!$('preview-controls').hidden) $('preview-status').textContent = 'Candidate changed. Render again to hear current edits.';
+          renderPerformanceRows(); renderRoleReview();
+        } catch (error) {
+          $('role-message').textContent = `Could not save lane: ${error.message}`;
+          save.disabled = false;
+        }
+      };
+    }
+  }
+
   function renderFacts() {
     $('title').textContent = session.title;
     $('subtitle').textContent = `${session.source_status} · ${session.passage.note || 'Review passage'} · imported score and audio remain immutable`;
@@ -250,7 +313,7 @@
       const result=await response.json();if(!response.ok)throw new Error(result.error);
       scoreCandidate=result;$('performance-message').textContent='Performance-note candidate saved separately.';
       if (!$('preview-controls').hidden && [...$('mode').options].some(option => option.value === 'preview')) $('preview-status').textContent = 'Candidate changed. The loaded take is from an earlier saved version; render again to hear this edit.';
-      renderPerformanceRows();
+      renderPerformanceRows();renderRoleReview();
     }catch(error){$('performance-message').textContent=`Could not save: ${error.message}`;}
   }
 
@@ -310,7 +373,7 @@
       $('audition-note').textContent = `Pinned ${audition.language.toUpperCase()} guide ${audition.output_sha256.slice(0, 12)}… on this song clock. Saved candidate edits do not change this audio until a new render and assembly is produced.`;
     }
     if(writtenScore){$('written-card').hidden=false;writtenScore.measures.forEach((m,i)=>m.notes.forEach(n=>{if(n.event_id)scoreLookup.set(n.event_id,i);}));scorePage=scoreLookup.get(session.events[0].id)||0;drawWritten();}
-    if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();renderReviewPrompts();renderSourcePitchPrompts();$('performance-form').onsubmit=savePerformance;
+    if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();renderReviewPrompts();renderSourcePitchPrompts();renderRoleReview();$('performance-form').onsubmit=savePerformance;
       $('performance-hear').onclick=()=>{const n=performanceScore.notes.find(item=>item.id===selectedPerformance);play(effectivePerformance(n,'start'),Math.min(effectivePerformance(n,'end')+.3,session.passage.end));};}
     audio.src='/media/original';$('clock').textContent=fmt(session.passage.start);renderFacts();drawStaff();renderRows();
     audio.addEventListener('loadedmetadata',()=>{if(audio.currentTime===0)seek(session.passage.start);},{once:true});

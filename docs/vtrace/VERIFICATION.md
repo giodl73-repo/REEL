@@ -159,3 +159,9 @@ and rejects a changed source-event link. The private Spanish editor at
 `http://127.0.0.1:8780/` returned 188 source events, 188 score notes and
 126 prompts from the exact report; its page and script returned HTTP 200,
 and ranged source-vocal playback returned HTTP 206.
+The phrase-lane route edits all linked performance notes in one candidate
+transaction and rejects invalid lanes and notes crossing a phrase boundary.
+A synthetic HTTP fixture assigns two notes to one candidate male lane while
+preserving the imported score, rejects a foreign origin, then rejects a
+cross-phrase link without changing the saved candidate. The private Spanish
+page shows 188 unknown lanes across 24 score edit groups; no role was assigned.

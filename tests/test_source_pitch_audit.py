@@ -3,15 +3,19 @@
 import hashlib
 import json
 import tempfile
+import threading
 import unittest
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 import numpy as np
 import soundfile as sf
 
 from perform.session import SessionError
 from perform.review_prompts import load_source_pitch_prompts
-from perform.server import Workbench
+from perform.server import Workbench, make_handler
 from perform.source_pitch_audit import audit_source_pitch
 
 
@@ -44,7 +48,8 @@ class SourcePitchAuditTest(unittest.TestCase):
                                "backing": vocal},
                    "events": [{"id": f"e{i}", "start": 1 + (i - 1) * .25,
                                "end": 1 + i * .25, "spanish": f"syllable{i}",
-                               "pitch_candidate": 57, "pitch_status": "draft", "lane": "unknown"}
+                               "pitch_candidate": 57, "pitch_status": "draft", "lane": "unknown",
+                               "phrase_id": "line-1" if i < 3 else "line-2", "occurrence": 1}
                               for i in range(1, 4)]}
         self.session_path = self.root / "session.json"
         session["events"][0]["vocal_pitch_candidate"] = 57
@@ -105,6 +110,41 @@ class SourcePitchAuditTest(unittest.TestCase):
             load_source_pitch_prompts(report_path, self.cache, json.loads(self.session_path.read_text()),
                                       self.session_path, json.loads(self.score_path.read_text()),
                                       hashlib.sha256(self.score_path.read_bytes()).hexdigest())
+
+    def test_phrase_lane_candidate_updates_linked_notes_only(self):
+        score_before = self.score_path.read_bytes()
+        workbench = Workbench(self.session_path, self.root / "candidate.json", self.cache,
+                              performance_score_path=self.score_path,
+                              score_candidate_path=self.root / "score-candidate.json")
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(workbench))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        body = json.dumps({"phrase_id": "line-1", "occurrence": 1, "lane": "male"}).encode()
+        try:
+            with urlopen(Request(base + "/api/score-phrase-lane", data=body,
+                                 headers={"Content-Type": "application/json", "Origin": base})) as response:
+                edits = json.load(response)["edits"]
+            self.assertEqual({key: value["lane"] for key, value in edits.items()},
+                             {"n1": "male", "n2": "male"})
+            self.assertEqual(self.score_path.read_bytes(), score_before)
+            with self.assertRaises(HTTPError) as rejected:
+                urlopen(Request(base + "/api/score-phrase-lane", data=body,
+                                headers={"Content-Type": "application/json",
+                                         "Origin": "https://invalid.example"}))
+            self.assertEqual(rejected.exception.code, 400)
+            with self.assertRaises(SessionError):
+                workbench.edit_score_phrase_lane({"phrase_id": "line-1", "occurrence": 1,
+                                                  "lane": "unsupported"})
+            workbench.performance_score["notes"][0]["source_event_ids"].append("e3")
+            with self.assertRaisesRegex(SessionError, "crosses or omits"):
+                workbench.edit_score_phrase_lane({"phrase_id": "line-1", "occurrence": 1,
+                                                  "lane": "female"})
+            self.assertEqual(json.loads((self.root / "score-candidate.json").read_text())["edits"], edits)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
 
 
 if __name__ == "__main__":

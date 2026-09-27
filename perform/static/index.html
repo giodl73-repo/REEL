@@ -42,6 +42,12 @@
       <div class="page-controls"><label>Phrase <select id="source-pitch-phrase"><option value="">All flagged phrases</option></select></label><label>Listen to <select id="source-pitch-mode"><option value="vocal">Isolated source vocal</option><option value="original">Original mix</option></select></label></div>
       <div class="review-list source-pitch-list" id="source-pitch-list"></div>
     </section>
+    <section class="card" id="role-card" hidden>
+      <div class="section-title"><h2>Singer role by performed phrase</h2><span id="role-count"></span></div>
+      <p class="notice">Listen to each phrase before marking its singer lane. A saved lane is a score candidate, not a confirmed identity, voice-model permission, or approved singer. A phrase whose note crosses a boundary must be edited note by note.</p>
+      <div class="page-controls"><label>Listen to <select id="role-mode"><option value="original">Original mix</option><option value="vocal">Isolated source vocal</option></select></label><span id="role-message" role="status"></span></div>
+      <div class="role-list" id="role-list"></div>
+    </section>
     <section class="score card">
       <div class="section-title"><h2>Pitch evidence on recording clock</h2><span id="page-label"></span></div>
       <p class="notice">Hollow notes are machine or written-score candidates. They are not approved melody notes. Click an event to inspect or propose an edit.</p>
