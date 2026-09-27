@@ -282,3 +282,19 @@ These are AI checklist findings, not Giovanni's or Andresito's decisions.
 
 These are AI checklist findings on the named implementation and HTTP evidence,
 not a recorded musician walkthrough or principal approval.
+
+## 2026-09-27 full-song preview proof
+
+- **Score Evidence Reviewer:** The 187-note English score and empty candidate
+  remain separate from the 188 Spanish source events. No note was promoted.
+- **Voice Rights Steward:** The full-song route used the same locally verified
+  Leif synthetic profile and private-use scope. Commercial use is unresolved.
+- **Reproducibility Reviewer:** A 150-second dry render, exact-backing mix,
+  cached receipts and 34-asset project manifest pin the new take. The editor
+  reopened that take and served ranged audio; the earlier continuous take has
+  the same frame count and nearly identical PCM samples.
+- **Musician Workflow Advocate:** The full-song editor puts note edits, the
+  pinned guide, six gap/short-word prompts and candidate preview on one clock.
+  No musician walkthrough or performance acceptance has been recorded.
+
+These are AI checklist findings, not principal review or selection.

@@ -40,6 +40,10 @@ and maps passage-local preview audio to the recording clock. A synthetic HTTP
 test covers the endpoint, playback, exact reuse, cross-origin refusal, and
 substituted cached output refusal. The Guajiro 62-event/61-note passage
 reopened its existing pitch-55 take from the editor with the exact mix hash.
+The same editor/render route also produced and reopened a complete 150-second
+Guajiro English preview from the unchanged 187-note candidate, alongside the
+pinned guide and six dry-vocal prompts. The owning project's 34-asset manifest
+hydrates; full-song musical and lyric judgments remain open.
 
 ## Open review
 

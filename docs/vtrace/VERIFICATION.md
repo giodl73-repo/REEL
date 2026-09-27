@@ -112,3 +112,12 @@ test changes only the English note linked to source `EGP-PERF-V1-006` from
 MIDI 57 to 55. Its scored OpenUtau render and exact-backing mix have separate
 cache receipts. This demonstrates the edit-to-render path, not an approved
 melody or natural performance.
+
+The private first song now also ran the same preview contract on its whole
+150-second English score: 188 immutable source events, 187 working performance
+notes, and an empty saved note candidate. Its continuous Leif Soil preview has
+6,615,000 stereo frames at 44.1 kHz and was reopened in the local editor
+beside the pinned guide and six dry-vocal prompts. The new mix and the earlier
+continuous take differ by RMS 0.000005181; this checks clock and render
+continuity, not lyric, melody, singer quality or release readiness. The owning
+project's 34-asset manifest verifies the exact private render chain.
