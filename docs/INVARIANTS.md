@@ -26,7 +26,8 @@ rights.
 
 **Enforcement:** Imported-take mix jobs require a cache-verified project
 permission record bound to speaker, model, language, private-audition use, and
-synthesis mode. The synthesis engine host is still pending.
+synthesis mode. The first OpenUtau synthesis adapter accepts synthetic singers
+only; a human-singer adapter still needs the permission gate before use.
 
 **Evidence:** VTRACE `REQ-003`; negative and positive synthetic mix fixtures.
 
@@ -42,7 +43,9 @@ can silently change.
 
 **Enforcement:** The imported-take mix receipt pins the song session, source
 score, candidate, dry vocal, exact backing, model, gain, and output cache hash.
-Synthesizer parameters and a full engine render receipt remain pending.
+The first OpenUtau dry-render receipt pins USTX, singer and vocoder bundles,
+runtime core, host implementation, and output bytes. Full settings capture,
+song-score linkage, and combined dry/mix receipts remain pending.
 
 **Evidence:** VTRACE `REQ-004`; synthetic mix/hash fixture.
 

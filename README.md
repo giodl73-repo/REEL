@@ -72,9 +72,12 @@ a singer-free USTX for local engine selection. The Guajiro English guide maps
 roles, and pronunciation remain draft material. The browser can now edit those
 performance notes into a separate candidate file while preserving their source
 links and imported bytes.
-Its 62 imported pitches and singer roles remain unapproved. Corrected score
-engraving, synthesis engine hosting, dry vocal rendering, bilingual phrase-fit
-tools, and a selected full-song performance remain open.
+Its 62 imported pitches and singer roles remain unapproved. A first local
+OpenUtau adapter now verifies a registered synthetic singer, vocoder, pinned
+runtime and cached USTX, then renders a dry WAV with a cache receipt. A private
+six-note Spanish pilot rendered twice to the same output hash. This verifies
+the host path; Guajiro English singing, score correction, singer choice, and a
+selected full-song performance remain open.
 
 ## Run a local session
 
@@ -108,6 +111,24 @@ unselected state. A human-voice job also requires a hash-verified, project-owned
 permission record bound to that speaker, model, private-audition use, processing
 mode, and language. PERFORM checks its declared scope; the owning project must
 confirm the actual human decision.
+
+## Local synthetic singer engine
+
+Register an installed singer and vocoder with `register-model`, using a
+cache-registered source archive and a terms reference, then verify them with
+`verify-model`. The bundles inventory every installed file by hash. Create a
+`perform.openutau-job.v1` JSON file with cached USTX and runtime-core assets,
+bundle hashes, singer ID, language, and `technical-audition-only` state. Run:
+
+```powershell
+py -m perform render-openutau <job.json> --singer-bundle <singer-bundle.json> --vocoder-bundle <vocoder-bundle.json> --runtime-root <OpenUtau-install> --singer-root <installed-singer> --vocoder-root <installed-vocoder> --cache-root <project-cache> --out-dir <private-empty-output-directory>
+```
+
+This Windows host requires PowerShell 7 and an installed OpenUtau binary. It
+currently supports one track and one voice part with a synthetic singer. It
+waits for phonemization, rejects empty or silent output, and records dry WAV
+frames, sample rate, peak, model bundle hashes, host hash, runtime core, and
+cached output. The owning project keeps model terms and selection decisions.
 
 For a score transfer, install `requirements-score.txt`. The import reads only
 the exact USTX asset named by the song session. The export leaves the singer

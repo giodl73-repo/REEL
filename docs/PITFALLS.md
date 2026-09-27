@@ -72,3 +72,22 @@ unresolved coverage.
 
 **Evidence:** `tests/test_performance_score.py` split/merge fixture; private
 Guajiro 61-note/62-event mapping. Human score review remains open.
+
+## PERF-PF-05: A headless engine exports silence before phonemization
+
+**Pattern:** An engine loads a valid score and singer but exports before its
+asynchronous phonemizer produces notes, leaving a nominal WAV with no frames.
+
+**Domain:** Local singer engine hosting and dry vocal receipts.
+
+**Why it is hard to catch:** The export API completes without a process error
+and can create a 46-byte WAV header.
+
+**Structural solution:** Wait for phonemes before rendering, then inspect the
+WAV for nonzero frames and signal before caching it.
+
+**Status:** PARTIAL
+
+**Evidence:** Private six-note OpenUtau pilot first produced a 46-byte WAV;
+the corrected host rendered 186533 frames twice with identical hashes. Other
+engine adapters still need the same output gate.

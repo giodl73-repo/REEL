@@ -7,6 +7,8 @@ from pathlib import Path
 
 from .analysis import analyze
 from .mix import mix_passage
+from .model_registry import register_model, verify_model
+from .openutau_engine import render_openutau
 from .performance_score import apply_score_candidate, export_ustx, import_ustx, relationship_summary, validate_performance_score
 from .server import Workbench, serve
 from .session import read_json, validate_session, verify_asset
@@ -43,6 +45,28 @@ def main():
     exported.add_argument("score", type=Path)
     exported.add_argument("--candidate", type=Path)
     exported.add_argument("--out", type=Path, required=True)
+    registered = sub.add_parser("register-model")
+    registered.add_argument("--model-root", type=Path, required=True)
+    registered.add_argument("--model-id", required=True)
+    registered.add_argument("--component-kind", choices=("singer", "vocoder"), default="singer")
+    registered.add_argument("--voice-kind", choices=("synthetic", "human", "none"), required=True)
+    registered.add_argument("--source-archive", type=Path, required=True)
+    registered.add_argument("--license-ref", required=True)
+    registered.add_argument("--cache-root", type=Path, required=True)
+    registered.add_argument("--out", type=Path, required=True)
+    model_check = sub.add_parser("verify-model")
+    model_check.add_argument("bundle", type=Path)
+    model_check.add_argument("--model-root", type=Path, required=True)
+    model_check.add_argument("--cache-root", type=Path, required=True)
+    engine = sub.add_parser("render-openutau")
+    engine.add_argument("job", type=Path)
+    engine.add_argument("--singer-bundle", type=Path, required=True)
+    engine.add_argument("--vocoder-bundle", type=Path, required=True)
+    engine.add_argument("--runtime-root", type=Path, required=True)
+    engine.add_argument("--singer-root", type=Path, required=True)
+    engine.add_argument("--vocoder-root", type=Path, required=True)
+    engine.add_argument("--cache-root", type=Path, required=True)
+    engine.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
     if args.command in ("validate", "analyze"):
         session = read_json(args.session)
@@ -74,7 +98,7 @@ def main():
             parser.error(f"refusing to overwrite: {args.out}")
         args.out.write_text(json.dumps(score, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(relationship_summary(session, score)))
-    else:
+    elif args.command == "export-ustx":
         session, score = read_json(args.session), read_json(args.score)
         validate_performance_score(session, score)
         if args.candidate:
@@ -83,6 +107,21 @@ def main():
                                           hashlib.sha256(args.score.read_bytes()).hexdigest())
         export_ustx(session, score, args.out)
         print(f"OK {score['score_id']}: unselected USTX -> {args.out}")
+    elif args.command == "register-model":
+        bundle = register_model(args.model_root, args.cache_root, model_id=args.model_id,
+                                voice_kind=args.voice_kind, component_kind=args.component_kind,
+                                source_archive=read_json(args.source_archive),
+                                license_ref=args.license_ref, output=args.out)
+        print(f"OK {bundle['model_id']}: {len(bundle['files'])} cached files, {bundle['total_bytes']} bytes")
+    elif args.command == "render-openutau":
+        receipt = render_openutau(args.job, args.singer_bundle, args.vocoder_bundle,
+                                  args.runtime_root, args.singer_root, args.vocoder_root,
+                                  args.cache_root, args.out_dir)
+        print(f"OK {receipt['job_id']}: {receipt['frames']} frames -> {receipt['dry_vocal']['cache_uri']}")
+    else:
+        bundle = read_json(args.bundle)
+        verify_model(bundle, args.model_root, args.cache_root)
+        print(f"OK {bundle['model_id']}: {len(bundle['files'])} installed and cached files verified")
 
 
 if __name__ == "__main__":

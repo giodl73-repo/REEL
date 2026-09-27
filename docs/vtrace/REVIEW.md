@@ -77,3 +77,23 @@ Engine and listening proof remain pending.
 These are AI review lenses, not the named people's approval or a listening
 verdict. Eleven synthetic tests and the external USTX parse passed; composer,
 poet, singer and musical-naturalness decisions remain open.
+
+## 2026-09-27 local engine host review
+
+- **Score Evidence Reviewer:** The six-note *Para siempre* guide is a bounded
+  engine proof. It does not resolve Guajiro's disputed pitch proposals or
+  establish an English underlay.
+- **Voice Rights Steward:** The first OpenUtau adapter accepts registered
+  synthetic singers only. Kasori and OpenVPI terms are recorded for local
+  private audition; public use still requires a separate terms decision.
+- **Reproducibility Reviewer:** The job pins the cache USTX, singer/vocoder
+  bundle hashes, installed model files, and OpenUtau core DLL. Two runs
+  rendered the same 186533-frame dry WAV hash. The receipt pins the host script
+  hash; the rest of the OpenUtau installation is not yet bundled.
+- **Musician Workflow Advocate:** The adapter produces a 4.23-second audible
+  Spanish dry guide with a 0.710 peak. This is a technical sound check, not a
+  quality pass or selected singer for Guajiro.
+
+The first render produced only a 46-byte WAV because phonemization had not
+finished. The host now waits for phonemes and rejects empty or silent WAVs.
+These findings are AI review lenses, not principal feedback or approval.
