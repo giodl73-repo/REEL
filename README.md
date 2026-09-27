@@ -51,9 +51,17 @@ It is not a promise that existing singing models will pass. A new or adapted
 engine is inside PERFORM's scope if they do not.
 
 See [the architecture](docs/ARCHITECTURE.md) and [milestones](docs/MILESTONES.md).
+The [product plan](PRODUCT_PLAN.md), [operating context](CONTEXT.md), and
+[first wave](context/waves/PHASES.md) describe the build sequence and gates.
 
 ## Current state
 
 Product charter established. Editor, engine host, validator, and renderer are
 planned, not yet implemented or auditioned. No CAIMITOS audio has been copied
 into this repository.
+
+## License
+
+This private incubation repository is [all rights reserved](LICENSE.md) until
+the owner approves a public licensing scope. No private project asset is
+licensed by this repository.

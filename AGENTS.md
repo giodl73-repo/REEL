@@ -1,6 +1,9 @@
 # PERFORM agent instructions
 
-Read `README.md`, `docs/ARCHITECTURE.md`, and `docs/MILESTONES.md` before work.
+Read `CONTEXT.md` first, then `README.md`, `PRODUCT_PLAN.md`, and
+`context/waves/PHASES.md`. Read the active wave and pulse before editing.
+For requirements or release claims, inspect `docs/vtrace/`, `.roles/`, and
+`.pitfall/`. Run the commands in `CONTEXT.md` before a checkpoint.
 Keep source recordings and score revisions distinct. Never treat a model
 inference, waveform match, or successful render as a composer's score approval.
 
