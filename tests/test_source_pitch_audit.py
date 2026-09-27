@@ -10,6 +10,8 @@ import numpy as np
 import soundfile as sf
 
 from perform.session import SessionError
+from perform.review_prompts import load_source_pitch_prompts
+from perform.server import Workbench
 from perform.source_pitch_audit import audit_source_pitch
 
 
@@ -84,6 +86,25 @@ class SourcePitchAuditTest(unittest.TestCase):
             audit_source_pitch(self.session_path, self.score_path, self.cache,
                                self.root / "bad-audit.json")
         self.assertFalse((self.root / "bad-audit.json").exists())
+
+    def test_cached_audit_opens_in_workbench_and_rejects_changed_note(self):
+        report_path = self.root / "audit.json"
+        audit_source_pitch(self.session_path, self.score_path, self.cache, report_path)
+        self.store("fixture-source-pitch-audit", report_path.read_bytes())
+        workbench = Workbench(self.session_path, self.root / "candidate.json", self.cache,
+                              performance_score_path=self.score_path,
+                              score_candidate_path=self.root / "score-candidate.json",
+                              source_pitch_audit_path=report_path)
+        self.assertEqual([item["note_id"] for item in workbench.source_pitch_prompts], ["n1"])
+        self.assertEqual(workbench.source_pitch_summary["notes"], 3)
+        changed = json.loads(report_path.read_text())
+        changed["notes"][0]["source_event_ids"] = ["e2"]
+        report_path.write_text(json.dumps(changed), encoding="utf-8")
+        self.store("changed-source-pitch-audit", report_path.read_bytes())
+        with self.assertRaises(SessionError):
+            load_source_pitch_prompts(report_path, self.cache, json.loads(self.session_path.read_text()),
+                                      self.session_path, json.loads(self.score_path.read_text()),
+                                      hashlib.sha256(self.score_path.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":

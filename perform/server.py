@@ -17,7 +17,7 @@ from .assembly import open_audition_receipt
 from .musicxml import read_score
 from .performance_score import apply_score_candidate, new_score_candidate, validate_performance_score
 from .preview import prepare_openutau_preview, render_openutau_preview, RECEIPT_SCHEMA
-from .review_prompts import load_dry_audit_prompts
+from .review_prompts import load_dry_audit_prompts, load_source_pitch_prompts
 from .session import (
     SessionError, new_candidate, read_json, resolve_asset, validate_candidate,
     validate_session, verify_asset,
@@ -34,7 +34,8 @@ class Workbench:
                  dry_audit_paths: list[Path] | None = None,
                  preview_profile_path: Path | None = None, preview_output_root: Path | None = None,
                  preview_runtime_root: Path | None = None, preview_singer_root: Path | None = None,
-                 preview_vocoder_root: Path | None = None):
+                 preview_vocoder_root: Path | None = None,
+                 source_pitch_audit_path: Path | None = None):
         self.lock = threading.RLock()
         self.session_path = session_path
         self.session = read_json(session_path)
@@ -84,6 +85,11 @@ class Workbench:
             raise SessionError("dry audits require a performance score and pinned audition")
         self.review_prompts = load_dry_audit_prompts(
             dry_audit_paths or [], cache_root, self.performance_score, self.audition_receipt) if dry_audit_paths else []
+        if source_pitch_audit_path is not None and self.performance_score is None:
+            raise SessionError("source pitch audit requires a performance score")
+        self.source_pitch_prompts, self.source_pitch_summary = load_source_pitch_prompts(
+            source_pitch_audit_path, cache_root, self.session, session_path,
+            self.performance_score, self.performance_score_sha256) if source_pitch_audit_path else ([], None)
 
     def render_preview(self) -> dict:
         if any(path is None for path in self.preview_paths):
@@ -202,6 +208,8 @@ def make_handler(workbench: Workbench):
                             "analysis": analyze(workbench.session), "written_score": workbench.score_model,
                             "performance_score": workbench.performance_score,
                             "review_prompts": workbench.review_prompts,
+                            "source_pitch_prompts": workbench.source_pitch_prompts,
+                            "source_pitch_summary": workbench.source_pitch_summary,
                             "score_candidate": workbench.score_candidate,
                             "preview_configured": all(path is not None for path in workbench.preview_paths),
                             "preview": workbench.preview_state(),

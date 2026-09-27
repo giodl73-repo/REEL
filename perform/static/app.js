@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const svgNS = 'http://www.w3.org/2000/svg';
-  let session, candidate, analysis, writtenScore, performanceScore, scoreCandidate, audition, reviewPrompts;
+  let session, candidate, analysis, writtenScore, performanceScore, scoreCandidate, audition, reviewPrompts, sourcePitchPrompts, sourcePitchSummary;
   let selected = null, selectedPerformance = null, pageStart = 0, scorePage = 0, playbackEnd = null;
   const scoreLookup = new Map();
   const audio = $('audio');
@@ -86,6 +86,42 @@
           Math.min(session.passage.end, prompt.end + .6));
       });
     }
+  }
+
+  function renderSourcePitchPrompts() {
+    if (!sourcePitchSummary) return;
+    $('source-pitch-card').hidden = false;
+    $('source-pitch-count').textContent = `${sourcePitchPrompts.length} register prompts`;
+    $('source-pitch-summary').textContent = `${sourcePitchSummary.notes} notes screened · ${sourcePitchSummary['unstable-f0']} unstable F0 · ${sourcePitchSummary['short-window']} short windows. Machine estimates from the separated vocal are listening cues; no note is corrected or selected.`;
+    const phraseSelect = $('source-pitch-phrase');
+    const phrases = new Map(sourcePitchPrompts.map(prompt => [`${prompt.phrase_id}:${prompt.occurrence}`, prompt.phrase_id]));
+    for (const [key] of phrases) {
+      const option = element('option', {value:key}, phraseSelect);
+      option.textContent = key.replace('guajiro-line-', 'Line ').replace(':', ' · take ');
+    }
+    const draw = () => {
+      const list = $('source-pitch-list'); list.replaceChildren();
+      const selectedPhrase = phraseSelect.value;
+      for (const prompt of sourcePitchPrompts) {
+        if (selectedPhrase && `${prompt.phrase_id}:${prompt.occurrence}` !== selectedPhrase) continue;
+        const button = element('button', {type:'button'}, list);
+        label(button, `${fmt(prompt.start)} · “${prompt.lyric}” · draft ${prompt.score_pitch_midi}, source ≈${prompt.source_pitch_midi_yin.toFixed(1)} MIDI`);
+        label(button, `${prompt.phrase_id.replace('guajiro-line-', 'Line ')} · take ${prompt.occurrence} · difference ${prompt.score_minus_source_semitones.toFixed(1)} semitones`, 'small');
+        button.addEventListener('click', () => {
+          const note = performanceScore.notes.find(item => item.id === prompt.note_id);
+          if (!note) return;
+          pageStart = Math.max(session.passage.start, Math.min(prompt.start - 1, session.passage.end - windowSize()));
+          select(prompt.source_event_ids[0]); selectPerformance(note.id);
+          const row = [...$('performance-notes').rows].find(item => item.dataset.noteId === note.id);
+          row?.scrollIntoView({block:'nearest'});
+          chooseMode($('source-pitch-mode').value,
+            Math.max(session.passage.start, prompt.start - .6),
+            Math.min(session.passage.end, prompt.end + .6));
+        });
+      }
+    };
+    phraseSelect.onchange = draw;
+    draw();
   }
 
   function renderFacts() {
@@ -261,7 +297,7 @@
     const response=await fetch('/api/state',{cache:'no-store'});
     if (!response.ok) throw new Error('Could not load song session');
     const state = await response.json();
-    ({session,candidate,analysis,written_score:writtenScore,performance_score:performanceScore,score_candidate:scoreCandidate,audition,review_prompts:reviewPrompts}=state);pageStart=session.passage.start;
+    ({session,candidate,analysis,written_score:writtenScore,performance_score:performanceScore,score_candidate:scoreCandidate,audition,review_prompts:reviewPrompts,source_pitch_prompts:sourcePitchPrompts,source_pitch_summary:sourcePitchSummary}=state);pageStart=session.passage.start;
     if (state.preview_configured) {
       $('preview-controls').hidden = false;
       $('render-preview').onclick = renderPreview;
@@ -274,7 +310,7 @@
       $('audition-note').textContent = `Pinned ${audition.language.toUpperCase()} guide ${audition.output_sha256.slice(0, 12)}… on this song clock. Saved candidate edits do not change this audio until a new render and assembly is produced.`;
     }
     if(writtenScore){$('written-card').hidden=false;writtenScore.measures.forEach((m,i)=>m.notes.forEach(n=>{if(n.event_id)scoreLookup.set(n.event_id,i);}));scorePage=scoreLookup.get(session.events[0].id)||0;drawWritten();}
-    if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();renderReviewPrompts();$('performance-form').onsubmit=savePerformance;
+    if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();renderReviewPrompts();renderSourcePitchPrompts();$('performance-form').onsubmit=savePerformance;
       $('performance-hear').onclick=()=>{const n=performanceScore.notes.find(item=>item.id===selectedPerformance);play(effectivePerformance(n,'start'),Math.min(effectivePerformance(n,'end')+.3,session.passage.end));};}
     audio.src='/media/original';$('clock').textContent=fmt(session.passage.start);renderFacts();drawStaff();renderRows();
     audio.addEventListener('loadedmetadata',()=>{if(audio.currentTime===0)seek(session.passage.start);},{once:true});

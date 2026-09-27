@@ -152,3 +152,10 @@ Spanish draft notes: 126 stable register prompts, nine screened, 32 unstable
 F0 and 21 short. Prior event estimates are within two semitones on 109 of 120
 comparable flags, but are drawn from the same vocal stem. The owning project
 keeps the report and four-asset hydration manifest; no score was corrected.
+The workbench loader also rejects changed cached report bytes, mismatched
+session/score/vocal hashes, incomplete note coverage and changed note links.
+Its synthetic test opens the source pitch queue from an exact cached report
+and rejects a changed source-event link. The private Spanish editor at
+`http://127.0.0.1:8780/` returned 188 source events, 188 score notes and
+126 prompts from the exact report; its page and script returned HTTP 200,
+and ranged source-vocal playback returned HTTP 206.

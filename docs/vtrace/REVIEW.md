@@ -350,6 +350,13 @@ These are AI checklist findings, not Giovanni's score choice.
   four-asset manifest hydrates the exact report, session, score and vocal.
 - **Musician Workflow Advocate:** The full-song screen narrows the next review
   to a broad register question. The focused nine-note Golden/A/B player is
-  available; the 126-note report is not yet a curated browser queue.
+  available; the 126-note report now loads in a source-listening browser queue.
 
 These are AI checklist findings, not a musician walkthrough or score approval.
+
+The source-pitch queue is now wired into the local score editor. The **Score
+Evidence Reviewer** notes that each prompt points to the immutable draft note
+and original vocal, while candidate edits remain separate. The
+**Reproducibility Reviewer** confirms cached report, source, score, vocal and
+note-link checks. The **Musician Workflow Advocate** can now filter flagged
+phrases and hear source context, but has not recorded a hands-on judgment.

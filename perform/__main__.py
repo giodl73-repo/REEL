@@ -31,6 +31,7 @@ def main():
             command.add_argument("--score-candidate", type=Path)
             command.add_argument("--audition-receipt", type=Path)
             command.add_argument("--dry-audit", type=Path, action="append", default=[])
+            command.add_argument("--source-pitch-audit", type=Path)
             command.add_argument("--preview-profile", type=Path)
             command.add_argument("--preview-out-root", type=Path)
             command.add_argument("--preview-runtime-root", type=Path)
@@ -123,7 +124,8 @@ def main():
                         args.performance_score, args.score_candidate,
                         args.audition_receipt, args.dry_audit,
                         args.preview_profile, args.preview_out_root, args.preview_runtime_root,
-                        args.preview_singer_root, args.preview_vocoder_root), args.port)
+                        args.preview_singer_root, args.preview_vocoder_root,
+                        source_pitch_audit_path=args.source_pitch_audit), args.port)
     elif args.command == "mix":
         receipt = mix_passage(args.session, args.candidate, args.job, args.cache_root, args.out_dir)
         print(f"OK {receipt['job_id']}: {receipt['output']['cache_uri']}")

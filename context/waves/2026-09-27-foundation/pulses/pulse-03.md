@@ -68,6 +68,12 @@ Spanish draft it produced 126 stable register prompts, nine screened notes,
 earlier event pitch proposal, 109 estimates are within two semitones. Both
 screens use the same isolated vocal, so that agreement is not independent
 confirmation. No score correction was selected.
+The editor now opens the cached source-pitch report only when its session,
+score, vocal and all note links match the current song. Its separate queue
+filters by phrase and plays each flagged note in original or isolated-vocal
+context. The private full-song Spanish page returned 188 events, 188 notes and
+126 prompts; its page, script and source-vocal byte range returned 200, 200
+and 206. Composer review and correction remain open.
 
 ## Open review
 

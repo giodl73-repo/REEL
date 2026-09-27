@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 from pathlib import Path
 
 from .session import SessionError, read_json, verify_asset
@@ -58,3 +59,69 @@ def load_dry_audit_prompts(paths: list[Path], cache_root: Path, full_score: dict
         if set(source_notes) != covered.intersection(source_notes):
             raise SessionError("dry audit omitted a score note")
     return sorted(result, key=lambda item: (item["start"], item["code"]))
+
+
+def load_source_pitch_prompts(path: Path, cache_root: Path, session: dict,
+                              session_path: Path, score: dict,
+                              score_sha256: str) -> tuple[list[dict], dict]:
+    """Open only a complete pitch screen bound to the current source and score."""
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    verify_asset(cache_root, {"logical_id": f"source-pitch-audit-{digest[:12]}",
+                              "sha256": digest, "bytes": len(raw)})
+    report = read_json(path)
+    if (report.get("schema") != "perform.source-pitch-audit.v1"
+            or report.get("selection_state") != "machine-screen-only"
+            or report.get("session_id") != session["session_id"]
+            or report.get("session_sha256") != hashlib.sha256(session_path.read_bytes()).hexdigest()
+            or report.get("language") != score["language"]
+            or report.get("performance_score", {}).get("sha256") != score_sha256
+            or report.get("source_vocal", {}).get("sha256") != session["sources"]["vocal"]["sha256"]):
+        raise SessionError("source pitch audit does not match this session and score")
+    verify_asset(cache_root, report["performance_score"])
+    verify_asset(cache_root, report["source_vocal"])
+    notes = {note["id"]: note for note in score["notes"]}
+    events = {event["id"]: event for event in session["events"]}
+    rows = report.get("notes")
+    if not isinstance(rows, list) or len(rows) != len(notes):
+        raise SessionError("source pitch audit note coverage differs from score")
+    seen = set()
+    prompts = []
+    statuses = {key: 0 for key in ("register-disagreement-review", "screened",
+                                   "unstable-f0", "low-energy", "short-window")}
+    for row in rows:
+        note_id = row.get("note_id")
+        if note_id in seen or note_id not in notes:
+            raise SessionError(f"duplicate or unlinked source pitch note: {note_id}")
+        seen.add(note_id)
+        note = notes[note_id]
+        for key, report_key in (("source_event_ids", "source_event_ids"),
+                                ("start", "start"), ("end", "end"),
+                                ("pitch", "score_pitch_midi")):
+            if note[key] != row.get(report_key):
+                raise SessionError(f"source pitch audit note differs from score: {note_id} {key}")
+        status = row.get("status")
+        if status not in statuses:
+            raise SessionError(f"unknown source pitch status: {status}")
+        statuses[status] += 1
+        if row.get("status") == "register-disagreement-review":
+            if any(not isinstance(row.get(key), (int, float)) or not math.isfinite(row[key])
+                   for key in ("source_pitch_midi_yin", "score_minus_source_semitones")):
+                raise SessionError(f"invalid source pitch estimate: {note_id}")
+            if abs((note["pitch"] - row["source_pitch_midi_yin"])
+                   - row["score_minus_source_semitones"]) > .01:
+                raise SessionError(f"source pitch difference differs from score: {note_id}")
+            first = events[note["source_event_ids"][0]]
+            prompts.append({"note_id": note_id, "source_event_ids": note["source_event_ids"],
+                            "lyric": note["lyric"], "start": note["start"], "end": note["end"],
+                            "phrase_id": first.get("phrase_id", "unmapped"),
+                            "occurrence": first.get("occurrence", 1),
+                            "score_pitch_midi": row["score_pitch_midi"],
+                            "source_pitch_midi_yin": row["source_pitch_midi_yin"],
+                            "score_minus_source_semitones": row["score_minus_source_semitones"],
+                            "audit_sha256": digest})
+    summary = report.get("summary", {})
+    if (len(seen) != len(notes) or summary.get("notes") != len(notes)
+            or any(summary.get(key) != value for key, value in statuses.items())):
+        raise SessionError("source pitch audit coverage or prompt count differs")
+    return sorted(prompts, key=lambda item: (item["start"], item["note_id"])), summary

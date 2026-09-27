@@ -75,6 +75,9 @@ PERFORM also has a local `audit-source-pitch` command for a cache-verified
 isolated vocal and a source-linked performance score. It reports stable
 source-versus-draft register differences as listening prompts, including
 uncertain and short windows. It never changes or selects a score note.
+The local workbench can load that report with `--source-pitch-audit` and lets a
+musician select each flagged note and hear its isolated or original vocal
+context on the score clock.
 The score transfer also imports an existing USTX underlay into a separate
 source-linked performance score, preserving note merges and splits, and exports
 a singer-free USTX for local engine selection. The Guajiro English guide maps
