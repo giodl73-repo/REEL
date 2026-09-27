@@ -53,10 +53,12 @@ owning project (candidate score, stems, comparison, receipts)
 - MusicXML and MIDI are interchange formats, not the only truth. The event
   ledger preserves as-sung occurrences, phone timing, unknown notes, and
   review state that standard notation may not express cleanly.
-- The local UI, inference backend, and training stack can use different
-  languages or processes. Pick them in the first vertical slice based on
-  measured performance and maintenance cost; do not make a model framework
-  define the project document.
+- PERFORM's product runtime, document and score core, validator, editor server,
+  engine orchestration, mixer, cache handling, and receipts are Rust targets.
+  A singer engine may remain a separate process when its licensed runtime
+  requires another language; PERFORM validates its inputs and outputs in Rust.
+  The existing Python implementation is a prototype to migrate, not the
+  product architecture. The first Rust boundary is `render-openutau`.
 - REEL's existing sung-lyric alignment core may be called through a versioned
   adapter if useful. PERFORM must not copy REEL internals or require its film
   runtime. REEL remains a consumer of selected audio exports.

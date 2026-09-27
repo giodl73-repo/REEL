@@ -22,6 +22,7 @@ promise; `PRODUCT_PLAN.md` sets scope; `context/waves/` records execution.
 From this repository, run:
 
 ```powershell
+cargo test --locked
 py -m unittest discover -s tests -v
 node --check perform/static/app.js
 py C:/src/tracker/repos/standards-protocols/roles/tools/check_roles.py .

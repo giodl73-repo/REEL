@@ -190,3 +190,24 @@ immutable imports, phonetic/human-model rejection, local HTTP preview playback,
 exact reuse, and refusal of a substituted cached mix output. A private Guajiro
 57-to-55 MIDI preview rendered and mixed through this path and reopened in the
 browser on its source clock. Hands-on musician judgment remains open.
+
+## PERF-PF-10: A project script becomes the renderer
+
+**Pattern:** Each song acquires a custom Python script that creates engine jobs,
+renders audio, and mixes takes outside the product contract.
+
+**Domain:** Runtime ownership and multi-song reproducibility.
+
+**Why it is hard to catch:** A successful audition can hide the fact that its
+rendering rules cannot be reused safely for the next song or language.
+
+**Structural solution:** PERFORM's Rust CLI owns validation, singer jobs,
+rendering, mixing, cache writes, and receipts. The project supplies versioned
+inputs and records its own creative reviews. Keep the native OpenUtau process
+behind a verified adapter.
+
+**Status:** OPEN
+
+**Evidence:** A first Rust engine command reproduced one Guajiro dry WAV byte
+for byte. Score/preview preparation, mixing, and the editor still use the
+Python prototype, so the failure mode is not yet closed.

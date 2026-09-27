@@ -376,3 +376,22 @@ phrases and hear source context, but has not recorded a hands-on judgment.
   human role review; the 24 score groups include a split human occurrence.
 
 These are AI checklist findings, not recorded principal judgments.
+
+## 2026-09-27 Rust engine boundary
+
+- **Score Evidence Reviewer:** The Rust command consumes a retained engine
+  job and does not revise the source score, word, or singer lane. Its dry WAV
+  parity gives no basis to accept a pitch or lyric edit.
+- **Voice Rights Steward:** The command accepts only a registered synthetic
+  singer with local, private technical audition scope. Human voice models are
+  rejected; this check does not establish commercial use rights for Leif.
+- **Reproducibility Reviewer:** It checks cache hashes and byte counts for the
+  USTX, runtime and model files, rejects changed installed files, and caches
+  the output. The first private baseline matched the old dry WAV hash,
+  1,164,472 frames and peak exactly. The Rust binary itself needs a pinned
+  build receipt before a release claim.
+- **Musician Workflow Advocate:** This is a CLI engine boundary. The editor,
+  mix and A/B path still use prototype code, so no all Rust musician workflow
+  is claimed. The “scent” timing candidate awaits listening.
+
+These are checklist findings, not Giovanni's creative judgment.

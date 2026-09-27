@@ -56,6 +56,16 @@ The [product plan](PRODUCT_PLAN.md), [operating context](CONTEXT.md), and
 
 ## Current state
 
+The product runtime is moving to Rust. `cargo run -- render-openutau` is the
+first Rust-owned engine boundary: it verifies the job, singer and vocoder
+inventories, cached USTX, and installed OpenUtau core before invoking the local
+OpenUtau adapter; it verifies and caches the dry WAV and writes a receipt.
+Against the private Guajiro baseline it reproduced the prototype's exact
+2,328,990-byte dry WAV (`8438ca8da3c7f940e6a0f82630902caeb4575837f6c6db2a46ec699a74a1c8bd`).
+The score editor, preview planning, mixer, and browser server still run in the
+earlier Python prototype and require Rust migration before PERFORM is all Rust.
+See [the runtime decision](docs/RUST_RUNTIME.md).
+
 The first local workbench is implemented: a cache-verified song-session import,
 candidate edit ledger, conservative event screens, and a browser passage viewer
 with synchronized original/vocal/backing playback and source MusicXML measures,

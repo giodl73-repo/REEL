@@ -86,6 +86,15 @@ cannot establish a male lead or any selected singer lane.
 
 ## Open review
 
+Giovanni specified Rust as the PERFORM runtime. The first Rust
+`render-openutau` command validates a retained private Guajiro job and
+registered local synthetic model bundle, invokes the pinned OpenUtau host,
+and reproduces the earlier dry WAV byte for byte (SHA-256
+`8438ca8da3c7f940e6a0f82630902caeb4575837f6c6db2a46ec699a74a1c8bd`,
+1,164,472 frames). Preview planning, mixing, editor, and phonetic controls
+remain Python prototype code, so this is a migration checkpoint, not an all
+Rust end-to-end song proof.
+
 The fixture has not had an independent hands-on musician walkthrough. No
 candidate note has been accepted as a correction. The private Guajiro lyric,
 pitch, singer and full-song listening decisions remain with its principals.
