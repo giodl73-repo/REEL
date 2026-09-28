@@ -119,4 +119,3 @@ The Rust CLI supplies three bounded operations:
 All inputs must be present in the content-addressed cache; output is a new JSON report and existing outputs cannot be overwritten. The comparison is deliberately a review aid. The two methods share the same stem; agreement can still reflect a separation artifact or octave error. The note clock is derived from the phone ledger, so agreement in note boundaries is not an independent alignment test. The original mix contains accompaniment, so its RMS is context rather than singer pitch. The human-reviewed form may have candidate timing even when its performed wording is reviewed.
 
 No operation changes a source score or selects a take. A composer can use the report to audition, edit a separate candidate, and review a new render. Tests cover bounded windows, mismatched source hashes, frame normalization, and robust pitch statistics.
-
