@@ -24,6 +24,12 @@ clock; export an input/output receipt.
 4. Add mix/comparison and full-song role, chorus, and bilingual stress tests.
 5. Integrate project-owned packages only with source, consent, and review gates.
 
+The read-only Rust rhythm corpus command is an early score-evidence slice:
+it compares cache-pinned selected sheets and a draft by meter, pulse, note
+length and multi-note syllable representation. See
+`docs/RHYTHM_CORPUS.md`. Word-stress analysis and correction proposals require
+reviewed annotations and held-out evaluation.
+
 ## Non-goals for the first wave
 
 - Claiming that a synthetic fixture validates CAIMITOS score accuracy or vocals.

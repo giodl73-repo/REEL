@@ -78,6 +78,9 @@ energy in score-spaced gaps but does not classify their cause or amend a score.
 Frame-level pYIN, alignment, and local AI comparison remain planned.
 See [role defaults](docs/ROLE_DEFAULTS.md) for the Rust command and evidence
 contract.
+The [rhythm corpus command](docs/RHYTHM_CORPUS.md) inventories selected singer
+sheets and an unselected draft by pulse, note duration, ties and multi-note
+syllable spans. Its report is read-only review evidence, not a correction.
 
 The first local workbench is implemented: a cache-verified song-session import,
 candidate edit ledger, conservative event screens, and a browser passage viewer

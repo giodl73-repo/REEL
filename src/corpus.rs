@@ -1,0 +1,571 @@
+//! Cache-bound, read-only score rhythm inventory. No score correction is inferred here.
+
+use crate::{asset_path, digest, field, read_json};
+use anyhow::{Context, Result, ensure};
+use roxmltree::{Document, Node, ParsingOptions};
+use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::Path;
+
+#[derive(Default)]
+struct Inventory {
+    first_notes: Vec<f64>,
+    spans: Vec<usize>,
+    lyric_events: usize,
+    continuations: usize,
+    ties: usize,
+    rest_quarters: f64,
+    word_ids: HashSet<String>,
+    word_id_count: usize,
+    rows: Vec<SyllableRow>,
+}
+
+struct SyllableRow {
+    location: String,
+    lyric: String,
+    source_word_id: Option<String>,
+    first_quarters: f64,
+    total_quarters: f64,
+    note_count: usize,
+}
+
+fn child_text<'a>(node: Node<'a, 'a>, name: &str) -> Option<&'a str> {
+    node.children()
+        .find(|n| n.is_element() && n.tag_name().name() == name)?
+        .text()
+}
+
+fn child(node: Node<'_, '_>, name: &str) -> bool {
+    node.children()
+        .any(|n| n.is_element() && n.tag_name().name() == name)
+}
+
+fn score_xml(bytes: &str) -> Result<(Inventory, String, f64)> {
+    // Engravers commonly include a MusicXML PUBLIC DTD. roxmltree does not fetch it.
+    let doc = Document::parse_with_options(
+        bytes,
+        ParsingOptions {
+            allow_dtd: true,
+            ..ParsingOptions::default()
+        },
+    )
+    .context("parse MusicXML")?;
+    let root = doc.root_element();
+    ensure!(
+        root.tag_name().name() == "score-partwise",
+        "MusicXML must be score-partwise"
+    );
+    let parts: Vec<_> = root.children().filter(|n| n.has_tag_name("part")).collect();
+    ensure!(parts.len() == 1, "one monophonic vocal part required");
+    let mut divisions = 0.0;
+    let mut meter: Option<String> = None;
+    let mut qpm: Option<f64> = None;
+    let mut inventory = Inventory::default();
+    let mut active_span: Option<usize> = None;
+    for measure in parts[0].children().filter(|n| n.has_tag_name("measure")) {
+        ensure!(
+            !measure.descendants().any(|n| n.has_tag_name("backup")),
+            "polyphonic MusicXML unsupported"
+        );
+        for item in measure.children().filter(|n| n.is_element()) {
+            if item.has_tag_name("attributes") {
+                if let Some(value) = child_text(item, "divisions") {
+                    divisions = value.parse::<f64>()?;
+                    ensure!(divisions > 0.0, "invalid divisions");
+                }
+                if let Some(time) = item.children().find(|n| n.has_tag_name("time")) {
+                    let value = format!(
+                        "{}/{}",
+                        child_text(time, "beats").context("missing beats")?,
+                        child_text(time, "beat-type").context("missing beat-type")?
+                    );
+                    if let Some(previous) = &meter {
+                        ensure!(
+                            previous == &value,
+                            "meter changes need separate corpus segments"
+                        );
+                    }
+                    meter = Some(value);
+                }
+            }
+            if item.has_tag_name("direction") {
+                for sound in item.descendants().filter(|n| n.has_tag_name("sound")) {
+                    if let Some(value) = sound.attribute("tempo") {
+                        let tempo = value.parse::<f64>()?;
+                        ensure!(tempo.is_finite() && tempo > 0.0, "invalid tempo");
+                        if let Some(previous) = qpm {
+                            ensure!(
+                                (previous - tempo).abs() < 0.0001,
+                                "tempo changes need separate corpus segments"
+                            );
+                        }
+                        qpm = Some(tempo);
+                    }
+                }
+            }
+            if !item.has_tag_name("note") || child(item, "chord") {
+                continue;
+            }
+            let Some(duration) = child_text(item, "duration") else {
+                continue;
+            };
+            ensure!(divisions > 0.0, "missing MusicXML divisions");
+            let quarters = duration.parse::<f64>()? / divisions;
+            ensure!(
+                quarters.is_finite() && quarters > 0.0,
+                "invalid note duration"
+            );
+            if child(item, "rest") {
+                inventory.rest_quarters += quarters;
+                active_span = None;
+                continue;
+            }
+            if child(item, "tie") {
+                inventory.ties += 1;
+            }
+            let has_lyric = item
+                .children()
+                .filter(|n| n.has_tag_name("lyric"))
+                .any(|n| child_text(n, "text").is_some_and(|s| !s.trim().is_empty()));
+            if has_lyric {
+                let lyric = item
+                    .children()
+                    .filter(|n| n.has_tag_name("lyric"))
+                    .filter_map(|n| child_text(n, "text"))
+                    .find(|s| !s.trim().is_empty())
+                    .unwrap()
+                    .trim();
+                inventory.lyric_events += 1;
+                inventory.first_notes.push(quarters);
+                inventory.spans.push(1);
+                inventory.rows.push(SyllableRow {
+                    location: format!(
+                        "measure:{}:lyric:{}",
+                        measure.attribute("number").unwrap_or("?"),
+                        inventory.lyric_events
+                    ),
+                    lyric: lyric.to_owned(),
+                    source_word_id: None,
+                    first_quarters: quarters,
+                    total_quarters: quarters,
+                    note_count: 1,
+                });
+                active_span = Some(inventory.spans.len() - 1);
+            } else if let Some(index) = active_span {
+                inventory.spans[index] += 1;
+                inventory.continuations += 1;
+                inventory.rows[index].total_quarters += quarters;
+                inventory.rows[index].note_count += 1;
+            }
+        }
+    }
+    ensure!(!inventory.first_notes.is_empty(), "no lyric-bearing notes");
+    Ok((
+        inventory,
+        meter.context("missing MusicXML meter")?,
+        qpm.context("missing MusicXML sound tempo")?,
+    ))
+}
+
+fn score_json(
+    score: &Value,
+    declared_qpm: f64,
+    declared_meter: &str,
+) -> Result<(Inventory, String, f64)> {
+    ensure!(
+        field(score, "schema")? == "perform.performance-score.v1",
+        "wrong performance score schema"
+    );
+    let notes = score["notes"].as_array().context("missing notes")?;
+    ensure!(!notes.is_empty(), "empty performance score");
+    let mut inventory = Inventory::default();
+    let mut previous_start = f64::NEG_INFINITY;
+    for (index, note) in notes.iter().enumerate() {
+        let start = note["start"].as_f64().context("missing note start")?;
+        let end = note["end"].as_f64().context("missing note end")?;
+        ensure!(
+            start.is_finite() && end.is_finite() && start >= previous_start && end > start,
+            "invalid or unordered note clock"
+        );
+        previous_start = start;
+        if !field(note, "lyric")?.trim().is_empty() {
+            let lyric = field(note, "lyric")?.trim();
+            inventory.lyric_events += 1;
+            let quarters = (end - start) * declared_qpm / 60.0;
+            inventory.first_notes.push(quarters);
+            inventory.spans.push(1);
+            inventory.rows.push(SyllableRow {
+                location: note["id"]
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| format!("note:{}", index + 1)),
+                lyric: lyric.to_owned(),
+                source_word_id: note["source_word_id"].as_str().map(str::to_owned),
+                first_quarters: quarters,
+                total_quarters: quarters,
+                note_count: 1,
+            });
+        }
+        if let Some(word) = note["source_word_id"].as_str().filter(|s| !s.is_empty()) {
+            inventory.word_id_count += 1;
+            inventory.word_ids.insert(word.to_owned());
+        }
+    }
+    ensure!(inventory.lyric_events > 0, "no lyric notes");
+    Ok((inventory, declared_meter.to_owned(), declared_qpm))
+}
+
+fn quantiles(values: &[f64]) -> Value {
+    let mut sorted = values.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    let index =
+        |fraction: f64| -> usize { (fraction * (sorted.len() - 1) as f64).round() as usize };
+    json!({"p10":sorted[index(0.1)],"median":sorted[index(0.5)],"p90":sorted[index(0.9)]})
+}
+
+fn pulse_quarters(meter: &str, pulse: &str) -> Result<f64> {
+    let valid = match (meter, pulse) {
+        ("6/8", "dotted-quarter") => 1.5,
+        ("6/8", "quarter") | ("3/4", "quarter") | ("4/4", "quarter") => 1.0,
+        _ => anyhow::bail!("unsupported meter/pulse pair {meter}/{pulse}"),
+    };
+    Ok(valid)
+}
+
+fn summarize(source: &Value, cache: &Path) -> Result<Value> {
+    let id = field(source, "id")?;
+    ensure!(!id.is_empty(), "empty source id");
+    let role = field(source, "role")?;
+    ensure!(
+        role == "reference" || role == "target",
+        "invalid corpus role"
+    );
+    let selection = field(source, "selection_state")?;
+    ensure!(
+        selection == "owner-selected" || selection == "unselected-draft",
+        "invalid selection state"
+    );
+    if role == "reference" {
+        ensure!(
+            selection == "owner-selected",
+            "reference must be owner-selected"
+        );
+        asset_path(cache, &source["selection_receipt"]).context("verify selected-score receipt")?;
+    }
+    let path = asset_path(cache, &source["score"]).context("verify score")?;
+    let format = field(source, "format")?;
+    let declared_meter = field(source, "meter")?;
+    let declared_qpm = source["quarter_qpm"]
+        .as_f64()
+        .context("missing quarter_qpm")?;
+    ensure!(
+        declared_qpm.is_finite() && declared_qpm > 0.0,
+        "invalid quarter_qpm"
+    );
+    let (inv, actual_meter, actual_qpm) = match format {
+        "musicxml" => score_xml(&fs::read_to_string(path)?)?,
+        "perform-json" => score_json(&read_json(&path)?, declared_qpm, declared_meter)?,
+        _ => anyhow::bail!("unsupported score format"),
+    };
+    ensure!(
+        actual_meter == declared_meter,
+        "declared meter differs from score"
+    );
+    ensure!(
+        (actual_qpm - declared_qpm).abs() < 0.0001,
+        "declared tempo differs from score"
+    );
+    let pulse = field(source, "pulse")?;
+    let quarters_per_pulse = pulse_quarters(&actual_meter, pulse)?;
+    let normalized: Vec<_> = inv
+        .first_notes
+        .iter()
+        .map(|value| value / quarters_per_pulse)
+        .collect();
+    let seconds: Vec<_> = inv
+        .first_notes
+        .iter()
+        .map(|value| value * 60.0 / actual_qpm)
+        .collect();
+    let mut syllable_rows = inv
+        .rows
+        .iter()
+        .map(|row| {
+            json!({
+                "location":row.location,"lyric":row.lyric,"source_word_id":row.source_word_id,
+                "note_count":row.note_count,
+                "first_note_quarter_beats":row.first_quarters,
+                "first_note_pulses":row.first_quarters / quarters_per_pulse,
+                "first_note_seconds":row.first_quarters * 60.0 / actual_qpm,
+                "span_quarter_beats":row.total_quarters,
+                "span_pulses":row.total_quarters / quarters_per_pulse
+            })
+        })
+        .collect::<Vec<_>>();
+    let mut stress_statistics = Value::Null;
+    if !source["annotations"].is_null() {
+        let annotation_path =
+            asset_path(cache, &source["annotations"]).context("verify reviewed annotations")?;
+        let annotation = read_json(&annotation_path)?;
+        ensure!(
+            field(&annotation, "schema")? == "perform.rhythm-word-annotations.v1",
+            "wrong rhythm annotation schema"
+        );
+        ensure!(
+            field(&annotation, "selection_state")? == "owner-reviewed",
+            "unreviewed rhythm annotations"
+        );
+        ensure!(
+            field(&annotation, "score_sha256")? == field(&source["score"], "sha256")?,
+            "annotation score differs"
+        );
+        asset_path(cache, &annotation["review_record"])
+            .context("verify annotation review record")?;
+        let marked = annotation["syllables"]
+            .as_array()
+            .context("missing annotated syllables")?;
+        ensure!(
+            marked.len() == syllable_rows.len(),
+            "incomplete lyric annotation coverage"
+        );
+        let mut by_location = HashMap::new();
+        for mark in marked {
+            let location = field(mark, "location")?;
+            ensure!(
+                by_location.insert(location, mark).is_none(),
+                "duplicate annotation location"
+            );
+        }
+        let mut by_stress: HashMap<&str, Vec<f64>> = HashMap::new();
+        for row in &mut syllable_rows {
+            let location = field(row, "location")?;
+            let mark = by_location
+                .get(location)
+                .context("missing lyric annotation")?;
+            let word = field(mark, "word_id")?;
+            ensure!(!word.is_empty(), "empty annotated word id");
+            let stress = field(mark, "stress")?;
+            ensure!(
+                matches!(stress, "primary" | "secondary" | "unstressed"),
+                "invalid stress class"
+            );
+            let position = field(mark, "syllable_position")?;
+            ensure!(
+                matches!(position, "single" | "begin" | "middle" | "end"),
+                "invalid syllable position"
+            );
+            row["reviewed_word_id"] = json!(word);
+            row["reviewed_stress"] = json!(stress);
+            row["reviewed_syllable_position"] = json!(position);
+            by_stress
+                .entry(stress)
+                .or_default()
+                .push(row["first_note_pulses"].as_f64().unwrap());
+        }
+        stress_statistics = json!(
+            by_stress
+                .iter()
+                .map(|(stress, values)| (
+                    stress.to_string(),
+                    json!({"count":values.len(),"first_note_pulses":quantiles(values)})
+                ))
+                .collect::<serde_json::Map<String, Value>>()
+        );
+    }
+    let prompts = [
+        (format == "perform-json" && inv.spans.iter().all(|&count| count == 1))
+            .then_some("No multi-note syllable spans are represented; check source phrasing before treating this as a performance fact."),
+        (format == "musicxml" && inv.word_id_count == 0)
+            .then_some("MusicXML lyric tags do not provide reviewed word and stress identities; stress comparison is unavailable."),
+        (source["annotations"].is_null())
+            .then_some("No owner-reviewed word/stress annotation is bound to this exact score; stress statistics are unavailable."),
+    ].into_iter().flatten().collect::<Vec<_>>();
+    Ok(json!({
+        "id":id,"role":role,"selection_state":selection,
+        "score":source["score"],"selection_receipt":source.get("selection_receipt"),
+        "format":format,"meter":actual_meter,"quarter_qpm":actual_qpm,
+        "pulse":pulse,"pulse_qpm":actual_qpm / quarters_per_pulse,
+        "lyric_bearing_note_events":inv.lyric_events,
+        "continuation_events":inv.continuations,"tied_events":inv.ties,
+        "multi_note_syllable_spans":inv.spans.iter().filter(|&&n| n > 1).count(),
+        "rest_quarter_beats":inv.rest_quarters,
+        "word_ids_present":inv.word_id_count,"distinct_word_ids":inv.word_ids.len(),
+        "reviewed_stress_statistics":stress_statistics,
+        "first_note_duration_pulses":quantiles(&normalized),
+        "first_note_duration_seconds":quantiles(&seconds),
+        "syllable_rows":syllable_rows,
+        "review_prompts":prompts
+    }))
+}
+
+fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
+    ensure!(
+        field(job, "schema")? == "perform.rhythm-corpus-job.v1",
+        "wrong corpus job schema"
+    );
+    let sources = job["sources"].as_array().context("missing sources")?;
+    ensure!(sources.len() >= 2, "need reference and target");
+    let mut seen = HashSet::new();
+    let mut entries = Vec::new();
+    for source in sources {
+        ensure!(
+            seen.insert(field(source, "id")?.to_owned()),
+            "duplicate source id"
+        );
+        entries.push(summarize(source, cache)?);
+    }
+    let refs = entries.iter().filter(|e| e["role"] == "reference").count();
+    let targets = entries.iter().filter(|e| e["role"] == "target").count();
+    ensure!(
+        refs >= 1 && targets == 1,
+        "need references and exactly one target"
+    );
+    let target = entries.iter().find(|e| e["role"] == "target").unwrap();
+    let mut comparisons = entries.iter().filter(|e| e["role"] == "reference").map(|reference| {
+        let target_pulse = target["pulse_qpm"].as_f64().unwrap();
+        let reference_pulse = reference["pulse_qpm"].as_f64().unwrap();
+        json!({"reference_id":reference["id"],"pulse_difference_per_minute":(target_pulse-reference_pulse).abs(),
+            "target_first_note_median_pulses":target["first_note_duration_pulses"]["median"],
+            "reference_first_note_median_pulses":reference["first_note_duration_pulses"]["median"]})
+    }).collect::<Vec<_>>();
+    comparisons.sort_by(|a, b| {
+        a["pulse_difference_per_minute"]
+            .as_f64()
+            .unwrap()
+            .total_cmp(&b["pulse_difference_per_minute"].as_f64().unwrap())
+    });
+    Ok(json!({
+        "schema":"perform.rhythm-corpus-report.v1","job_sha256":job_sha,
+        "selection_state":"read-only-review-evidence",
+        "sources":entries,"pulse_ordered_comparisons":comparisons,
+        "held_out_evaluation":{"status":if refs >= 3 {"available-for-separate-reviewed-test"} else {"insufficient-selected-references"},
+            "reference_count":refs},
+        "limits":[
+            "Pulse proximity alone does not establish felt groove or compatible phrasing.",
+            "First engraved note duration is not full sung syllable duration.",
+            "No word-stress inference is made without reviewed word and stress annotations.",
+            "No score edits, singer choices, or creative approvals are produced."
+        ]
+    }))
+}
+
+pub fn analyze_rhythm_corpus(args: &[String]) -> Result<()> {
+    ensure!(
+        args.len() == 4,
+        "usage: perform analyze-rhythm-corpus JOB CACHE OUTPUT"
+    );
+    let job_path = Path::new(&args[1]);
+    let cache = Path::new(&args[2]);
+    let output = Path::new(&args[3]);
+    ensure!(!output.exists(), "output already exists");
+    let job = read_json(job_path)?;
+    let result = report(&job, cache, &digest(job_path)?)?;
+    fs::write(output, serde_json::to_vec_pretty(&result)?)?;
+    println!(
+        "{}",
+        serde_json::to_string(&json!({"report":cache_report(cache, output)?}))?
+    );
+    Ok(())
+}
+
+fn cache_report(cache: &Path, output: &Path) -> Result<Value> {
+    crate::cache_output(cache, output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn fixture_asset(root: &Path, bytes: &[u8]) -> Value {
+        use sha2::{Digest, Sha256};
+        let sha = format!("{:x}", Sha256::digest(bytes));
+        let path = root
+            .join("objects")
+            .join("sha256")
+            .join(&sha[..2])
+            .join(&sha);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+        json!({"sha256":sha,"bytes":bytes.len(),"cache_uri":format!("cache://sha256/{sha}")})
+    }
+
+    #[test]
+    fn musicxml_counts_lyric_spans_and_pulse() {
+        let xml = r#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes><direction><sound tempo="90"/></direction><note><duration>2</duration><lyric><text>la</text></lyric></note><note><duration>4</duration><tie type="start"/></note><note><rest/><duration>2</duration></note></measure></part></score-partwise>"#;
+        let (inv, meter, qpm) = score_xml(xml).unwrap();
+        assert_eq!((meter.as_str(), qpm), ("6/8", 90.0));
+        assert_eq!((inv.lyric_events, inv.continuations, inv.ties), (1, 1, 1));
+        assert_eq!(inv.spans, vec![2]);
+        assert_eq!(
+            inv.first_notes[0] / pulse_quarters(&meter, "dotted-quarter").unwrap(),
+            1.0 / 3.0
+        );
+    }
+
+    #[test]
+    fn rejects_tempo_changes_and_unordered_draft() {
+        let xml = r#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><direction><sound tempo="90"/></direction><direction><sound tempo="100"/></direction><note><duration>4</duration><lyric><text>a</text></lyric></note></measure></part></score-partwise>"#;
+        assert!(score_xml(xml).is_err());
+        let draft = json!({"schema":"perform.performance-score.v1","notes":[{"start":1.0,"end":2.0,"lyric":"a"},{"start":0.0,"end":0.5,"lyric":"b"}]});
+        assert!(score_json(&draft, 90.0, "4/4").is_err());
+    }
+
+    #[test]
+    fn cache_bound_corpus_reports_without_accepting_changed_score() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let cache =
+            std::env::temp_dir().join(format!("perform-corpus-{}-{nonce}", std::process::id()));
+        fs::create_dir_all(&cache).unwrap();
+        let xml = br#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes><direction><sound tempo="90"/></direction><note><duration>2</duration><lyric><text>la</text></lyric></note><note><duration>4</duration></note></measure></part></score-partwise>"#;
+        let ref_asset = fixture_asset(&cache, xml);
+        let receipt = fixture_asset(&cache, br#"{"status":"selected"}"#);
+        let draft = json!({"schema":"perform.performance-score.v1","notes":[{"start":1.0,"end":1.5,"lyric":"la","source_word_id":"w1"}]});
+        let target_asset = fixture_asset(&cache, &serde_json::to_vec(&draft).unwrap());
+        let job = json!({"schema":"perform.rhythm-corpus-job.v1","sources":[
+            {"id":"ref","role":"reference","selection_state":"owner-selected","format":"musicxml",
+             "score":ref_asset,"selection_receipt":receipt,"meter":"6/8","quarter_qpm":90.0,"pulse":"dotted-quarter"},
+            {"id":"target","role":"target","selection_state":"unselected-draft","format":"perform-json",
+             "score":target_asset,"meter":"3/4","quarter_qpm":80.0,"pulse":"quarter"}
+        ]});
+        let result = report(&job, &cache, "job").unwrap();
+        assert_eq!(result["sources"][0]["pulse_qpm"], 60.0);
+        assert_eq!(result["sources"][0]["multi_note_syllable_spans"], 1);
+        assert_eq!(
+            result["held_out_evaluation"]["status"],
+            "insufficient-selected-references"
+        );
+        let review_record = fixture_asset(&cache, br#"{"review":"synthetic"}"#);
+        let annotation = json!({"schema":"perform.rhythm-word-annotations.v1",
+            "selection_state":"owner-reviewed",
+            "score_sha256":job["sources"][0]["score"]["sha256"],
+            "review_record":review_record,
+            "syllables":[{"location":"measure:?:lyric:1","word_id":"w1",
+                "stress":"primary","syllable_position":"single"}]});
+        let annotation_asset = fixture_asset(&cache, &serde_json::to_vec(&annotation).unwrap());
+        let mut annotated = job.clone();
+        annotated["sources"][0]["annotations"] = annotation_asset;
+        let marked_report = report(&annotated, &cache, "job").unwrap();
+        assert_eq!(
+            marked_report["sources"][0]["reviewed_stress_statistics"]["primary"]["count"],
+            1
+        );
+        assert_eq!(
+            marked_report["sources"][0]["syllable_rows"][0]["reviewed_word_id"],
+            "w1"
+        );
+        annotated["sources"][0]["annotations"]["sha256"] = json!("0".repeat(64));
+        assert!(report(&annotated, &cache, "job").is_err());
+        let mut changed = job.clone();
+        changed["sources"][0]["score"]["sha256"] = json!("0".repeat(64));
+        assert!(report(&changed, &cache, "job").is_err());
+        changed = job.clone();
+        changed["sources"][0]["selection_state"] = json!("unselected-draft");
+        assert!(report(&changed, &cache, "job").is_err());
+        fs::remove_dir_all(cache).unwrap();
+    }
+}

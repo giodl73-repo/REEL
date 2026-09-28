@@ -86,6 +86,15 @@ cannot establish a male lead or any selected singer lane.
 
 ## Open review
 
+Rust `analyze-rhythm-corpus` now accepts a cache-verified, owner-declared
+selected-score reference set and one draft target. A synthetic fixture checks
+6/8 dotted-quarter normalization, multi-note spans, changed-score refusal,
+and reference selection gating. The private Cantaré/Pregón/Guajiro score-only
+run reproduces 130/155/188 lyric event counts and 54/34 MusicXML
+continuations; its report remains in CAIMITOS. Two selected references are
+insufficient for held-out evaluation. No word-stress rule, timing edit, or
+musical approval follows from the comparison.
+
 The Rust `track-pyin`, `track-crepe`, and `compare-phrase` commands now produce
 cache-bound frame pitch and phrase evidence without changing a score. In the
 private Guajiro 21.50–29.65 s proof, 16 of 19 notes give concordant register

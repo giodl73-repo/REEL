@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PERFORM rhythm corpus job v1",
+  "type": "object",
+  "required": ["schema", "sources"],
+  "properties": {
+    "schema": {"const": "perform.rhythm-corpus-job.v1"},
+    "sources": {
+      "type": "array", "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "selection_state", "format", "score", "meter", "quarter_qpm", "pulse"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "role": {"enum": ["reference", "target"]},
+          "selection_state": {"enum": ["owner-selected", "unselected-draft"]},
+          "format": {"enum": ["musicxml", "perform-json"]},
+          "score": {"$ref": "#/$defs/asset"},
+          "selection_receipt": {"$ref": "#/$defs/asset"},
+          "annotations": {"$ref": "#/$defs/asset"},
+          "meter": {"enum": ["6/8", "3/4", "4/4"]},
+          "quarter_qpm": {"type": "number", "exclusiveMinimum": 0},
+          "pulse": {"enum": ["quarter", "dotted-quarter"]}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "required": ["sha256", "bytes", "cache_uri"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}
+      }
+    }
+  },
+  "additionalProperties": false
+}

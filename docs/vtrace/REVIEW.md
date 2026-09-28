@@ -1,5 +1,26 @@
 # Foundation review record
 
+## Rhythm corpus checklist — 2026-09-28
+
+- **Score Evidence Reviewer:** The Rust analyzer keeps selected MusicXML
+  references and an unselected draft target separate. It measures first
+  engraved note lengths, ties, continuations, rests, and pulse; a
+  phone-derived draft duration remains a different kind of evidence. Pulse
+  proximity is a listening prompt, not a correction. Word-stress review
+  remains open without reviewed annotations.
+- **Reproducibility Reviewer:** Every score and selected-score receipt is
+  verified by cache URI, SHA-256 and byte count. The job and report are
+  separately cached in the owning project. Changed asset and unselected
+  reference fixture tests fail closed. The job's selection label is an owner
+  assertion, not independent approval by PERFORM.
+- **Musician Workflow Advocate:** The report orders references by pulse
+  difference and flags absent multi-note syllable representation. It has no
+  integrated editor queue or held-out defect evaluation yet, so a musician
+  still needs to compare the scores and original recordings directly.
+
+These are AI role-checklist findings on the exact Rust command and private
+score-only pilot, not statements by Giovanni or other principals.
+
 ## Rust note review queue checklist — 2026-09-27
 
 - **Score Evidence Reviewer:** The new command checks score, audit and source-event IDs, clocks and pitch values before writing separate hypotheses. Four Guajiro notes have null line IDs and remain an unmapped review group. No note or gap is silently filled. The acoustic alternatives still come from one isolated-stem YIN screen, so the score remains unselected.
