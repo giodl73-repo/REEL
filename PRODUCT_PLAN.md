@@ -29,6 +29,10 @@ it compares cache-pinned selected sheets and a draft by meter, pulse, note
 length and multi-note syllable representation. See
 `docs/RHYTHM_CORPUS.md`. Word-stress analysis and correction proposals require
 reviewed annotations and held-out evaluation.
+The Rust word clock command compares cache-bound event durations for matching
+two- and three-syllable words across songs while retaining each timing method.
+It emits review prompts, not correction proposals; performed stress and phrase
+quality still need listening and held-out evaluation.
 
 ## Non-goals for the first wave
 

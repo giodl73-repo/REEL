@@ -1,0 +1,7 @@
+# Word clock comparison
+
+`cargo run --locked -- compare-word-clocks JOB CACHE OUTPUT` compares a target's two- and three-syllable word durations with cache-pinned evidence from distinct reference songs. The owning project supplies one `perform.word-clock-set.v1` per song and a `perform.word-clock-comparison-job.v1`. The command refuses to overwrite a report, verifies every source audio and timing-evidence hash, checks each syllable duration against its exact event clock, and caches the report.
+
+Words join only when lowercase accented spelling, syllable count and stress index match. Each reference song contributes its median stressed-syllable share once, even if a word repeats. The result includes the timing method of every reference, a mixed-method flag, all qualifying differences, and prompts above the job's threshold. Its stress index is an input claim, not a model judgment of performed stress. The command does not compare pitch, determine natural phrasing, or edit a score.
+
+Accepted timing methods are `candidate-score-clock`, `vocal-phone-clock`, and `recording-alignment-clock`. Source audio and timing evidence are required for reproducibility; their association is supplied by the owning project. Product code verifies hashes and clocks, not creative selection, consent, the truth of a source's lyrics, or whether two methods measure the same physical event. Private song sets and recordings remain in their owning project.

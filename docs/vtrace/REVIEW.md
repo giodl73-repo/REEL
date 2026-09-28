@@ -1,5 +1,13 @@
 # Foundation review record
 
+## Cache-bound common-word clocks — 2026-09-28
+
+- **Score Evidence Reviewer:** The new Rust command checks every word's two or three syllable durations against named event clocks and keeps the source timing method in each comparison. The private Si… run has 18 comparisons and three threshold prompts, including `vida` at about +0.327. Written stress positions and word spellings are project inputs; no acoustic or composer verdict follows.
+- **Reproducibility Reviewer:** Each of 28 word sets, its timing ledger and its source recording were hash/byte verified from cache. A synthetic test rejects duplicate reference songs and a changed word duration. The private result is bound to the exact job hash and stays in CAIMITOS.
+- **Musician Workflow Advocate:** The report orders prompts but is not yet loaded into the browser editor. Source listening pages exist in the owning project; their use and a musician's phrase judgment are still open.
+
+These are role checklist findings, not Giovanni's score approval.
+
 ## Rhythm corpus checklist — 2026-09-28
 
 - **Score Evidence Reviewer:** The Rust analyzer keeps selected MusicXML

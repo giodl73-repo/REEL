@@ -13,6 +13,7 @@ before implementation; contract details remain a pulse-01 deliverable.
 | SPEC-003 | REQ-003 | Engine job binds model, speaker, use, language, processing mode, and permission record; uncovered jobs fail. | Engine host | Job rejection fixture | proposed |
 | SPEC-004 | REQ-004 | Render receipt binds named input/output hashes, bytes, versions, and settings. | Render pipeline | Receipt round-trip fixture | proposed |
 | SPEC-005 | REQ-005 | Editor provides editable bilingual underlays and dry/mixed audition on an aligned clock. | Editor/render | Human workflow scenario | proposed |
+| SPEC-006 | REQ-006 | Cache-bound word sets verify syllable durations against event clocks and compare matching spelling, syllable count and stress index with one median per reference song. Mixed source methods remain labeled. | Score evidence | Synthetic negative fixture and owning-project pilot | partial |
 
 **Gate:** deferred until schemas, fixture shapes, and independent review make
 these statements precise enough to implement. Contract changes require a

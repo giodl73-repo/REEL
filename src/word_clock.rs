@@ -1,0 +1,344 @@
+//! Cache-verified cross-song word clocks; review prompts never amend a score.
+
+use crate::{asset_path, cache_output, digest, field, read_json};
+use anyhow::{Context, Result, ensure};
+use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::Path;
+
+fn median(mut values: Vec<f64>) -> f64 {
+    values.sort_by(f64::total_cmp);
+    let middle = values.len() / 2;
+    if values.len() % 2 == 0 {
+        (values[middle - 1] + values[middle]) / 2.0
+    } else {
+        values[middle]
+    }
+}
+
+fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
+    let path = asset_path(cache, &source["set"]).context("verify word clock set")?;
+    let set = read_json(&path)?;
+    ensure!(
+        field(&set, "schema")? == "perform.word-clock-set.v1",
+        "wrong word clock set schema"
+    );
+    let song = field(&set, "song")?;
+    ensure!(!song.trim().is_empty(), "empty song name");
+    let method = field(&set, "timing_method")?;
+    ensure!(
+        matches!(
+            method,
+            "candidate-score-clock" | "vocal-phone-clock" | "recording-alignment-clock"
+        ),
+        "unsupported timing method"
+    );
+    asset_path(cache, &set["source_audio"]).context("verify source audio")?;
+    let evidence_path =
+        asset_path(cache, &set["timing_evidence"]).context("verify timing evidence")?;
+    let evidence = read_json(&evidence_path)?;
+    let events = evidence["events"]
+        .as_array()
+        .context("timing evidence has no events")?;
+    let mut event_clocks = HashMap::new();
+    for event in events {
+        let id = event["id"]
+            .as_str()
+            .or_else(|| event["event_id"].as_str())
+            .context("timing event has no id")?;
+        let start = event["start"]
+            .as_f64()
+            .context("timing event has no start")?;
+        let end = event["end"].as_f64().context("timing event has no end")?;
+        ensure!(
+            start.is_finite() && end.is_finite() && start >= 0.0 && end > start,
+            "invalid timing event clock"
+        );
+        ensure!(
+            event_clocks.insert(id.to_owned(), (start, end)).is_none(),
+            "duplicate timing event id"
+        );
+    }
+    let words = set["words"]
+        .as_array()
+        .context("word clock set has no words")?;
+    ensure!(!words.is_empty(), "empty word clock set");
+    let mut word_ids = HashSet::new();
+    let mut used_events = HashSet::new();
+    for word in words {
+        let id = field(word, "id")?;
+        ensure!(
+            !id.is_empty() && word_ids.insert(id),
+            "duplicate or empty word id"
+        );
+        let lexical = field(word, "lexical_key")?;
+        ensure!(
+            !lexical.is_empty() && lexical.chars().all(char::is_alphabetic),
+            "invalid lexical key"
+        );
+        let count = word["syllable_count"]
+            .as_u64()
+            .context("missing syllable count")? as usize;
+        let stress = word["stress_index"]
+            .as_u64()
+            .context("missing stress index")? as usize;
+        ensure!(
+            (2..=3).contains(&count) && stress < count,
+            "invalid syllable count or stress index"
+        );
+        let ids = word["event_ids"]
+            .as_array()
+            .context("missing word event IDs")?;
+        let seconds = word["syllable_seconds"]
+            .as_array()
+            .context("missing syllable seconds")?;
+        ensure!(
+            ids.len() == count && seconds.len() == count,
+            "word syllable coverage differs"
+        );
+        let mut previous_end = 0.0_f64;
+        for (index, (id, duration)) in ids.iter().zip(seconds).enumerate() {
+            let id = id.as_str().context("non-string word event id")?;
+            ensure!(
+                used_events.insert(id),
+                "timing event reused by multiple words"
+            );
+            let (start, end) = event_clocks
+                .get(id)
+                .context("word event absent from timing evidence")?;
+            let duration = duration.as_f64().context("non-numeric syllable duration")?;
+            ensure!(
+                duration.is_finite()
+                    && duration > 0.0
+                    && (duration - (end - start)).abs() <= 0.0011,
+                "word syllable duration differs from timing evidence"
+            );
+            if index > 0 {
+                ensure!(*start + 0.001 >= previous_end, "word events run backward");
+            }
+            previous_end = *end;
+        }
+    }
+    Ok(set)
+}
+
+fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
+    ensure!(
+        field(job, "schema")? == "perform.word-clock-comparison-job.v1",
+        "wrong job schema"
+    );
+    let sources = job["sources"].as_array().context("missing sources")?;
+    ensure!(
+        sources.len() >= 3,
+        "need target and at least two reference songs"
+    );
+    let minimum = job["minimum_reference_songs"]
+        .as_u64()
+        .context("missing minimum reference songs")? as usize;
+    let threshold = job["review_share_difference"]
+        .as_f64()
+        .context("missing review threshold")?;
+    ensure!(
+        minimum >= 2 && threshold.is_finite() && threshold > 0.0 && threshold < 1.0,
+        "invalid comparison settings"
+    );
+    let mut target: Option<Value> = None;
+    let mut references = Vec::new();
+    let mut songs = HashSet::new();
+    let mut ids = HashSet::new();
+    for source in sources {
+        let id = field(source, "id")?;
+        ensure!(ids.insert(id), "duplicate source id");
+        let set = clock_set(source, cache)?;
+        let song = field(&set, "song")?;
+        ensure!(
+            songs.insert(song.to_owned()),
+            "duplicate song in word clock comparison"
+        );
+        match field(source, "role")? {
+            "target" => {
+                ensure!(target.replace(set).is_none(), "more than one target");
+            }
+            "reference" => references.push(set),
+            _ => anyhow::bail!("invalid word clock role"),
+        }
+    }
+    let target = target.context("missing target")?;
+    ensure!(references.len() >= minimum, "too few reference songs");
+    let mut index: HashMap<(String, usize, usize), HashMap<String, Vec<f64>>> = HashMap::new();
+    let mut reference_methods = HashMap::new();
+    for set in &references {
+        let song = field(set, "song")?.to_owned();
+        reference_methods.insert(song.clone(), field(set, "timing_method")?.to_owned());
+        for word in set["words"].as_array().unwrap() {
+            let durations = word["syllable_seconds"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap())
+                .collect::<Vec<_>>();
+            let stress = word["stress_index"].as_u64().unwrap() as usize;
+            let share = durations[stress] / durations.iter().sum::<f64>();
+            index
+                .entry((
+                    field(word, "lexical_key")?.to_owned(),
+                    durations.len(),
+                    stress,
+                ))
+                .or_default()
+                .entry(song.clone())
+                .or_default()
+                .push(share);
+        }
+    }
+    let mut rows = Vec::new();
+    for word in target["words"].as_array().unwrap() {
+        let durations = word["syllable_seconds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_f64().unwrap())
+            .collect::<Vec<_>>();
+        let stress = word["stress_index"].as_u64().unwrap() as usize;
+        let key = (
+            field(word, "lexical_key")?.to_owned(),
+            durations.len(),
+            stress,
+        );
+        let Some(matches) = index.get(&key) else {
+            continue;
+        };
+        if matches.len() < minimum {
+            continue;
+        }
+        let target_share = durations[stress] / durations.iter().sum::<f64>();
+        let per_song = matches
+            .iter()
+            .map(|(song, values)| (song.clone(), median(values.clone())))
+            .collect::<HashMap<_, _>>();
+        let baseline = median(per_song.values().copied().collect());
+        let difference = target_share - baseline;
+        let methods = per_song
+            .keys()
+            .map(|song| (song.clone(), reference_methods[song].clone()))
+            .collect::<HashMap<_, _>>();
+        let mixed_methods = methods
+            .values()
+            .any(|method| method != field(&target, "timing_method").unwrap());
+        rows.push(json!({"target_word_id":word["id"],"lexical_key":key.0,
+            "syllable_count":durations.len(),"stress_index":stress,
+            "target_stress_share":target_share,"reference_song_medians":per_song,
+            "reference_methods":methods,"reference_song_count":matches.len(),
+            "reference_median_stress_share":baseline,"signed_difference":difference,
+            "absolute_difference":difference.abs(),"mixed_timing_methods":mixed_methods,
+            "review_prompt":difference.abs() >= threshold}));
+    }
+    rows.sort_by(|a, b| {
+        b["absolute_difference"]
+            .as_f64()
+            .unwrap()
+            .total_cmp(&a["absolute_difference"].as_f64().unwrap())
+            .then_with(|| {
+                a["target_word_id"]
+                    .as_str()
+                    .cmp(&b["target_word_id"].as_str())
+            })
+    });
+    let prompts = rows
+        .iter()
+        .filter(|row| row["review_prompt"] == true)
+        .count();
+    Ok(
+        json!({"schema":"perform.word-clock-comparison-report.v1","job_sha256":job_sha,
+        "selection_state":"read-only-review-evidence",
+        "target_song":target["song"],"target_timing_method":target["timing_method"],
+        "reference_songs":references.iter().map(|set|json!({"song":set["song"],
+            "timing_method":set["timing_method"],"source_audio":set["source_audio"],
+            "timing_evidence":set["timing_evidence"]})).collect::<Vec<_>>(),
+        "minimum_reference_songs":minimum,"review_share_difference":threshold,
+        "comparison_count":rows.len(),"review_prompt_count":prompts,"comparisons":rows,
+        "limits":["Syllable shares are review features; mixed timing methods are labeled, not equivalent.",
+            "Word spelling, performed stress, score correctness and musical style require human review.",
+            "No notes, lyrics, singer roles, source recordings or releases are changed."]}),
+    )
+}
+
+pub fn compare_word_clocks(args: &[String]) -> Result<()> {
+    ensure!(
+        args.len() == 4,
+        "usage: perform compare-word-clocks JOB CACHE OUTPUT"
+    );
+    let job_path = Path::new(&args[1]);
+    let cache = Path::new(&args[2]);
+    let output = Path::new(&args[3]);
+    ensure!(!output.exists(), "output already exists");
+    let result = report(&read_json(job_path)?, cache, &digest(job_path)?)?;
+    fs::write(output, serde_json::to_vec_pretty(&result)?)?;
+    println!(
+        "{}",
+        serde_json::to_string(&json!({"report":cache_output(cache, output)?}))?
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sha2::{Digest, Sha256};
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn fixture(cache: &Path, bytes: &[u8]) -> Value {
+        let sha = format!("{:x}", Sha256::digest(bytes));
+        let path = cache.join("objects/sha256").join(&sha[..2]).join(&sha);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+        json!({"sha256":sha,"bytes":bytes.len(),"cache_uri":format!("cache://sha256/{sha}")})
+    }
+
+    fn word_set(cache: &Path, song: &str, method: &str, durations: [f64; 2]) -> Value {
+        let audio = fixture(cache, format!("synthetic audio {song}").as_bytes());
+        let evidence = json!({"events":[{"id":"a","start":0.0,"end":durations[0]},
+            {"id":"b","start":durations[0],"end":durations.iter().sum::<f64>()}]});
+        let timing = fixture(cache, &serde_json::to_vec(&evidence).unwrap());
+        let set = json!({"schema":"perform.word-clock-set.v1","song":song,
+            "timing_method":method,"source_audio":audio,"timing_evidence":timing,
+            "words":[{"id":"w1","lexical_key":"oro","syllable_count":2,"stress_index":0,
+                "syllable_seconds":durations,"event_ids":["a","b"]}]});
+        fixture(cache, &serde_json::to_vec(&set).unwrap())
+    }
+
+    #[test]
+    fn compares_distinct_songs_and_rejects_changed_clocks() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let cache = std::env::temp_dir().join(format!(
+            "perform-word-clocks-{}-{nonce}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&cache).unwrap();
+        let target = word_set(&cache, "target", "candidate-score-clock", [0.8, 0.2]);
+        let a = word_set(&cache, "a", "candidate-score-clock", [0.4, 0.6]);
+        let b = word_set(&cache, "b", "vocal-phone-clock", [0.6, 0.4]);
+        let job = json!({"schema":"perform.word-clock-comparison-job.v1",
+            "minimum_reference_songs":2,"review_share_difference":0.2,
+            "sources":[{"id":"target","role":"target","set":target},
+                {"id":"a","role":"reference","set":a},
+                {"id":"b","role":"reference","set":b}]});
+        let result = report(&job, &cache, "synthetic").unwrap();
+        assert_eq!(result["comparison_count"], 1);
+        assert_eq!(result["review_prompt_count"], 1);
+        assert_eq!(result["comparisons"][0]["mixed_timing_methods"], true);
+        let mut duplicate = job.clone();
+        duplicate["sources"][2]["set"] = duplicate["sources"][1]["set"].clone();
+        assert!(report(&duplicate, &cache, "synthetic").is_err());
+        let path = asset_path(&cache, &job["sources"][2]["set"]).unwrap();
+        let mut bad = read_json(&path).unwrap();
+        bad["words"][0]["syllable_seconds"][0] = json!(0.9);
+        let mut altered = job.clone();
+        altered["sources"][2]["set"] = fixture(&cache, &serde_json::to_vec(&bad).unwrap());
+        assert!(report(&altered, &cache, "synthetic").is_err());
+    }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PERFORM cache-bound word clock set v1",
+  "type": "object",
+  "required": ["schema", "song", "timing_method", "source_audio", "timing_evidence", "words"],
+  "properties": {
+    "schema": {"const": "perform.word-clock-set.v1"},
+    "song": {"type": "string", "minLength": 1},
+    "timing_method": {"enum": ["candidate-score-clock", "vocal-phone-clock", "recording-alignment-clock"]},
+    "source_audio": {"$ref": "#/$defs/asset"},
+    "timing_evidence": {"$ref": "#/$defs/asset"},
+    "words": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "lexical_key", "syllable_count", "stress_index", "syllable_seconds", "event_ids"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "lexical_key": {"type": "string", "minLength": 1},
+          "syllable_count": {"type": "integer", "minimum": 2, "maximum": 3},
+          "stress_index": {"type": "integer", "minimum": 0, "maximum": 2},
+          "syllable_seconds": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number", "exclusiveMinimum": 0}},
+          "event_ids": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "string", "minLength": 1}}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "required": ["sha256", "bytes", "cache_uri"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}
+      }
+    }
+  },
+  "additionalProperties": false
+}

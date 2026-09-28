@@ -1,5 +1,9 @@
 # Foundation verification plan
 
+## Word clock comparison evidence — 2026-09-28
+
+Rust `compare-word-clocks` verifies exact cached audio, word-set and timing-event bytes, checks every retained syllable duration against its source event, and compares one median per reference song. The synthetic fixture covers a mixed-method prompt, duplicate-song rejection and altered-duration rejection. A private CAIMITOS pilot used 27 source-bound reference songs against Si… and produced 18 comparisons and three threshold prompts. The pilot proves tool execution and evidence lineage; word/stress adjudication, human listening and held-out defect evaluation remain open.
+
 ## Current document gate
 
 Run commands in `CONTEXT.md`. Synthetic tests exercise the session, candidate,
