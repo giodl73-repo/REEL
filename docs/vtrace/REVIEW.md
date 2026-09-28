@@ -1,5 +1,13 @@
 # Foundation review record
 
+## Candidate word identity and excluded events — 2026-09-28
+
+- **Score Evidence Reviewer:** Word sets can now identify reviewed versus candidate wording and name omitted event IDs. The private *¿Por qué vuelan?* set excludes ten machine candidate repeat events absent from its human one-pass form; the *De colores* replacement-score join remains candidate wording. Neither status becomes a score or poem approval.
+- **Reproducibility Reviewer:** Rust verifies excluded IDs exist in the same cached timing ledger and cannot also appear in a compared word. A synthetic negative fixture rejects that overlap. The report repeats target and reference identity statuses and exclusion counts.
+- **Musician Workflow Advocate:** These labels help a reviewer avoid treating a word-duration prompt as an accepted sung form. Listening to the disputed repeat and *De colores* wording still requires an owner review.
+
+These are agent checklist findings, not principal decisions.
+
 ## Cache-bound common-word clocks — 2026-09-28
 
 - **Score Evidence Reviewer:** The new Rust command checks every word's two or three syllable durations against named event clocks and keeps the source timing method in each comparison. The private Si… run has 18 comparisons and three threshold prompts, including `vida` at about +0.327. Written stress positions and word spellings are project inputs; no acoustic or composer verdict follows.

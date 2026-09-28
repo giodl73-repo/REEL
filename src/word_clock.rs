@@ -34,6 +34,12 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
         ),
         "unsupported timing method"
     );
+    if let Some(status) = set["word_identity_status"].as_str() {
+        ensure!(
+            matches!(status, "reviewed" | "candidate" | "unspecified"),
+            "invalid word identity status"
+        );
+    }
     asset_path(cache, &set["source_audio"]).context("verify source audio")?;
     let evidence_path =
         asset_path(cache, &set["timing_evidence"]).context("verify timing evidence")?;
@@ -118,6 +124,21 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
                 ensure!(*start + 0.001 >= previous_end, "word events run backward");
             }
             previous_end = *end;
+        }
+    }
+    if let Some(excluded) = set["excluded_event_ids"].as_array() {
+        let mut seen = HashSet::new();
+        for id in excluded {
+            let id = id.as_str().context("non-string excluded event id")?;
+            ensure!(seen.insert(id), "duplicate excluded event id");
+            ensure!(
+                event_clocks.contains_key(id),
+                "excluded event absent from timing evidence"
+            );
+            ensure!(
+                !used_events.contains(id),
+                "excluded event also used by a word"
+            );
         }
     }
     Ok(set)
@@ -253,9 +274,13 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         json!({"schema":"perform.word-clock-comparison-report.v1","job_sha256":job_sha,
         "selection_state":"read-only-review-evidence",
         "target_song":target["song"],"target_timing_method":target["timing_method"],
+        "target_word_identity_status":target["word_identity_status"].as_str().unwrap_or("unspecified"),
+        "target_excluded_event_count":target["excluded_event_ids"].as_array().map_or(0,Vec::len),
         "reference_songs":references.iter().map(|set|json!({"song":set["song"],
             "timing_method":set["timing_method"],"source_audio":set["source_audio"],
-            "timing_evidence":set["timing_evidence"]})).collect::<Vec<_>>(),
+            "timing_evidence":set["timing_evidence"],
+            "word_identity_status":set["word_identity_status"].as_str().unwrap_or("unspecified"),
+            "excluded_event_count":set["excluded_event_ids"].as_array().map_or(0,Vec::len)})).collect::<Vec<_>>(),
         "minimum_reference_songs":minimum,"review_share_difference":threshold,
         "comparison_count":rows.len(),"review_prompt_count":prompts,"comparisons":rows,
         "limits":["Syllable shares are review features; mixed timing methods are labeled, not equivalent.",
@@ -340,5 +365,12 @@ mod tests {
         let mut altered = job.clone();
         altered["sources"][2]["set"] = fixture(&cache, &serde_json::to_vec(&bad).unwrap());
         assert!(report(&altered, &cache, "synthetic").is_err());
+        let mut conflicting = read_json(&path).unwrap();
+        conflicting["word_identity_status"] = json!("candidate");
+        conflicting["excluded_event_ids"] = json!(["a"]);
+        let mut excluded_job = job.clone();
+        excluded_job["sources"][2]["set"] =
+            fixture(&cache, &serde_json::to_vec(&conflicting).unwrap());
+        assert!(report(&excluded_job, &cache, "synthetic").is_err());
     }
 }

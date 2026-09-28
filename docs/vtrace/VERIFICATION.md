@@ -1,5 +1,9 @@
 # Foundation verification plan
 
+## Word identity and omission verification — 2026-09-28
+
+The word-clock set contract now allows explicit `reviewed`, `candidate`, or `unspecified` wording status and a list of excluded timing events. Rust rejects excluded IDs that are absent, duplicated or used by a compared word; the existing exact duration checks remain. Private CAIMITOS proofs accepted a 110-of-120-event *¿Por qué vuelan?* reviewed-form subset with ten excluded candidate repeat events, and an 85-event *De colores* candidate exact-text join. This verifies bounded input handling, not sung form or wording approval.
+
 ## Word clock comparison evidence — 2026-09-28
 
 Rust `compare-word-clocks` verifies exact cached audio, word-set and timing-event bytes, checks every retained syllable duration against its source event, and compares one median per reference song. The synthetic fixture covers a mixed-method prompt, duplicate-song rejection and altered-duration rejection. A private CAIMITOS pilot used 27 source-bound reference songs against Si… and produced 18 comparisons and three threshold prompts. The pilot proves tool execution and evidence lineage; word/stress adjudication, human listening and held-out defect evaluation remain open.
