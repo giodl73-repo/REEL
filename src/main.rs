@@ -12,6 +12,7 @@ use std::process::Command;
 
 mod corpus;
 mod crepe;
+mod dry;
 mod notes;
 mod pitch;
 mod proof;
@@ -361,8 +362,9 @@ fn main() -> Result<()> {
         Some("track-crepe") => crepe::track_crepe(&args),
         Some("compare-phrase") => proof::compare_phrase(&args),
         Some("analyze-rhythm-corpus") => corpus::analyze_rhythm_corpus(&args),
+        Some("audit-dry") => dry::audit_dry(&args),
         _ => bail!(
-            "usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR | perform suggest-roles SESSION SCORE EVIDENCE DECISION CACHE CANDIDATE REPORT | perform review-notes SESSION SCORE PITCH_AUDIT CACHE OUTPUT | perform track-pyin SESSION SCORE CACHE START END OUTPUT | perform track-crepe SESSION SCORE MODEL_RECORD RUNTIME_RECORD RUNTIME_DLL CACHE START END OUTPUT | perform compare-phrase SESSION SCORE PYIN_TRACK CREPE_TRACK PHONE_LEDGER HUMAN_FORM CACHE FFMPEG OUTPUT | perform analyze-rhythm-corpus JOB CACHE OUTPUT"
+            "usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR | perform suggest-roles SESSION SCORE EVIDENCE DECISION CACHE CANDIDATE REPORT | perform review-notes SESSION SCORE PITCH_AUDIT CACHE OUTPUT | perform track-pyin SESSION SCORE CACHE START END OUTPUT | perform track-crepe SESSION SCORE MODEL_RECORD RUNTIME_RECORD RUNTIME_DLL CACHE START END OUTPUT | perform compare-phrase SESSION SCORE PYIN_TRACK CREPE_TRACK PHONE_LEDGER HUMAN_FORM CACHE FFMPEG OUTPUT | perform analyze-rhythm-corpus JOB CACHE OUTPUT | perform audit-dry SESSION CANDIDATE MIX_JOB CACHE OUTPUT"
         ),
     }
 }

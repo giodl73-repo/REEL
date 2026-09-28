@@ -165,3 +165,12 @@ A synthetic HTTP fixture assigns two notes to one candidate male lane while
 preserving the imported score, rejects a foreign origin, then rejects a
 cross-phrase link without changing the saved candidate. The private Spanish
 page shows 188 unknown lanes across 24 score edit groups; no role was assigned.
+
+Rust `audit-dry` adds a cache-verified render inspection path. Eighteen Rust
+unit tests pass, including a seeded quiet interior slot, a short word onset,
+and a foreign source-event link. Against three private Guajiro English jobs,
+the command verified the OpenUtau USTX/score/render receipts and reproduced
+all 187 Python audit prompts (four short onsets, two isolated quiet slots).
+The maximum per-note RMS difference was below 2.3e-8. A changed cached dry
+digest failed before output. The owning project retains the reports and
+cache manifest; this verifies technical parity, not audible naturalness.

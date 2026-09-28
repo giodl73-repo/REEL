@@ -21,6 +21,8 @@ manifests and paths to PERFORM, not implement a custom renderer in Python.
 
 1. Rust engine boundary and parity against a retained Guajiro job. **Proven:**
    identical dry WAV digest, frame count, peak, and pinned OpenUtau host digest.
+   Rust dry-vocal audit now verifies the score/USTX/render chain and matched
+   all 187 note prompts across the three Guajiro English passages.
 2. Rust session, candidate, score, USTX, phonetic-inventory and preview-plan
    implementation, with parity and substitution tests.
 3. Rust mixer and cache receipts, then the local score/editor API and A/B UI.

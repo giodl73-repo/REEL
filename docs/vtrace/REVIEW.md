@@ -472,3 +472,12 @@ These are agent checklist findings, not actual principal judgments.
 - **Musician Workflow Advocate:** The new cumulative passage audition changes only the 14 concordant line-three/four pitches after the earlier 16; conflict and short-note pitches retain draft values. Giovanni can compare C and D on one clock before choosing a score.
 
 These are checklist findings, not Giovanni's approval of the new take.
+
+## 2026-09-28 Rust dry-vocal audit parity
+
+- **Score Evidence Reviewer:** Rust `audit-dry` retains each source-event ID, note lyric and score clock; a quiet note becomes a listening prompt only. It does not modify or accept a score. The three private Guajiro passage reports preserve the original 187 note identities.
+- **Voice Rights Steward:** The real-song parity pass reads a cache-pinned synthetic Leif Soil render locally. The command requires a speaker-specific permission record for any human-voice job; this test does not authorize cloning, training, or release of a human voice.
+- **Reproducibility Reviewer:** The Rust command verifies session, candidate, performance score, backing, dry vocal, model, OpenUtau job/receipt, runtime and USTX notes before output. All three Guajiro prompt sets matched the Python prototype; per-note RMS differed by less than 2.3e-8. A substituted dry hash failed before report creation. The product holds no private media.
+- **Musician Workflow Advocate:** The report exposes short onsets and isolated quiet slots by note ID, lyric and clock for listening in the existing editor. It does not explain consonant closure or singing naturalness. The editor and same-backing mix are still Python paths and need Rust migration and musician review.
+
+These are product-role checklist findings, not Giovanni's creative approval.

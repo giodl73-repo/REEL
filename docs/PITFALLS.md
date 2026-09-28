@@ -165,6 +165,10 @@ lyric edits under human authority.
 rejection; private Guajiro audits distinguish the energetic 60 ms “to” from
 its quieter following continuation and identify another quiet continuation
 near “dog's bark.” Listening and phoneme attribution remain open.
+Rust `audit-dry` now verifies the cached score/render chain and reproduces all
+187 private Guajiro note prompts across three passages; substituted dry bytes
+are rejected before a report is written. This is signal parity, not a heard
+word or quality verdict.
 
 ## PERF-PF-09: Candidate edits silently reuse an old audition
 

@@ -64,6 +64,9 @@ Against the private Guajiro baseline it reproduced the prototype's exact
 2,328,990-byte dry WAV (`8438ca8da3c7f940e6a0f82630902caeb4575837f6c6db2a46ec699a74a1c8bd`).
 The score editor, preview planning, mixer, and browser server still run in the
 earlier Python prototype and require Rust migration before PERFORM is all Rust.
+Rust [`audit-dry`](docs/DRY_RENDER_AUDIT.md) now verifies scored dry-vocal
+render chains and produces source-linked signal prompts; it matched all 187
+note prompts in the three private Guajiro English passages.
 See [the runtime decision](docs/RUST_RUNTIME.md).
 The [four-role product review](docs/reviews/2026-09-27-product-role-review.md)
 names the remaining first-song and Rust workflow acceptance gates.
