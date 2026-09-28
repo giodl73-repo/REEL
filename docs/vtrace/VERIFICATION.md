@@ -192,8 +192,12 @@ match Python; decoded samples differ by at most one 24-bit step (RMS 5.31e-8).
 A changed backing hash failed before output. This is render parity, not a
 musical score or vocal-quality validation.
 
-Rust V2 parallel-role assembly has three focused unit checks: different roles
-may overlap while one role cannot overlap itself; a passage role must match all
+Rust V2 parallel-role assembly has focused unit checks: different roles may
+overlap while one role cannot overlap itself; a passage role must match all
 cached score-note lanes; and two overlapping mono dry stems sum on one backing
-clock with the expected prelimit peak. All 25 Rust and 30 Python tests pass.
-No complete V2 duet job, browser playback or human listening result exists yet.
+clock with the expected prelimit peak. A complete synthetic two-role job now
+passes through two Rust `mix-passage` receipts and one V2 `assemble-song`
+receipt. It rejects a conflicting role, substituted mix receipt and changed
+backing before writing output. This fixture uses generated tones and a synthetic
+fixture engine. No real-engine V2 duet, browser playback or human listening
+result exists yet.

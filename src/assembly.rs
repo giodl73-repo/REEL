@@ -415,4 +415,173 @@ mod tests {
         fs::remove_file(&dry_path).unwrap();
         fs::remove_dir(&root).unwrap();
     }
+
+    #[test]
+    fn parallel_job_verifies_two_role_mix_chains_and_rejects_bad_role() {
+        let root = std::env::temp_dir().join(format!(
+            "perform-parallel-job-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&root).unwrap();
+        let cache = root.join("cache");
+        let write_asset = |name: &str, bytes: &[u8]| -> Value {
+            let path = root.join(name);
+            fs::write(&path, bytes).unwrap();
+            let mut asset = cache_output(&cache, &path).unwrap();
+            asset["logical_id"] = json!(name);
+            asset
+        };
+        let write_json = |name: &str, value: &Value| -> Value {
+            write_asset(
+                name,
+                format!("{}\n", serde_json::to_string_pretty(value).unwrap()).as_bytes(),
+            )
+        };
+        let source_score = write_asset("source-score.txt", b"synthetic score");
+        let model = write_asset("model.txt", b"synthetic fixture engine");
+        let backing_path = root.join("backing.wav");
+        mix::write_pcm24(&backing_path, 1000, 1, &vec![0.1; 3000]).unwrap();
+        let backing = cache_output(&cache, &backing_path).unwrap();
+        let dry_path = root.join("dry.wav");
+        mix::write_pcm24(&dry_path, 1000, 1, &vec![0.2; 1000]).unwrap();
+        let dry = cache_output(&cache, &dry_path).unwrap();
+        let sources =
+            json!({"score":source_score,"original":backing,"vocal":dry,"backing":backing});
+        let male_event = json!({"id":"male-e1","start":0.7,"end":1.3,"spanish":"la","lane":"male"});
+        let female_event =
+            json!({"id":"female-e1","start":0.8,"end":1.4,"spanish":"lo","lane":"female"});
+        let full = json!({"schema":"perform.song-session.v1","session_id":"whole-synthetic",
+            "passage":{"start":0.0,"end":3.0},"sources":sources,
+            "events":[male_event,female_event]});
+        let full_asset = write_json("full.json", &full);
+        let mut passages = Vec::new();
+        for (index, (role, event)) in [("male", &male_event), ("female", &female_event)]
+            .into_iter()
+            .enumerate()
+        {
+            let n = index + 1;
+            let session = json!({"schema":"perform.song-session.v1","session_id":format!("part-{n}"),
+                "passage":{"start":0.5,"end":1.5},"sources":sources,"events":[event]});
+            let session_asset = write_json(&format!("session-{n}.json"), &session);
+            let candidate = json!({"schema":"perform.candidate.v1","session_id":format!("part-{n}"),
+                "source_sha256":source_score["sha256"],"edits":{}});
+            let candidate_asset = write_json(&format!("candidate-{n}.json"), &candidate);
+            let score = json!({"schema":"perform.performance-score.v1","session_id":format!("part-{n}"),
+                "source_score_sha256":source_score["sha256"],"selection_state":"unselected-draft",
+                "language":"es","passage":session["passage"],"import_source":source_score,
+                "notes":[{"id":format!("note-{n}"),"source_event_ids":[event["id"]],
+                    "start":event["start"],"end":event["end"],"pitch":60,"lyric":"la","lane":role}],
+                "unmapped_source_event_ids":[]});
+            let score_asset = write_json(&format!("score-{n}.json"), &score);
+            let mix_job = json!({"schema":"perform.mix-job.v1","job_id":format!("mix-{n}"),
+                "session_id":format!("part-{n}"),"candidate_sha256":candidate_asset["sha256"],
+                "backing_sha256":backing["sha256"],"language":"es",
+                "selection_state":"unselected-audition","vocal_gain":1.0,
+                "dry_vocal":dry,"performance_score":score_asset,
+                "engine":{"engine_id":"synthetic-fixture","voice_kind":"synthetic","model":model}});
+            let mix_job_asset = write_json(&format!("mix-job-{n}.json"), &mix_job);
+            mix::mix_passage(&[
+                "mix-passage".to_owned(),
+                root.join(format!("session-{n}.json")).display().to_string(),
+                root.join(format!("candidate-{n}.json"))
+                    .display()
+                    .to_string(),
+                root.join(format!("mix-job-{n}.json")).display().to_string(),
+                cache.display().to_string(),
+                root.join(format!("mix-output-{n}")).display().to_string(),
+            ])
+            .unwrap();
+            let receipt_path = root.join(format!("mix-output-{n}/mix-{n}-receipt.json"));
+            let mut receipt_asset = cache_output(&cache, &receipt_path).unwrap();
+            receipt_asset["logical_id"] = json!(format!("mix-receipt-{n}"));
+            passages.push(
+                json!({"role":role,"session":session_asset,"candidate":candidate_asset,
+                "mix_job":mix_job_asset,"mix_receipt":receipt_asset}),
+            );
+        }
+        let job = json!({"schema":"perform.song-assembly-job.v2","job_id":"two-role-fixture",
+            "selection_state":"unselected-audition","language":"es","song_session":full_asset,
+            "backing_sha256":backing["sha256"],"passages":passages});
+        let job_path = root.join("assembly-job.json");
+        fs::write(
+            &job_path,
+            format!("{}\n", serde_json::to_string_pretty(&job).unwrap()),
+        )
+        .unwrap();
+        let output = root.join("assembled");
+        assemble_song(&[
+            "assemble-song".to_owned(),
+            job_path.display().to_string(),
+            cache.display().to_string(),
+            output.display().to_string(),
+        ])
+        .unwrap();
+        let result = mix::read_pcm(&output.join("two-role-fixture-mix.wav")).unwrap();
+        assert_eq!(result.frames, 3000);
+        assert!((result.samples[1000] - 0.5).abs() < 0.0001);
+        let receipt = read_json(&output.join("two-role-fixture-receipt.json")).unwrap();
+        assert_eq!(receipt["schema"], "perform.song-assembly-receipt.v2");
+        assert_eq!(receipt["assembly_mode"], "parallel-role-passes");
+        assert_eq!(receipt["source_event_count"], 2);
+
+        let mut wrong_role = job.clone();
+        wrong_role["passages"][1]["role"] = json!("male");
+        let wrong_path = root.join("wrong-role.json");
+        fs::write(&wrong_path, serde_json::to_vec(&wrong_role).unwrap()).unwrap();
+        let rejected_output = root.join("rejected");
+        assert!(
+            assemble_song(&[
+                "assemble-song".to_owned(),
+                wrong_path.display().to_string(),
+                cache.display().to_string(),
+                rejected_output.display().to_string(),
+            ])
+            .is_err()
+        );
+        assert!(!rejected_output.exists());
+        let mut wrong_receipt = job.clone();
+        wrong_receipt["passages"][1]["mix_receipt"] = job["passages"][0]["mix_receipt"].clone();
+        let wrong_receipt_path = root.join("wrong-receipt.json");
+        fs::write(
+            &wrong_receipt_path,
+            serde_json::to_vec(&wrong_receipt).unwrap(),
+        )
+        .unwrap();
+        let rejected_receipt_output = root.join("rejected-receipt");
+        assert!(
+            assemble_song(&[
+                "assemble-song".to_owned(),
+                wrong_receipt_path.display().to_string(),
+                cache.display().to_string(),
+                rejected_receipt_output.display().to_string(),
+            ])
+            .is_err()
+        );
+        assert!(!rejected_receipt_output.exists());
+        let mut wrong_backing = job.clone();
+        wrong_backing["backing_sha256"] = json!("0".repeat(64));
+        let wrong_backing_path = root.join("wrong-backing.json");
+        fs::write(
+            &wrong_backing_path,
+            serde_json::to_vec(&wrong_backing).unwrap(),
+        )
+        .unwrap();
+        let rejected_backing_output = root.join("rejected-backing");
+        assert!(
+            assemble_song(&[
+                "assemble-song".to_owned(),
+                wrong_backing_path.display().to_string(),
+                cache.display().to_string(),
+                rejected_backing_output.display().to_string(),
+            ])
+            .is_err()
+        );
+        assert!(!rejected_backing_output.exists());
+        assert!(root.starts_with(std::env::temp_dir()));
+        fs::remove_dir_all(root).unwrap();
+    }
 }

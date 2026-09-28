@@ -504,7 +504,7 @@ These are technical checklist findings, not Giovanni's approval.
 
 - **Score Evidence Reviewer:** V2 requires each passage's cached performance-score notes to carry the declared `male`, `female` or `chorus` role. It keeps full source-event coverage without duplication and leaves all notes and lyric text untouched. Two singers sharing one source event need a separate representation; V2 rejects that case.
 - **Voice Rights Steward:** Every passage still passes the existing engine, model, use-scope and dry-render verification chain. A role label does not establish a singer's identity, model suitability or consent. Only synthetic-fixture mixing was tested in this product change.
-- **Reproducibility Reviewer:** V2 permits overlap across roles but rejects overlap within one role. It verifies cached score lanes and mixes dry stems into one exact backing clock. The unit fixture checks overlap arithmetic; full V2 job/receipt substitution and private duet parity remain open.
+- **Reproducibility Reviewer:** V2 permits overlap across roles but rejects overlap within one role. It verifies cached score lanes and mixes dry stems into one exact backing clock. A synthetic full-job fixture now runs two Rust passage mixes and V2 assembly, checks overlap arithmetic and rejects a conflicting role, substituted mix receipt and changed backing before output. Private duet parity remains open.
 - **Musician Workflow Advocate:** Simultaneous voices can now be represented at assembly time. The Python browser accepts V1 receipts only, so a musician cannot yet A/B a V2 duet in the workbench. That playback route and an actual duet listening session are the next workflow tests.
 
 These are agent checklist findings, not a principal's casting or performance approval.
