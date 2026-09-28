@@ -7,17 +7,29 @@ writes a read-only report. The command refuses to overwrite an output and
 ingests its report into the cache. The owning project keeps its private job,
 score, receipt, and output; PERFORM stores only product code.
 
-One source is the **target** and at least one is a **reference**. A reference
-must be declared `owner-selected` with a pinned selection receipt. This is a
-project claim backed by exact bytes, not PERFORM's independent approval of the
-selection. A target can remain an `unselected-draft`. The report keeps the
-selection state and exact score/receipt locators visible.
+One source is the **target** and at least one is a **reference**. An
+`owner-selected` reference needs a pinned selection receipt. An independently
+published `research-reference` needs a pinned
+[source and rights record](../schemas/external-score-source-v1.schema.json)
+whose score hash matches the exact cached input; it
+is not a project score selection. These are project claims backed by exact
+bytes, not PERFORM's independent approval. A target can remain an
+`unselected-draft`. The report keeps each state and score/record locator
+visible. Research references do not count as selected songs for held-out
+evaluation.
+For a research reference, the declared title must also match the MusicXML
+movement title or work title (case-insensitively). This catches mislabeled
+exports but does not independently verify the language or lyric content.
 
-The first parser accepts one monophonic MusicXML vocal part with fixed meter,
-divisions, and tempo, or a timed PERFORM performance-score JSON. It rejects
-meter or tempo changes and unsupported meter/pulse pairs instead of guessing.
-MusicXML tempo and meter are checked against the job. JSON score tempo and
-meter are declared by the project because that format lacks those fields.
+The parser accepts one monophonic MusicXML vocal part with fixed meter and
+divisions, or a timed PERFORM performance-score JSON. A multipart MusicXML
+job names its vocal `part_id`; the accompaniment remains in the verified
+source but is excluded from lyric statistics. The command rejects meter or
+tempo changes and unsupported meter/pulse pairs instead of guessing.
+MusicXML tempo and meter are checked against the job. When a MusicXML score
+has no numeric tempo, `quarter_qpm` is omitted and the report leaves BPM and
+seconds unavailable while retaining note lengths in beats. JSON score tempo
+and meter are declared by the project because that format lacks those fields.
 The chosen pulse is a quarter or, for 6/8, a dotted quarter. For example, a
 6/8 quarter tempo of 143.5546875 becomes 95.703125 dotted-quarter pulses per
 minute. Note lengths are reported in both seconds and comparison pulses.
@@ -33,6 +45,16 @@ melisma representation as review prompts. It cannot infer word stress from
 MusicXML lyric tags, prove felt groove similarity, or convert a note-length
 distribution into a corrected phrase. A phone-derived draft duration is not
 the same kind of observation as an engraved selected-score duration.
+
+`word_timing_candidates` groups MusicXML `single/begin/middle/end` syllabic
+tags into possible words and groups adjacent JSON notes with the same
+`source_word_id`. It retains each first-note and full-span duration in pulses,
+the total word span, locations, and repeated-word medians. These are
+**unreviewed notation candidates**: lyric spelling, punctuation, elision,
+verse choice, stress and sung timing need human review. A malformed or
+incomplete syllabic sequence is omitted instead of guessed. Compare a common
+word's instances within a source before comparing sources with different
+styles, tempos or languages.
 
 A project can attach a cache-pinned
 [reviewed word/stress sidecar](../schemas/rhythm-word-annotations-v1.schema.json)

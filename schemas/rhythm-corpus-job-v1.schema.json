@@ -9,14 +9,16 @@
       "type": "array", "minItems": 2,
       "items": {
         "type": "object",
-        "required": ["id", "role", "selection_state", "format", "score", "meter", "quarter_qpm", "pulse"],
+        "required": ["id", "role", "selection_state", "format", "score", "meter", "pulse"],
         "properties": {
           "id": {"type": "string", "minLength": 1},
           "role": {"enum": ["reference", "target"]},
-          "selection_state": {"enum": ["owner-selected", "unselected-draft"]},
+          "selection_state": {"enum": ["owner-selected", "research-reference", "unselected-draft"]},
           "format": {"enum": ["musicxml", "perform-json"]},
+          "part_id": {"type": "string", "minLength": 1},
           "score": {"$ref": "#/$defs/asset"},
           "selection_receipt": {"$ref": "#/$defs/asset"},
+          "source_record": {"$ref": "#/$defs/asset"},
           "annotations": {"$ref": "#/$defs/asset"},
           "meter": {"enum": ["6/8", "3/4", "4/4"]},
           "quarter_qpm": {"type": "number", "exclusiveMinimum": 0},

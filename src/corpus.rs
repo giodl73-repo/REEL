@@ -25,6 +25,7 @@ struct SyllableRow {
     location: String,
     lyric: String,
     source_word_id: Option<String>,
+    syllabic: Option<String>,
     first_quarters: f64,
     total_quarters: f64,
     note_count: usize,
@@ -41,7 +42,10 @@ fn child(node: Node<'_, '_>, name: &str) -> bool {
         .any(|n| n.is_element() && n.tag_name().name() == name)
 }
 
-fn score_xml(bytes: &str) -> Result<(Inventory, String, f64)> {
+fn score_xml(
+    bytes: &str,
+    part_id: Option<&str>,
+) -> Result<(Inventory, String, Option<f64>, Option<String>)> {
     // Engravers commonly include a MusicXML PUBLIC DTD. roxmltree does not fetch it.
     let doc = Document::parse_with_options(
         bytes,
@@ -52,18 +56,48 @@ fn score_xml(bytes: &str) -> Result<(Inventory, String, f64)> {
     )
     .context("parse MusicXML")?;
     let root = doc.root_element();
+    let title = child_text(root, "movement-title")
+        .or_else(|| {
+            root.children()
+                .find(|n| n.has_tag_name("work"))
+                .and_then(|n| child_text(n, "work-title"))
+        })
+        .map(str::trim)
+        .map(str::to_owned);
     ensure!(
         root.tag_name().name() == "score-partwise",
         "MusicXML must be score-partwise"
     );
     let parts: Vec<_> = root.children().filter(|n| n.has_tag_name("part")).collect();
-    ensure!(parts.len() == 1, "one monophonic vocal part required");
+    let part = match part_id {
+        Some(id) => {
+            ensure!(
+                parts
+                    .iter()
+                    .filter(|p| p.attribute("id") == Some(id))
+                    .count()
+                    == 1,
+                "vocal part ID must identify exactly one part"
+            );
+            *parts
+                .iter()
+                .find(|p| p.attribute("id") == Some(id))
+                .unwrap()
+        }
+        None => {
+            ensure!(
+                parts.len() == 1,
+                "name vocal part ID for multipart MusicXML"
+            );
+            parts[0]
+        }
+    };
     let mut divisions = 0.0;
     let mut meter: Option<String> = None;
     let mut qpm: Option<f64> = None;
     let mut inventory = Inventory::default();
     let mut active_span: Option<usize> = None;
-    for measure in parts[0].children().filter(|n| n.has_tag_name("measure")) {
+    for measure in part.children().filter(|n| n.has_tag_name("measure")) {
         ensure!(
             !measure.descendants().any(|n| n.has_tag_name("backup")),
             "polyphonic MusicXML unsupported"
@@ -124,18 +158,12 @@ fn score_xml(bytes: &str) -> Result<(Inventory, String, f64)> {
             if child(item, "tie") {
                 inventory.ties += 1;
             }
-            let has_lyric = item
+            let lyric_node = item
                 .children()
                 .filter(|n| n.has_tag_name("lyric"))
-                .any(|n| child_text(n, "text").is_some_and(|s| !s.trim().is_empty()));
-            if has_lyric {
-                let lyric = item
-                    .children()
-                    .filter(|n| n.has_tag_name("lyric"))
-                    .filter_map(|n| child_text(n, "text"))
-                    .find(|s| !s.trim().is_empty())
-                    .unwrap()
-                    .trim();
+                .find(|n| child_text(*n, "text").is_some_and(|s| !s.trim().is_empty()));
+            if let Some(lyric_node) = lyric_node {
+                let lyric = child_text(lyric_node, "text").unwrap().trim();
                 inventory.lyric_events += 1;
                 inventory.first_notes.push(quarters);
                 inventory.spans.push(1);
@@ -147,6 +175,7 @@ fn score_xml(bytes: &str) -> Result<(Inventory, String, f64)> {
                     ),
                     lyric: lyric.to_owned(),
                     source_word_id: None,
+                    syllabic: child_text(lyric_node, "syllabic").map(str::to_owned),
                     first_quarters: quarters,
                     total_quarters: quarters,
                     note_count: 1,
@@ -164,7 +193,8 @@ fn score_xml(bytes: &str) -> Result<(Inventory, String, f64)> {
     Ok((
         inventory,
         meter.context("missing MusicXML meter")?,
-        qpm.context("missing MusicXML sound tempo")?,
+        qpm,
+        title,
     ))
 }
 
@@ -202,6 +232,7 @@ fn score_json(
                     .unwrap_or_else(|| format!("note:{}", index + 1)),
                 lyric: lyric.to_owned(),
                 source_word_id: note["source_word_id"].as_str().map(str::to_owned),
+                syllabic: None,
                 first_quarters: quarters,
                 total_quarters: quarters,
                 note_count: 1,
@@ -233,6 +264,89 @@ fn pulse_quarters(meter: &str, pulse: &str) -> Result<f64> {
     Ok(valid)
 }
 
+fn word_candidates(rows: &[SyllableRow], pulse_quarters: f64) -> Value {
+    let mut candidates = Vec::new();
+    let mut pending: Vec<&SyllableRow> = Vec::new();
+    let mut pending_id: Option<&str> = None;
+    let emit = |group: &mut Vec<&SyllableRow>, candidates: &mut Vec<Value>, basis: &str| {
+        if group.is_empty() {
+            return;
+        }
+        let word = group
+            .iter()
+            .map(|row| row.lyric.as_str())
+            .collect::<String>();
+        let normalized = word
+            .trim_matches(|c: char| !c.is_alphabetic())
+            .to_lowercase();
+        if !normalized.is_empty() {
+            let first_notes = group
+                .iter()
+                .map(|row| row.first_quarters / pulse_quarters)
+                .collect::<Vec<_>>();
+            let spans = group
+                .iter()
+                .map(|row| row.total_quarters / pulse_quarters)
+                .collect::<Vec<_>>();
+            candidates.push(json!({"word":word,"normalized_word":normalized,"basis":basis,
+                "syllable_count":group.len(),"note_count":group.iter().map(|row| row.note_count).sum::<usize>(),
+                "first_note_pulses":first_notes,"syllable_span_pulses":spans,
+                "word_span_pulses":group.iter().map(|row| row.total_quarters).sum::<f64>() / pulse_quarters,
+                "locations":group.iter().map(|row| row.location.as_str()).collect::<Vec<_>>() }));
+        }
+        group.clear();
+    };
+    for row in rows {
+        if let Some(id) = row.source_word_id.as_deref() {
+            if pending_id != Some(id) {
+                emit(&mut pending, &mut candidates, "draft-word-id");
+            }
+            pending_id = Some(id);
+            pending.push(row);
+            continue;
+        }
+        pending_id = None;
+        match row.syllabic.as_deref() {
+            Some("single") => {
+                pending.clear();
+                pending.push(row);
+                emit(&mut pending, &mut candidates, "engraved-syllabic-tag");
+            }
+            Some("begin") => {
+                pending.clear();
+                pending.push(row);
+            }
+            Some("middle") if !pending.is_empty() => pending.push(row),
+            Some("end") if !pending.is_empty() => {
+                pending.push(row);
+                emit(&mut pending, &mut candidates, "engraved-syllabic-tag");
+            }
+            _ => pending.clear(),
+        }
+    }
+    if pending_id.is_some() {
+        emit(&mut pending, &mut candidates, "draft-word-id");
+    }
+    let mut grouped: HashMap<String, Vec<f64>> = HashMap::new();
+    for candidate in &candidates {
+        grouped
+            .entry(candidate["normalized_word"].as_str().unwrap().to_owned())
+            .or_default()
+            .push(candidate["word_span_pulses"].as_f64().unwrap());
+    }
+    let mut repeated = grouped.into_iter().filter(|(_, spans)| spans.len() >= 2)
+        .map(|(word, spans)| json!({"word":word,"count":spans.len(),"word_span_pulses":quantiles(&spans)}))
+        .collect::<Vec<_>>();
+    repeated.sort_by(|a, b| {
+        b["count"]
+            .as_u64()
+            .cmp(&a["count"].as_u64())
+            .then_with(|| a["word"].as_str().cmp(&b["word"].as_str()))
+    });
+    json!({"candidates":candidates,"repeated_words":repeated,
+        "review_status":"unreviewed-notation-candidates"})
+}
+
 fn summarize(source: &Value, cache: &Path) -> Result<Value> {
     let id = field(source, "id")?;
     ensure!(!id.is_empty(), "empty source id");
@@ -243,38 +357,85 @@ fn summarize(source: &Value, cache: &Path) -> Result<Value> {
     );
     let selection = field(source, "selection_state")?;
     ensure!(
-        selection == "owner-selected" || selection == "unselected-draft",
+        matches!(
+            selection,
+            "owner-selected" | "research-reference" | "unselected-draft"
+        ),
         "invalid selection state"
     );
     if role == "reference" {
-        ensure!(
-            selection == "owner-selected",
-            "reference must be owner-selected"
-        );
-        asset_path(cache, &source["selection_receipt"]).context("verify selected-score receipt")?;
+        match selection {
+            "owner-selected" => {
+                asset_path(cache, &source["selection_receipt"])
+                    .context("verify selected-score receipt")?;
+            }
+            "research-reference" => {
+                let record_path = asset_path(cache, &source["source_record"])
+                    .context("verify external research source record")?;
+                let record = read_json(&record_path)?;
+                ensure!(
+                    field(&record, "schema")? == "perform.external-score-source.v1",
+                    "wrong external score source record schema"
+                );
+                ensure!(
+                    field(&record, "score_sha256")? == field(&source["score"], "sha256")?,
+                    "external source record score differs"
+                );
+                ensure!(
+                    field(&record, "license")? == "CC0-1.0"
+                        && field(&record, "processing_scope")? == "local-score-analysis",
+                    "external research source license or scope unsupported"
+                );
+                ensure!(
+                    field(&record, "source_url")?.starts_with("https://"),
+                    "external source URL must be HTTPS"
+                );
+                asset_path(cache, &record["rights_evidence"])
+                    .context("verify external rights evidence snapshot")?;
+            }
+            _ => anyhow::bail!("unselected draft cannot be a reference"),
+        }
     }
     let path = asset_path(cache, &source["score"]).context("verify score")?;
     let format = field(source, "format")?;
     let declared_meter = field(source, "meter")?;
-    let declared_qpm = source["quarter_qpm"]
-        .as_f64()
-        .context("missing quarter_qpm")?;
-    ensure!(
-        declared_qpm.is_finite() && declared_qpm > 0.0,
-        "invalid quarter_qpm"
-    );
-    let (inv, actual_meter, actual_qpm) = match format {
-        "musicxml" => score_xml(&fs::read_to_string(path)?)?,
-        "perform-json" => score_json(&read_json(&path)?, declared_qpm, declared_meter)?,
+    let declared_qpm = source["quarter_qpm"].as_f64();
+    if let Some(qpm) = declared_qpm {
+        ensure!(qpm.is_finite() && qpm > 0.0, "invalid quarter_qpm");
+    }
+    let (inv, actual_meter, actual_qpm, score_title) = match format {
+        "musicxml" => score_xml(&fs::read_to_string(path)?, source["part_id"].as_str())?,
+        "perform-json" => {
+            ensure!(
+                source["part_id"].is_null(),
+                "part_id applies only to MusicXML"
+            );
+            let qpm = declared_qpm.context("timed JSON score needs quarter_qpm")?;
+            let (inventory, meter, qpm) = score_json(&read_json(&path)?, qpm, declared_meter)?;
+            (inventory, meter, Some(qpm), None)
+        }
         _ => anyhow::bail!("unsupported score format"),
     };
+    if selection == "research-reference" {
+        let record = read_json(&asset_path(cache, &source["source_record"])?)?;
+        let expected = field(&record, "title")?.trim();
+        ensure!(
+            score_title
+                .as_deref()
+                .is_some_and(|title| title.to_lowercase() == expected.to_lowercase()),
+            "external source title differs from score movement title: expected {expected:?}, found {score_title:?}"
+        );
+    }
     ensure!(
         actual_meter == declared_meter,
         "declared meter differs from score"
     );
     ensure!(
-        (actual_qpm - declared_qpm).abs() < 0.0001,
-        "declared tempo differs from score"
+        actual_qpm == declared_qpm
+            || actual_qpm
+                .zip(declared_qpm)
+                .is_some_and(|(actual, declared)| (actual - declared).abs() < 0.0001),
+        "declared tempo differs from score or invents an unmarked tempo"
     );
     let pulse = field(source, "pulse")?;
     let quarters_per_pulse = pulse_quarters(&actual_meter, pulse)?;
@@ -283,21 +444,23 @@ fn summarize(source: &Value, cache: &Path) -> Result<Value> {
         .iter()
         .map(|value| value / quarters_per_pulse)
         .collect();
-    let seconds: Vec<_> = inv
-        .first_notes
-        .iter()
-        .map(|value| value * 60.0 / actual_qpm)
-        .collect();
+    let seconds = actual_qpm.map(|qpm| {
+        inv.first_notes
+            .iter()
+            .map(|value| value * 60.0 / qpm)
+            .collect::<Vec<_>>()
+    });
     let mut syllable_rows = inv
         .rows
         .iter()
         .map(|row| {
             json!({
                 "location":row.location,"lyric":row.lyric,"source_word_id":row.source_word_id,
+                "syllabic":row.syllabic,
                 "note_count":row.note_count,
                 "first_note_quarter_beats":row.first_quarters,
                 "first_note_pulses":row.first_quarters / quarters_per_pulse,
-                "first_note_seconds":row.first_quarters * 60.0 / actual_qpm,
+                "first_note_seconds":actual_qpm.map(|qpm|row.first_quarters * 60.0 / qpm),
                 "span_quarter_beats":row.total_quarters,
                 "span_pulses":row.total_quarters / quarters_per_pulse
             })
@@ -380,20 +543,24 @@ fn summarize(source: &Value, cache: &Path) -> Result<Value> {
             .then_some("MusicXML lyric tags do not provide reviewed word and stress identities; stress comparison is unavailable."),
         (source["annotations"].is_null())
             .then_some("No owner-reviewed word/stress annotation is bound to this exact score; stress statistics are unavailable."),
+        (actual_qpm.is_none())
+            .then_some("This score has no numeric tempo; compare notation in beats without claiming BPM proximity."),
     ].into_iter().flatten().collect::<Vec<_>>();
     Ok(json!({
         "id":id,"role":role,"selection_state":selection,
         "score":source["score"],"selection_receipt":source.get("selection_receipt"),
-        "format":format,"meter":actual_meter,"quarter_qpm":actual_qpm,
-        "pulse":pulse,"pulse_qpm":actual_qpm / quarters_per_pulse,
+        "source_record":source.get("source_record"),
+        "format":format,"part_id":source.get("part_id"),"meter":actual_meter,"quarter_qpm":actual_qpm,
+        "pulse":pulse,"pulse_qpm":actual_qpm.map(|qpm|qpm / quarters_per_pulse),
         "lyric_bearing_note_events":inv.lyric_events,
         "continuation_events":inv.continuations,"tied_events":inv.ties,
         "multi_note_syllable_spans":inv.spans.iter().filter(|&&n| n > 1).count(),
         "rest_quarter_beats":inv.rest_quarters,
         "word_ids_present":inv.word_id_count,"distinct_word_ids":inv.word_ids.len(),
+        "word_timing_candidates":word_candidates(&inv.rows, quarters_per_pulse),
         "reviewed_stress_statistics":stress_statistics,
         "first_note_duration_pulses":quantiles(&normalized),
-        "first_note_duration_seconds":quantiles(&seconds),
+        "first_note_duration_seconds":seconds.as_deref().map(quantiles),
         "syllable_rows":syllable_rows,
         "review_prompts":prompts
     }))
@@ -416,19 +583,24 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         entries.push(summarize(source, cache)?);
     }
     let refs = entries.iter().filter(|e| e["role"] == "reference").count();
+    let selected_refs = entries
+        .iter()
+        .filter(|e| e["role"] == "reference" && e["selection_state"] == "owner-selected")
+        .count();
     let targets = entries.iter().filter(|e| e["role"] == "target").count();
     ensure!(
         refs >= 1 && targets == 1,
         "need references and exactly one target"
     );
     let target = entries.iter().find(|e| e["role"] == "target").unwrap();
-    let mut comparisons = entries.iter().filter(|e| e["role"] == "reference").map(|reference| {
-        let target_pulse = target["pulse_qpm"].as_f64().unwrap();
-        let reference_pulse = reference["pulse_qpm"].as_f64().unwrap();
-        json!({"reference_id":reference["id"],"pulse_difference_per_minute":(target_pulse-reference_pulse).abs(),
-            "target_first_note_median_pulses":target["first_note_duration_pulses"]["median"],
-            "reference_first_note_median_pulses":reference["first_note_duration_pulses"]["median"]})
-    }).collect::<Vec<_>>();
+    let mut comparisons = entries.iter().filter(|e| e["role"] == "reference")
+        .filter_map(|reference| {
+            let target_pulse = target["pulse_qpm"].as_f64()?;
+            let reference_pulse = reference["pulse_qpm"].as_f64()?;
+            Some(json!({"reference_id":reference["id"],"pulse_difference_per_minute":(target_pulse-reference_pulse).abs(),
+                "target_first_note_median_pulses":target["first_note_duration_pulses"]["median"],
+                "reference_first_note_median_pulses":reference["first_note_duration_pulses"]["median"]}))
+        }).collect::<Vec<_>>();
     comparisons.sort_by(|a, b| {
         a["pulse_difference_per_minute"]
             .as_f64()
@@ -439,8 +611,9 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         "schema":"perform.rhythm-corpus-report.v1","job_sha256":job_sha,
         "selection_state":"read-only-review-evidence",
         "sources":entries,"pulse_ordered_comparisons":comparisons,
-        "held_out_evaluation":{"status":if refs >= 3 {"available-for-separate-reviewed-test"} else {"insufficient-selected-references"},
-            "reference_count":refs},
+        "tempo_unmarked_references":refs - entries.iter().filter(|e|e["role"]=="reference" && e["pulse_qpm"].is_number()).count(),
+        "held_out_evaluation":{"status":if selected_refs >= 3 {"available-for-separate-reviewed-test"} else {"insufficient-selected-references"},
+            "owner_selected_reference_count":selected_refs,"research_reference_count":refs-selected_refs},
         "limits":[
             "Pulse proximity alone does not establish felt groove or compatible phrasing.",
             "First engraved note duration is not full sung syllable duration.",
@@ -494,8 +667,8 @@ mod tests {
     #[test]
     fn musicxml_counts_lyric_spans_and_pulse() {
         let xml = r#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes><direction><sound tempo="90"/></direction><note><duration>2</duration><lyric><text>la</text></lyric></note><note><duration>4</duration><tie type="start"/></note><note><rest/><duration>2</duration></note></measure></part></score-partwise>"#;
-        let (inv, meter, qpm) = score_xml(xml).unwrap();
-        assert_eq!((meter.as_str(), qpm), ("6/8", 90.0));
+        let (inv, meter, qpm, _) = score_xml(xml, None).unwrap();
+        assert_eq!((meter.as_str(), qpm), ("6/8", Some(90.0)));
         assert_eq!((inv.lyric_events, inv.continuations, inv.ties), (1, 1, 1));
         assert_eq!(inv.spans, vec![2]);
         assert_eq!(
@@ -507,9 +680,62 @@ mod tests {
     #[test]
     fn rejects_tempo_changes_and_unordered_draft() {
         let xml = r#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><direction><sound tempo="90"/></direction><direction><sound tempo="100"/></direction><note><duration>4</duration><lyric><text>a</text></lyric></note></measure></part></score-partwise>"#;
-        assert!(score_xml(xml).is_err());
+        assert!(score_xml(xml, None).is_err());
         let draft = json!({"schema":"perform.performance-score.v1","notes":[{"start":1.0,"end":2.0,"lyric":"a"},{"start":0.0,"end":0.5,"lyric":"b"}]});
         assert!(score_json(&draft, 90.0, "4/4").is_err());
+    }
+
+    #[test]
+    fn selects_vocal_part_and_preserves_unmarked_tempo() {
+        let xml = r#"<score-partwise><part id="voice"><measure><attributes><divisions>4</divisions><time><beats>3</beats><beat-type>4</beat-type></time></attributes><note><duration>2</duration><lyric><text>la</text></lyric></note></measure></part><part id="piano"><measure><note><duration>4</duration></note></measure></part></score-partwise>"#;
+        assert!(score_xml(xml, None).is_err());
+        let (inv, meter, qpm, _) = score_xml(xml, Some("voice")).unwrap();
+        assert_eq!((meter.as_str(), qpm, inv.lyric_events), ("3/4", None, 1));
+        assert!(score_xml(xml, Some("missing")).is_err());
+    }
+
+    #[test]
+    fn engraved_words_keep_each_syllable_duration() {
+        let rows = vec![
+            SyllableRow {
+                location: "n1".into(),
+                lyric: "la".into(),
+                source_word_id: None,
+                syllabic: Some("single".into()),
+                first_quarters: 0.5,
+                total_quarters: 0.5,
+                note_count: 1,
+            },
+            SyllableRow {
+                location: "n2".into(),
+                lyric: "cu".into(),
+                source_word_id: None,
+                syllabic: Some("begin".into()),
+                first_quarters: 0.5,
+                total_quarters: 0.5,
+                note_count: 1,
+            },
+            SyllableRow {
+                location: "n3".into(),
+                lyric: "ca".into(),
+                source_word_id: None,
+                syllabic: Some("end".into()),
+                first_quarters: 1.0,
+                total_quarters: 1.5,
+                note_count: 2,
+            },
+        ];
+        let words = word_candidates(&rows, 1.0);
+        assert_eq!(words["candidates"][1]["normalized_word"], "cuca");
+        assert_eq!(
+            words["candidates"][1]["first_note_pulses"],
+            json!([0.5, 1.0])
+        );
+        assert_eq!(
+            words["candidates"][1]["syllable_span_pulses"],
+            json!([0.5, 1.5])
+        );
+        assert_eq!(words["candidates"][1]["note_count"], 3);
     }
 
     #[test]
@@ -521,7 +747,7 @@ mod tests {
         let cache =
             std::env::temp_dir().join(format!("perform-corpus-{}-{nonce}", std::process::id()));
         fs::create_dir_all(&cache).unwrap();
-        let xml = br#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes><direction><sound tempo="90"/></direction><note><duration>2</duration><lyric><text>la</text></lyric></note><note><duration>4</duration></note></measure></part></score-partwise>"#;
+        let xml = br#"<score-partwise><movement-title>Synthetic</movement-title><part><measure><attributes><divisions>4</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes><direction><sound tempo="90"/></direction><note><duration>2</duration><lyric><text>la</text></lyric></note><note><duration>4</duration></note></measure></part></score-partwise>"#;
         let ref_asset = fixture_asset(&cache, xml);
         let receipt = fixture_asset(&cache, br#"{"status":"selected"}"#);
         let draft = json!({"schema":"perform.performance-score.v1","notes":[{"start":1.0,"end":1.5,"lyric":"la","source_word_id":"w1"}]});
@@ -539,6 +765,32 @@ mod tests {
             result["held_out_evaluation"]["status"],
             "insufficient-selected-references"
         );
+        let mut research = job.clone();
+        research["sources"][0]["selection_state"] = json!("research-reference");
+        let rights = fixture_asset(&cache, b"CC0 synthetic fixture");
+        let source_record = json!({"schema":"perform.external-score-source.v1",
+            "title":"Synthetic",
+            "score_sha256":job["sources"][0]["score"]["sha256"],
+            "license":"CC0-1.0","processing_scope":"local-score-analysis",
+            "source_url":"https://example.org/synthetic-score.xml",
+            "rights_evidence":rights});
+        research["sources"][0]["source_record"] =
+            fixture_asset(&cache, &serde_json::to_vec(&source_record).unwrap());
+        let research_report = report(&research, &cache, "job").unwrap();
+        assert_eq!(
+            research_report["held_out_evaluation"]["owner_selected_reference_count"],
+            0
+        );
+        let mut mislabeled = research.clone();
+        let bad_record = json!({"schema":"perform.external-score-source.v1",
+            "title":"Different song", "score_sha256":job["sources"][0]["score"]["sha256"],
+            "license":"CC0-1.0","processing_scope":"local-score-analysis",
+            "source_url":"https://example.org/synthetic-score.xml", "rights_evidence":research["sources"][0]["source_record"]});
+        mislabeled["sources"][0]["source_record"] =
+            fixture_asset(&cache, &serde_json::to_vec(&bad_record).unwrap());
+        assert!(report(&mislabeled, &cache, "job").is_err());
+        research["sources"][0]["source_record"]["sha256"] = json!("0".repeat(64));
+        assert!(report(&research, &cache, "job").is_err());
         let review_record = fixture_asset(&cache, br#"{"review":"synthetic"}"#);
         let annotation = json!({"schema":"perform.rhythm-word-annotations.v1",
             "selection_state":"owner-reviewed",
