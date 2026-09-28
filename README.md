@@ -73,7 +73,10 @@ Python prototype's clocks and peaks, with decoded samples within one 24-bit
 step. Rust [`assemble-song`](docs/RUST_ASSEMBLY.md) now verifies and combines
 source-linked passage vocals on one full-song backing clock. The 150-second
 private Guajiro guide matched the Python assembly's clocks and decoded audio
-within one 24-bit step. The browser editor remains a Python prototype path.
+within one 24-bit step. The V2 assembly contract also permits separately
+scored male, female and chorus passages to overlap on that clock. This has a
+synthetic mixing test; no private duet audition is selected. The browser editor
+remains a Python prototype path.
 See [the runtime decision](docs/RUST_RUNTIME.md).
 The [four-role product review](docs/reviews/2026-09-27-product-role-review.md)
 names the remaining first-song and Rust workflow acceptance gates.

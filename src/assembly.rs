@@ -53,7 +53,50 @@ struct Passage {
     receipt_row: Value,
 }
 
+fn check_role_clock(
+    parallel: bool,
+    previous_end: f64,
+    role: Option<&str>,
+    start: f64,
+    end: f64,
+    prior: &[(String, f64, f64)],
+) -> Result<()> {
+    if !parallel {
+        ensure!(start >= previous_end, "assembly passages overlap");
+        return Ok(());
+    }
+    let role = role.context("parallel passage has no role")?;
+    ensure!(
+        matches!(role, "male" | "female" | "chorus"),
+        "invalid parallel role"
+    );
+    ensure!(
+        prior.iter().all(|(other_role, other_start, other_end)| {
+            other_role != role || end <= *other_start || start >= *other_end
+        }),
+        "parallel passages overlap within the same role"
+    );
+    Ok(())
+}
+
+fn check_role_notes(score: &Value, role: &str) -> Result<()> {
+    ensure!(
+        field(score, "schema")? == "perform.performance-score.v1",
+        "parallel passage has wrong score schema"
+    );
+    let notes = score["notes"]
+        .as_array()
+        .context("parallel score has no notes")?;
+    ensure!(!notes.is_empty(), "parallel score has no notes");
+    ensure!(
+        notes.iter().all(|note| note["lane"] == role),
+        "parallel passage score lane differs from declared role"
+    );
+    Ok(())
+}
+
 fn verify_passages(job: &Value, full: &Value, cache: &Path) -> Result<(Vec<Passage>, Vec<Value>)> {
+    let parallel = field(job, "schema")? == "perform.song-assembly-job.v2";
     let full_events = full["events"]
         .as_array()
         .context("full song has no events")?;
@@ -72,6 +115,7 @@ fn verify_passages(job: &Value, full: &Value, cache: &Path) -> Result<(Vec<Passa
     ensure!(!items.is_empty(), "assembly has no passages");
     let mut used = HashSet::new();
     let mut previous_end = f64::NEG_INFINITY;
+    let mut prior_roles: Vec<(String, f64, f64)> = Vec::new();
     let mut verified = Vec::new();
     let mut phrase_differences = Vec::new();
     let (full_start, full_end) = passage_clock(full)?;
@@ -88,10 +132,22 @@ fn verify_passages(job: &Value, full: &Value, cache: &Path) -> Result<(Vec<Passa
         let receipt = read_json(&receipt_path)?;
         let (start, end) = passage_clock(&session)?;
         ensure!(
-            start >= previous_end && start >= full_start && end <= full_end,
-            "assembly passages overlap or leave song clock"
+            start >= full_start && end <= full_end,
+            "assembly passage leaves song clock"
         );
+        let role = if parallel {
+            Some(field(item, "role")?)
+        } else {
+            None
+        };
+        check_role_clock(parallel, previous_end, role, start, end, &prior_roles)?;
         previous_end = end;
+        if let Some(role) = role {
+            let score_path = asset_path(cache, &mix_job["performance_score"])?;
+            let score = read_json(&score_path)?;
+            check_role_notes(&score, role)?;
+            prior_roles.push((role.to_owned(), start, end));
+        }
         for key in ["original", "score", "backing"] {
             ensure!(
                 session["sources"][key]["sha256"] == full["sources"][key]["sha256"],
@@ -141,10 +197,13 @@ fn verify_passages(job: &Value, full: &Value, cache: &Path) -> Result<(Vec<Passa
         );
         asset_path(cache, &receipt["output"])?;
         let dry_path = asset_path(cache, &mix_job["dry_vocal"])?;
-        let receipt_row = json!({"session":item["session"],"mix_job":item["mix_job"],
+        let mut receipt_row = json!({"session":item["session"],"mix_job":item["mix_job"],
             "mix_receipt":item["mix_receipt"],"source_event_ids":ids,
             "start":start,"end":end,"dry_vocal":mix_job["dry_vocal"],
             "gain":mix_job["vocal_gain"]});
+        if let Some(role) = role {
+            receipt_row["role"] = json!(role);
+        }
         verified.push(Passage {
             session,
             job: mix_job,
@@ -216,8 +275,10 @@ pub(crate) fn assemble_song(args: &[String]) -> Result<()> {
     let output_dir = Path::new(&args[3]);
     let job = read_json(job_path)?;
     ensure!(
-        field(&job, "schema")? == "perform.song-assembly-job.v1"
-            && field(&job, "selection_state")? == "unselected-audition"
+        matches!(
+            field(&job, "schema")?,
+            "perform.song-assembly-job.v1" | "perform.song-assembly-job.v2"
+        ) && field(&job, "selection_state")? == "unselected-audition"
             && matches!(field(&job, "language")?, "es" | "en"),
         "invalid assembly job state"
     );
@@ -253,7 +314,8 @@ pub(crate) fn assemble_song(args: &[String]) -> Result<()> {
     fs::create_dir_all(output_dir)?;
     mix::write_pcm24(&wav_path, backing.rate, backing.channels, &samples)?;
     let output = cache_output(cache, &wav_path)?;
-    let receipt = json!({"schema":"perform.song-assembly-receipt.v1", "job_id":id,
+    let parallel = field(&job, "schema")? == "perform.song-assembly-job.v2";
+    let mut receipt = json!({"schema":if parallel {"perform.song-assembly-receipt.v2"} else {"perform.song-assembly-receipt.v1"}, "job_id":id,
         "job_sha256":digest(job_path)?, "selection_state":"unselected-audition",
         "language":job["language"], "song_session":job["song_session"],
         "backing":full["sources"]["backing"],
@@ -263,6 +325,9 @@ pub(crate) fn assemble_song(args: &[String]) -> Result<()> {
         "sample_rate":backing.rate,"channels":backing.channels,"frames":backing.frames,
         "prelimit_peak":peak,"scale":scale,"output":output,
         "processing":"float32 sum of exact backing and pinned dry vocals; one global peak scale to at most 0.98; PCM24 output"});
+    if parallel {
+        receipt["assembly_mode"] = json!("parallel-role-passes");
+    }
     fs::write(
         &receipt_path,
         format!("{}\n", serde_json::to_string_pretty(&receipt)?),
@@ -289,5 +354,65 @@ mod tests {
         assert!(source_matches(&source, &passage));
         passage["end"] = json!(2.1);
         assert!(!source_matches(&source, &passage));
+    }
+
+    #[test]
+    fn parallel_roles_allow_cross_role_overlap_only() {
+        let prior = vec![("male".to_owned(), 1.0, 2.0)];
+        assert!(check_role_clock(true, 2.0, Some("female"), 1.5, 2.5, &prior).is_ok());
+        assert!(check_role_clock(true, 2.0, Some("male"), 1.5, 2.5, &prior).is_err());
+        assert!(check_role_clock(false, 2.0, None, 1.5, 2.5, &prior).is_err());
+        assert!(check_role_clock(true, 2.0, Some("unknown"), 2.0, 2.5, &prior).is_err());
+        assert!(check_role_clock(true, 2.0, Some("male"), 2.0, 2.5, &prior).is_ok());
+    }
+
+    #[test]
+    fn parallel_role_requires_matching_score_lanes() {
+        let score = json!({"schema":"perform.performance-score.v1","notes":[
+            {"lane":"male"},{"lane":"male"}]});
+        assert!(check_role_notes(&score, "male").is_ok());
+        assert!(check_role_notes(&score, "female").is_err());
+        assert!(
+            check_role_notes(
+                &json!({"schema":"perform.performance-score.v1","notes":[]}),
+                "male"
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn parallel_role_dry_stems_sum_on_one_backing_clock() {
+        let root = std::env::temp_dir().join(format!(
+            "perform-parallel-assembly-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&root).unwrap();
+        let dry_path = root.join("dry.wav");
+        mix::write_pcm24(&dry_path, 1000, 1, &vec![0.2; 1000]).unwrap();
+        let passage = |start: f64| Passage {
+            session: json!({"passage":{"start":start,"end":start+1.0}}),
+            job: json!({"vocal_gain":1.0}),
+            dry_path: dry_path.clone(),
+            receipt_row: json!({}),
+        };
+        let backing = mix::Pcm {
+            rate: 1000,
+            channels: 1,
+            frames: 3000,
+            samples: vec![0.1; 3000],
+        };
+        let (samples, peak, scale) = mix_song(&backing, &[passage(0.5), passage(1.0)]).unwrap();
+        assert!((samples[250] - 0.1).abs() < 0.0001);
+        assert!((samples[750] - 0.3).abs() < 0.0001);
+        assert!((samples[1250] - 0.5).abs() < 0.0001);
+        assert!((samples[1750] - 0.3).abs() < 0.0001);
+        assert!((peak - 0.5).abs() < 0.0001 && scale == 1.0);
+        fs::remove_file(&dry_path).unwrap();
+        fs::remove_dir(&root).unwrap();
     }
 }

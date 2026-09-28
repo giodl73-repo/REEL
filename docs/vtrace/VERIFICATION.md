@@ -191,3 +191,9 @@ on a 150-second stereo clock. Its 6,615,000 frames, prelimit peak and scale
 match Python; decoded samples differ by at most one 24-bit step (RMS 5.31e-8).
 A changed backing hash failed before output. This is render parity, not a
 musical score or vocal-quality validation.
+
+Rust V2 parallel-role assembly has three focused unit checks: different roles
+may overlap while one role cannot overlap itself; a passage role must match all
+cached score-note lanes; and two overlapping mono dry stems sum on one backing
+clock with the expected prelimit peak. All 25 Rust and 30 Python tests pass.
+No complete V2 duet job, browser playback or human listening result exists yet.

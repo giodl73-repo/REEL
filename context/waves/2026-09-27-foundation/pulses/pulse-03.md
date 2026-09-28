@@ -137,3 +137,5 @@ The fixture has not had an independent hands-on musician walkthrough. No
 candidate note has been accepted as a correction. The private Guajiro lyric,
 pitch, singer and full-song listening decisions remain with its principals.
 Pulse 03 stays active until those workflow findings are recorded.
+
+Rust whole-song assembly now has a V2 parallel-role contract for separately scored male, female and chorus passages. Different roles may overlap; one role cannot overlap itself. A synthetic unit mix confirms dry-stem summation on the shared backing clock, and score-lane tests reject role mismatches. A private duet job, V2 browser playback and human singer-role review remain open. Existing V1 sequential jobs retain their receipt format.
