@@ -31,6 +31,20 @@ fn robust_center(values: &[f64]) -> Option<(f64, f64)> {
     Some((center, mad))
 }
 
+fn check_form_window(
+    window_start: f64,
+    window_end: f64,
+    form_start: f64,
+    form_end: f64,
+) -> Result<()> {
+    ensure!(form_end > form_start, "invalid human form phrase clock");
+    ensure!(
+        form_start >= window_start && form_end <= window_end,
+        "human form phrase extends outside proof window"
+    );
+    Ok(())
+}
+
 fn rms(samples: &[f64], sample_rate: u32, origin: f64, start: f64, end: f64) -> Option<f64> {
     if end <= start || start < origin {
         return None;
@@ -288,6 +302,7 @@ fn compare(
             .as_f64()
             .context("human form start missing")?;
         let human_end = human["end"].as_f64().context("human form end missing")?;
+        check_form_window(start, end, human_start, human_end)?;
         let score_start = members
             .iter()
             .filter_map(|n| n["start"].as_f64())
@@ -519,5 +534,11 @@ mod tests {
         assert!(robust_center(&[55.0, 55.1]).is_none());
         assert_eq!(robust_center(&[55.0, 55.0, 55.1, 67.0]).unwrap().0, 55.05);
         assert!(robust_center(&[54.0, 59.0, 67.0]).unwrap().1 > 1.5);
+    }
+
+    #[test]
+    fn phrase_tail_requires_full_window_coverage() {
+        assert!(check_form_window(29.5, 36.005, 32.382, 36.002).is_ok());
+        assert!(check_form_window(29.5, 35.0, 32.382, 36.002).is_err());
     }
 }

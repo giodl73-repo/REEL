@@ -443,3 +443,11 @@ These are agent checklist findings, not Giovanni's role or score approval.
 - **Musician Workflow Advocate:** Note buttons jump to the corresponding source clock across original/A/B playback. The method conflict, short notes, gaps and phrase tails remain visible instead of getting automatic octave or timing edits. Giovanni still needs to audition and record a score decision.
 
 These are agent checklist findings, not actual principal judgments.
+
+## 2026-09-28 complete phrase-clock coverage
+
+- **Score Evidence Reviewer:** The Guajiro line-four form candidate ended after the initial pitch window, making its partial voiced fraction misleading. The Rust comparison now rejects an out-of-window form ending. The complete 29.50–36.005 s rerun retains a 1.162 s timing discrepancy as a listening question; no timing edit is selected.
+- **Reproducibility Reviewer:** A unit test covers the rejected 35.0 s endpoint and accepted 36.005 s endpoint. The owning project retains both report versions, marks the first tail statistic superseded, and binds the final report to the extended frame tracks.
+- **Musician Workflow Advocate:** The new cumulative passage audition changes only the 14 concordant line-three/four pitches after the earlier 16; conflict and short-note pitches retain draft values. Giovanni can compare C and D on one clock before choosing a score.
+
+These are checklist findings, not Giovanni's approval of the new take.

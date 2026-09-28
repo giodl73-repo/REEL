@@ -96,6 +96,13 @@ ending intervals have isolated-vocal energy. A private original/A/B page lets
 the composer hear the exact passage; no corrected note, clock or take is
 selected. Both trackers share one separated stem, so acoustic independence is
 limited. The owning project's 22-asset manifest hydrates.
+The next Guajiro window exposed a partial phrase-tail risk: the first 35.0 s
+comparison omitted the human-form candidate's 36.002 s line-four ending while
+counting the available tail frames. `compare-phrase` now rejects an out-of-window
+form ending, with a regression test. The rerun through 36.005 s gives 14
+concordant pitch prompts in 16 notes, one method conflict, one short note, and
+a fully measured 1.162 s phrase-ending discrepancy. The owning project kept
+timing unresolved and rendered an unselected 30-edit passage for listening.
 
 Rust `review-notes` now validates the cached session, Spanish draft, isolated
 vocal and source-pitch audit before writing a separate phrase review queue. The
