@@ -174,3 +174,12 @@ all 187 Python audit prompts (four short onsets, two isolated quiet slots).
 The maximum per-note RMS difference was below 2.3e-8. A changed cached dry
 digest failed before output. The owning project retains the reports and
 cache manifest; this verifies technical parity, not audible naturalness.
+
+Rust `mix-passage` reuses the verified dry-score/render chain and rejects
+changed backing bytes before output. The private Guajiro English passages
+matched the Python mix frame counts and prelimit peaks at 44.1 kHz stereo.
+Their decoded samples differed by no more than one 24-bit PCM step; the WAV
+headers and some quantized values therefore produce distinct file hashes.
+Synthetic Rust tests cover the exact passage offset, mono-to-stereo vocal
+copy, peak scale and incompatible rate or vocal length. The owning project
+retains the private mix receipts and PCM parity measurements.

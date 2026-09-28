@@ -26,6 +26,9 @@ manifests and paths to PERFORM, not implement a custom renderer in Python.
 2. Rust session, candidate, score, USTX, phonetic-inventory and preview-plan
    implementation, with parity and substitution tests.
 3. Rust mixer and cache receipts, then the local score/editor API and A/B UI.
+   The passage mixer now reproduces the three private Guajiro English mix
+   clocks and peaks with decoded samples within one PCM24 step; full-song
+   assembly, editor integration and musician A/B remain open.
 4. Remove Python from the product execution path after the synthetic two-lane
    fixture and private first-song audition both work end to end through Rust.
 

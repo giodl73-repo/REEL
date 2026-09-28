@@ -59,6 +59,10 @@ settings, and output hash into every mix receipt and comparison view.
 **Evidence:** `docs/vtrace/TRACE.md` `REQ-004`; synthetic mix/cache receipt and
 score/render/dry substitution checks pass. The private Guajiro score-bound
 English mix matches the earlier exact-backing WAV hash. Listening remains open.
+Rust `mix-passage` now validates the cached source/score/render chain and
+creates its own unselected output receipt. Three Guajiro English passage
+mixes matched the Python clocks and peaks with decoded samples within one
+PCM24 step. A substituted backing digest failed before output creation.
 
 ## PERF-PF-04: English note edits erase the source relationship
 

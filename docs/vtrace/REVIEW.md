@@ -481,3 +481,12 @@ These are checklist findings, not Giovanni's approval of the new take.
 - **Musician Workflow Advocate:** The report exposes short onsets and isolated quiet slots by note ID, lyric and clock for listening in the existing editor. It does not explain consonant closure or singing naturalness. The editor and same-backing mix are still Python paths and need Rust migration and musician review.
 
 These are product-role checklist findings, not Giovanni's creative approval.
+
+## 2026-09-28 Rust same-backing passage mix
+
+- **Score Evidence Reviewer:** The Rust mix validates the source-linked performance score and USTX notes against the cached render before reading audio. It writes a separate unselected mix receipt and never edits the score.
+- **Voice Rights Steward:** The path accepts only a scope-verified human voice or the registered synthetic engine chain. The private Guajiro parity run used an unselected synthetic singer; it does not authorize the original voice, training or release.
+- **Reproducibility Reviewer:** The exact backing and dry hashes, passage clock, gain, model, render chain, output hash and receipt are bound. Three private English mixes matched Python frame counts and prelimit peaks; decoded sample error stayed within one PCM24 step. A changed backing digest was rejected before output.
+- **Musician Workflow Advocate:** The mixer supplies an audition at the unchanged backing clock. It does not put this audition into the Rust editor yet, nor does it decide whether the voice sounds natural or a line is ready.
+
+These are checklist findings, not a principal's listening decision.

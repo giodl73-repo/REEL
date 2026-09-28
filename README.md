@@ -67,6 +67,10 @@ earlier Python prototype and require Rust migration before PERFORM is all Rust.
 Rust [`audit-dry`](docs/DRY_RENDER_AUDIT.md) now verifies scored dry-vocal
 render chains and produces source-linked signal prompts; it matched all 187
 note prompts in the three private Guajiro English passages.
+Rust [`mix-passage`](docs/RUST_MIXER.md) also renders an exact-backing PCM24
+audition with a pinned receipt. Three private Guajiro passage mixes match the
+Python prototype's clocks and peaks, with decoded samples within one 24-bit
+step. Full-song assembly and the browser editor remain Python prototype paths.
 See [the runtime decision](docs/RUST_RUNTIME.md).
 The [four-role product review](docs/reviews/2026-09-27-product-role-review.md)
 names the remaining first-song and Rust workflow acceptance gates.

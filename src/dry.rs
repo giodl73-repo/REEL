@@ -430,6 +430,15 @@ fn make_report(
     )
 }
 
+pub(crate) fn verify_for_mix(
+    session_path: &Path,
+    candidate_path: &Path,
+    job_path: &Path,
+    cache: &Path,
+) -> Result<()> {
+    make_report(session_path, candidate_path, job_path, cache).map(|_| ())
+}
+
 pub(crate) fn audit_dry(args: &[String]) -> Result<()> {
     ensure!(
         args.len() == 6,
