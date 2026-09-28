@@ -86,6 +86,17 @@ cannot establish a male lead or any selected singer lane.
 
 ## Open review
 
+The Rust `track-pyin`, `track-crepe`, and `compare-phrase` commands now produce
+cache-bound frame pitch and phrase evidence without changing a score. In the
+private Guajiro 21.50–29.65 s proof, 16 of 19 notes give concordant register
+prompts, one conflicts between methods, and two are too short for stable
+comparison. Two score gaps remain unresolved. The human form's candidate
+phrase endings differ from the draft notes by +0.260 and -0.701 s and both
+ending intervals have isolated-vocal energy. A private original/A/B page lets
+the composer hear the exact passage; no corrected note, clock or take is
+selected. Both trackers share one separated stem, so acoustic independence is
+limited. The owning project's 22-asset manifest hydrates.
+
 Rust `review-notes` now validates the cached session, Spanish draft, isolated
 vocal and source-pitch audit before writing a separate phrase review queue. The
 private Guajiro run preserves all 188 note/event links in 24 groups, including

@@ -107,3 +107,16 @@ lead/chorus handoff before applying defaults across 32 songs.
   Music](https://www.jstage.jst.go.jp/article/ast/22/3/22_3_189/_article/-char/ja).
 - Krige, Herbst and Niesler, [Explicit Transition Modelling for Automatic Singing
   Transcription](https://www.tandfonline.com/doi/full/10.1080/09298210902890299).
+
+# Frame pitch evidence for score reconstruction
+
+The Rust CLI supplies three bounded operations:
+
+1. `track-pyin SESSION SCORE CACHE START END OUTPUT` records frame-level probabilistic YIN pitch, voiced probability, and exact input hashes.
+2. `track-crepe SESSION SCORE MODEL_RECORD RUNTIME_RECORD RUNTIME_DLL CACHE START END OUTPUT` runs a pinned ONNX pitch model locally and records frame pitch and periodicity. Model provenance, runtime provenance, and both cached binaries must agree by SHA-256 and byte count.
+3. `compare-phrase SESSION SCORE PYIN_TRACK CREPE_TRACK PHONE_LEDGER HUMAN_FORM CACHE FFMPEG OUTPUT` compares the two tracks with draft notes, phone candidates and independently recorded occurrence clock. It also measures isolated-vocal and original-mix energy across note gaps and conflicting phrase endings.
+
+All inputs must be present in the content-addressed cache; output is a new JSON report and existing outputs cannot be overwritten. The comparison is deliberately a review aid. The two methods share the same stem; agreement can still reflect a separation artifact or octave error. The note clock is derived from the phone ledger, so agreement in note boundaries is not an independent alignment test. The original mix contains accompaniment, so its RMS is context rather than singer pitch. The human-reviewed form may have candidate timing even when its performed wording is reviewed.
+
+No operation changes a source score or selects a take. A composer can use the report to audition, edit a separate candidate, and review a new render. Tests cover bounded windows, mismatched source hashes, frame normalization, and robust pitch statistics.
+

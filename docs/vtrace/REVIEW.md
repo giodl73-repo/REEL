@@ -434,3 +434,12 @@ checklist findings, not independent human review or creative approval.
   implemented.
 
 These are agent checklist findings, not Giovanni's role or score approval.
+
+## 2026-09-27 two-method phrase proof
+
+- **Score Evidence Reviewer:** The 19 Guajiro note IDs remain linked to the unapproved Spanish score, with 16 concordant pitch prompts, one method conflict and two insufficient windows. The nine lower-register B pitches align with the rounded two-method hypotheses, but this does not authorize a correction. The score/phone clock and human form clock disagree; both are candidates.
+- **Voice Rights Steward:** The public MIT torchcrepe pitch model and local ONNX Runtime analyze the existing private isolated stem without upload or training. The existing A/B uses a synthetic singer. This review supplies no consent for cloning the source singer or release.
+- **Reproducibility Reviewer:** Session, score, vocal, original, phone ledger, human form, model, runtime, four frame tracks, three proof versions and review page are pinned in the owning project's 22-asset hydration manifest. The Rust CLI rejects changed cache inputs and existing outputs. The proof page and final JSON returned HTTP 200. This is a local technical receipt, not a build or creative approval.
+- **Musician Workflow Advocate:** Note buttons jump to the corresponding source clock across original/A/B playback. The method conflict, short notes, gaps and phrase tails remain visible instead of getting automatic octave or timing edits. Giovanni still needs to audition and record a score decision.
+
+These are agent checklist findings, not actual principal judgments.
