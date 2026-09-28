@@ -524,3 +524,11 @@ These are technical checklist findings, not Giovanni's approval.
 - **Musician Workflow Advocate:** Simultaneous voices can now be represented at assembly time. The Python browser accepts V1 receipts only, so a musician cannot yet A/B a V2 duet in the workbench. That playback route and an actual duet listening session are the next workflow tests.
 
 These are agent checklist findings, not a principal's casting or performance approval.
+
+## 2026-09-28 selected-notation word clocks
+
+- **Score Evidence Reviewer:** The new method checks each derived lyric event's location, text and duration against the owner-selected score analysis. It preserves the distinction between notation duration and performed recording timing. Candidate word boundaries and orthographic stress still need listening and score review before any correction.
+- **Reproducibility Reviewer:** The source rhythm report, selected score and owner-selection receipt are cache verified. A synthetic fixture accepts matching notation and rejects changed duration and event identity. The song-specific word joins and reports remain in the owning project.
+- **Musician Workflow Advocate:** A 32-song table can surface common-word timing prompts, with timing method and word-identity state visible. A prompt is a listening question; the editor does not apply these comparisons as note edits.
+
+These are checklist findings, not composer approval of any word join or score change.

@@ -30,7 +30,10 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
     ensure!(
         matches!(
             method,
-            "candidate-score-clock" | "vocal-phone-clock" | "recording-alignment-clock"
+            "candidate-score-clock"
+                | "vocal-phone-clock"
+                | "recording-alignment-clock"
+                | "selected-notation-clock"
         ),
         "unsupported timing method"
     );
@@ -64,6 +67,73 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
         ensure!(
             event_clocks.insert(id.to_owned(), (start, end)).is_none(),
             "duplicate timing event id"
+        );
+    }
+    if method == "selected-notation-clock" {
+        let binding = &set["notation_binding"];
+        let report_path = asset_path(cache, &binding["analysis_report"])
+            .context("verify selected notation analysis")?;
+        let analysis = read_json(&report_path)?;
+        ensure!(
+            field(&analysis, "schema")? == "perform.rhythm-corpus-report.v1",
+            "wrong selected notation analysis schema"
+        );
+        let source_id = field(binding, "source_id")?;
+        let matches = analysis["sources"]
+            .as_array()
+            .context("notation analysis has no sources")?
+            .iter()
+            .filter(|entry| entry["id"] == source_id)
+            .collect::<Vec<_>>();
+        ensure!(
+            matches.len() == 1,
+            "selected notation source missing or duplicated"
+        );
+        let selected = matches[0];
+        ensure!(
+            field(selected, "selection_state")? == "owner-selected",
+            "notation source is not owner selected"
+        );
+        asset_path(cache, &selected["score"]).context("verify selected notation score")?;
+        asset_path(cache, &selected["selection_receipt"])
+            .context("verify selected notation receipt")?;
+        let qpm = selected["quarter_qpm"]
+            .as_f64()
+            .context("selected notation has no tempo")?;
+        ensure!(
+            qpm.is_finite() && qpm > 0.0,
+            "invalid selected notation tempo"
+        );
+        let rows = selected["syllable_rows"]
+            .as_array()
+            .context("selected notation has no lyric rows")?;
+        ensure!(
+            rows.len() == events.len(),
+            "notation-derived event coverage differs"
+        );
+        for (event, row) in events.iter().zip(rows) {
+            let location = field(row, "location")?;
+            ensure!(
+                field(event, "source_location")? == location && field(event, "id")? == location,
+                "notation event identity or order differs from selected score analysis"
+            );
+            let duration = event["end"].as_f64().unwrap() - event["start"].as_f64().unwrap();
+            let quarters = row["span_quarter_beats"]
+                .as_f64()
+                .context("notation row has no span duration")?;
+            ensure!(
+                (duration - quarters * 60.0 / qpm).abs() <= 0.0011,
+                "notation event duration differs from selected score analysis"
+            );
+            ensure!(
+                field(event, "text")? == field(row, "lyric")?,
+                "notation event lyric differs from selected score analysis"
+            );
+        }
+    } else {
+        ensure!(
+            set["notation_binding"].is_null(),
+            "notation binding applies only to selected notation clock"
         );
     }
     let words = set["words"]
@@ -276,9 +346,11 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         "target_song":target["song"],"target_timing_method":target["timing_method"],
         "target_word_identity_status":target["word_identity_status"].as_str().unwrap_or("unspecified"),
         "target_excluded_event_count":target["excluded_event_ids"].as_array().map_or(0,Vec::len),
+        "target_notation_binding":target["notation_binding"],
         "reference_songs":references.iter().map(|set|json!({"song":set["song"],
             "timing_method":set["timing_method"],"source_audio":set["source_audio"],
             "timing_evidence":set["timing_evidence"],
+            "notation_binding":set["notation_binding"],
             "word_identity_status":set["word_identity_status"].as_str().unwrap_or("unspecified"),
             "excluded_event_count":set["excluded_event_ids"].as_array().map_or(0,Vec::len)})).collect::<Vec<_>>(),
         "minimum_reference_songs":minimum,"review_share_difference":threshold,
@@ -372,5 +444,46 @@ mod tests {
         excluded_job["sources"][2]["set"] =
             fixture(&cache, &serde_json::to_vec(&conflicting).unwrap());
         assert!(report(&excluded_job, &cache, "synthetic").is_err());
+    }
+
+    #[test]
+    fn selected_notation_rejects_changed_score_duration_and_identity() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let cache =
+            std::env::temp_dir().join(format!("perform-notation-{}-{nonce}", std::process::id()));
+        fs::create_dir_all(&cache).unwrap();
+        let score = fixture(&cache, b"synthetic selected score");
+        let receipt = fixture(&cache, b"synthetic owner selection receipt");
+        let analysis = json!({"schema":"perform.rhythm-corpus-report.v1","sources":[{
+            "id":"sample","selection_state":"owner-selected","score":score,
+            "selection_receipt":receipt,"quarter_qpm":60.0,"syllable_rows":[
+                {"location":"note:1","lyric":"o","span_quarter_beats":1.0},
+                {"location":"note:2","lyric":"ro","span_quarter_beats":1.0}]}]});
+        let analysis_ref = fixture(&cache, &serde_json::to_vec(&analysis).unwrap());
+        let evidence = json!({"events":[
+            {"id":"note:1","source_location":"note:1","text":"o","start":0.0,"end":1.0},
+            {"id":"note:2","source_location":"note:2","text":"ro","start":1.0,"end":2.0}]});
+        let audio = fixture(&cache, b"synthetic audio");
+        let mut set = json!({"schema":"perform.word-clock-set.v1","song":"sample",
+            "timing_method":"selected-notation-clock","source_audio":audio,
+            "timing_evidence":fixture(&cache, &serde_json::to_vec(&evidence).unwrap()),
+            "notation_binding":{"analysis_report":analysis_ref,"source_id":"sample"},
+            "words":[{"id":"w1","lexical_key":"oro","syllable_count":2,
+                "stress_index":0,"syllable_seconds":[1.0,1.0],"event_ids":["note:1","note:2"]}]});
+        let source = json!({"set":fixture(&cache, &serde_json::to_vec(&set).unwrap())});
+        assert!(clock_set(&source, &cache).is_ok());
+        let mut changed = evidence.clone();
+        changed["events"][0]["end"] = json!(1.2);
+        set["timing_evidence"] = fixture(&cache, &serde_json::to_vec(&changed).unwrap());
+        let source = json!({"set":fixture(&cache, &serde_json::to_vec(&set).unwrap())});
+        assert!(clock_set(&source, &cache).is_err());
+        let mut changed = evidence;
+        changed["events"][1]["source_location"] = json!("note:1");
+        set["timing_evidence"] = fixture(&cache, &serde_json::to_vec(&changed).unwrap());
+        let source = json!({"set":fixture(&cache, &serde_json::to_vec(&set).unwrap())});
+        assert!(clock_set(&source, &cache).is_err());
     }
 }
