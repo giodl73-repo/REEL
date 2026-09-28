@@ -19,4 +19,4 @@ failed before an output directory was created.
 The owning project keeps song media and parity receipts. The product repo
 keeps generic code and synthetic tests. Mixing a rendered voice does not
 approve the score, lyric, singer, voice permission, audible quality, or
-release. A full-song assembly and editor A/B remain separate product work.
+release. The Rust full-song assembler is documented in [Rust assembly](RUST_ASSEMBLY.md); editor A/B remains separate product work.

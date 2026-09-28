@@ -490,3 +490,12 @@ These are product-role checklist findings, not Giovanni's creative approval.
 - **Musician Workflow Advocate:** The mixer supplies an audition at the unchanged backing clock. It does not put this audition into the Rust editor yet, nor does it decide whether the voice sounds natural or a line is ready.
 
 These are checklist findings, not a principal's listening decision.
+
+## 2026-09-28 Rust whole-song assembly
+
+- **Score Evidence Reviewer:** The assembler requires full source-event coverage, passage clocks on the song timeline, source-linked score identity, and distinct draft score and receipt assets. The 188-event Guajiro English guide is still based on unapproved note and lyric candidates.
+- **Voice Rights Steward:** The private parity job uses a registered synthetic singer and local processing. The assembler relies on the verified per-passage permission chain and grants no original-voice, training or publication permission.
+- **Reproducibility Reviewer:** The 150-second guide matches the Python output's frame geometry, prelimit peak and scale; decoded PCM differs by at most one 24-bit step. A changed backing hash failed before any output directory was made. Exact inputs and outputs belong in the owning project's cache manifest.
+- **Musician Workflow Advocate:** A whole-song guide is available for source-clock listening, but the browser editor remains a Python path. Naturalness, wording, singer-role and note decisions still need a musician's listening record.
+
+These are technical checklist findings, not Giovanni's approval.

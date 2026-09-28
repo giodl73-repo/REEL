@@ -6,14 +6,14 @@ use serde_json::json;
 use std::fs;
 use std::path::Path;
 
-struct Pcm {
-    rate: u32,
-    channels: u16,
-    frames: usize,
-    samples: Vec<f32>,
+pub(crate) struct Pcm {
+    pub(crate) rate: u32,
+    pub(crate) channels: u16,
+    pub(crate) frames: usize,
+    pub(crate) samples: Vec<f32>,
 }
 
-fn read_pcm(path: &Path) -> Result<Pcm> {
+pub(crate) fn read_pcm(path: &Path) -> Result<Pcm> {
     let mut reader = hound::WavReader::open(path)?;
     let spec = reader.spec();
     ensure!(
@@ -102,7 +102,7 @@ fn mix_samples(
     Ok((mixed, peak, scale))
 }
 
-fn write_pcm24(path: &Path, rate: u32, channels: u16, samples: &[f32]) -> Result<()> {
+pub(crate) fn write_pcm24(path: &Path, rate: u32, channels: u16, samples: &[f32]) -> Result<()> {
     let spec = hound::WavSpec {
         channels,
         sample_rate: rate,

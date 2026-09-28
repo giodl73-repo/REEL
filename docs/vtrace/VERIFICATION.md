@@ -183,3 +183,11 @@ headers and some quantized values therefore produce distinct file hashes.
 Synthetic Rust tests cover the exact passage offset, mono-to-stereo vocal
 copy, peak scale and incompatible rate or vocal length. The owning project
 retains the private mix receipts and PCM parity measurements.
+
+Rust `assemble-song` verifies each passage source/render/mix chain, full-song
+backing identity and complete, nonduplicated source-event coverage before
+writing one PCM24 audition. The private Guajiro English job covers 188 events
+on a 150-second stereo clock. Its 6,615,000 frames, prelimit peak and scale
+match Python; decoded samples differ by at most one 24-bit step (RMS 5.31e-8).
+A changed backing hash failed before output. This is render parity, not a
+musical score or vocal-quality validation.

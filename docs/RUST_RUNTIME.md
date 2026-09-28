@@ -28,7 +28,9 @@ manifests and paths to PERFORM, not implement a custom renderer in Python.
 3. Rust mixer and cache receipts, then the local score/editor API and A/B UI.
    The passage mixer now reproduces the three private Guajiro English mix
    clocks and peaks with decoded samples within one PCM24 step; full-song
-   assembly, editor integration and musician A/B remain open.
+   assembly now reproduces the 150-second private Guajiro guide with 188
+   source events and decoded PCM within one 24-bit step. Editor integration
+   and musician A/B remain open.
 4. Remove Python from the product execution path after the synthetic two-lane
    fixture and private first-song audition both work end to end through Rust.
 

@@ -62,7 +62,7 @@ inventories, cached USTX, and installed OpenUtau core before invoking the local
 OpenUtau adapter; it verifies and caches the dry WAV and writes a receipt.
 Against the private Guajiro baseline it reproduced the prototype's exact
 2,328,990-byte dry WAV (`8438ca8da3c7f940e6a0f82630902caeb4575837f6c6db2a46ec699a74a1c8bd`).
-The score editor, preview planning, mixer, and browser server still run in the
+The score editor, preview planning, and browser server still run in the
 earlier Python prototype and require Rust migration before PERFORM is all Rust.
 Rust [`audit-dry`](docs/DRY_RENDER_AUDIT.md) now verifies scored dry-vocal
 render chains and produces source-linked signal prompts; it matched all 187
@@ -70,7 +70,10 @@ note prompts in the three private Guajiro English passages.
 Rust [`mix-passage`](docs/RUST_MIXER.md) also renders an exact-backing PCM24
 audition with a pinned receipt. Three private Guajiro passage mixes match the
 Python prototype's clocks and peaks, with decoded samples within one 24-bit
-step. Full-song assembly and the browser editor remain Python prototype paths.
+step. Rust [`assemble-song`](docs/RUST_ASSEMBLY.md) now verifies and combines
+source-linked passage vocals on one full-song backing clock. The 150-second
+private Guajiro guide matched the Python assembly's clocks and decoded audio
+within one 24-bit step. The browser editor remains a Python prototype path.
 See [the runtime decision](docs/RUST_RUNTIME.md).
 The [four-role product review](docs/reviews/2026-09-27-product-role-review.md)
 names the remaining first-song and Rust workflow acceptance gates.
