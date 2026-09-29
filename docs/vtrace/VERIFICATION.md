@@ -318,5 +318,12 @@ binding and rejects a changed score duration or a one-tick displaced note.
 This proves job transfer integrity, not accuracy of the source score.
 
 The campaign fixture checks source inventory identity, report/job binding,
-coverage and duplicate rejection. The owning project's real 32-song run is
-needed to establish its actual coverage and cross-song listening queue.
+coverage and duplicate rejection. The owning project's real run covers 31
+numerical songs and retains one unresolved performed-form review entry.
+
+The reference-crosscheck fixture joins one synthetic current-score word to a
+research-notation reference, checks a joint listening lead and rejects a
+substituted target source. The owning project's 31-song run exercises all 240
+retained external-reference word comparisons and reveals 56 different target
+shares despite identical selected audio. The crosscheck cannot decide which
+clock or score is musically correct.

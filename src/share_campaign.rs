@@ -17,7 +17,7 @@ fn median(mut values: Vec<f64>) -> f64 {
     }
 }
 
-fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
+pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
     ensure!(
         field(job, "schema")? == "perform.score-share-campaign-job.v1",
         "wrong campaign schema"

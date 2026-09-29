@@ -16,6 +16,14 @@ The strict queue additionally requires every matched syllable boundary to remain
 
 These are AI checklist findings, not composer approval.
 
+## 2026-09-29 external reference campaign crosscheck
+
+- **Score Evidence Reviewer:** Public notation shares and project recording shares remain separate methods. The crosscheck joins exact word identity and source audio before displaying their numerical differences.
+- **Reproducibility Reviewer:** External reports must match their cached jobs, target word sets and campaign source hashes. Changed target clocks are explicit rows, not silently pooled with current score comparisons.
+- **Musician Workflow Advocate:** A word that contrasts with both the notation and a public reference is still a listening lead. Phrase endings, joins and singer timing require review before editing.
+
+These are AI checklist findings, not a principal score decision.
+
 ## Score/recording stressed-share comparison — 2026-09-29
 
 - **Score Evidence Reviewer:** The command requires the full score lyric event order to match the recording evidence before comparing a word. Beat-relative score shares and second-relative recording shares remain separately labeled. The private five-song pass has 168 words and 46 listening prompts, including three repeated *Olas perdidas* `viento` words. Uniform note values and source-aligned singing differ, but no score edit is selected.
