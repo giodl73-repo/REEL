@@ -672,3 +672,11 @@ These are AI checklist findings, not a principal score or lyric ruling.
 - **Musician Workflow Advocate:** A note cannot shift or stretch silently between the reviewed candidate and the engine job. This does not fill gaps or make a robotic performance natural; those still require score, underlay and listening work.
 
 These are AI checklist findings, not composer or singer approval.
+
+## 2026-09-29 score-share campaign
+
+- **Score Evidence Reviewer:** Inventory coverage and report/job/score bindings are checked before aggregation. An unresolved form contributes no numerical comparison.
+- **Reproducibility Reviewer:** Each asset is cache verified; selected source hashes must match the inventory, and duplicate or missing song IDs fail.
+- **Musician Workflow Advocate:** Prompt ranks and per-song common-word medians are listening leads. Mixed timing methods and candidate joins prevent automatic score correction.
+
+These are AI checklist findings, not composer approval.
