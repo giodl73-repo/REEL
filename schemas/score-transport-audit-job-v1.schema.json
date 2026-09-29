@@ -9,6 +9,7 @@
     "source_id": {"type": "string", "minLength": 1},
     "rhythm_report": {"type": "object"},
     "score_binding": {"type": "object"},
-    "transport_binding": {"type": "object"}
+    "transport_binding": {"type": "object"},
+    "recording_set": {"type": "object", "description": "Optional source-matched candidate acoustic clock"}
   }
 }

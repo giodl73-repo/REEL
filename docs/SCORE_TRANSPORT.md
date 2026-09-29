@@ -13,6 +13,12 @@ syllable span in beats and seconds. Threshold counts below 80, 120, 150, and
 200 milliseconds are technical screens for underlay review. They do not tell
 whether a singer is natural or whether a short note is musically wrong.
 
+An optional `recording_set` pins a source-matched candidate acoustic clock. The
+audit checks event count and lyric order, then reports each event's measured
+duration beside its score span, the candidate clock's review flags, and the
+count of discrepancies over 150 milliseconds. A discrepancy alone does not
+identify which clock is wrong.
+
 The source MusicXML and composer decision files remain unchanged. This
 contract does not assert that a named reviewer actually approved a supplied
 record: the owning project must verify the human decision and scope before

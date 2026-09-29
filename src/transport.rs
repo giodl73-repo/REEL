@@ -12,6 +12,14 @@ fn quantiles(mut values: Vec<f64>) -> Value {
     json!({"p10":at(0.1),"median":at(0.5),"p90":at(0.9)})
 }
 
+fn letters(value: &str) -> String {
+    value
+        .chars()
+        .filter(|c| c.is_alphabetic())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
 fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
     ensure!(
         field(job, "schema")? == "perform.score-transport-audit-job.v1",
@@ -133,6 +141,69 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
             "span_quarter_beats":span,"first_note_seconds":first_seconds,
             "syllable_span_seconds":syllable_seconds}));
     }
+    let mut recording_comparison = Value::Null;
+    if !job["recording_set"].is_null() {
+        let set = read_json(&asset_path(cache, &job["recording_set"])?)?;
+        ensure!(
+            field(&set, "schema")? == "perform.word-clock-set.v1"
+                && set["source_audio"] == binding["source_audio"]
+                && matches!(
+                    field(&set, "timing_method")?,
+                    "recording-alignment-clock" | "vocal-phone-clock"
+                ),
+            "recording clock differs from source"
+        );
+        let evidence = read_json(&asset_path(cache, &set["timing_evidence"])?)?;
+        ensure!(
+            evidence["source_audio"] == binding["source_audio"],
+            "recording timing evidence differs from source"
+        );
+        let events = evidence["events"]
+            .as_array()
+            .context("recording events missing")?;
+        ensure!(
+            events.len() == output_rows.len(),
+            "recording event count differs from score"
+        );
+        let mut durations = Vec::new();
+        let mut large_differences = 0_u64;
+        let mut review_required = 0_u64;
+        for (row, event) in output_rows.iter_mut().zip(events) {
+            ensure!(
+                letters(field(row, "lyric")?) == letters(field(event, "text")?),
+                "recording lyric order differs from score"
+            );
+            let start = event["start"].as_f64().context("recording start missing")?;
+            let end = event["end"].as_f64().context("recording end missing")?;
+            ensure!(
+                start.is_finite() && end.is_finite() && start >= 0.0 && end > start,
+                "invalid recording event span"
+            );
+            let seconds = end - start;
+            let score_seconds = row["syllable_span_seconds"].as_f64().unwrap();
+            let delta = seconds - score_seconds;
+            if delta.abs() > 0.15 {
+                large_differences += 1;
+            }
+            let needs_review = event["review_required"].as_bool().unwrap_or(false);
+            if needs_review {
+                review_required += 1;
+            }
+            row["recording_event_id"] = event["id"].clone();
+            row["recording_start_seconds"] = json!(start);
+            row["recording_end_seconds"] = json!(end);
+            row["recording_duration_seconds"] = json!(seconds);
+            row["recording_minus_score_span_seconds"] = json!(delta);
+            row["recording_clock_review_required"] = json!(needs_review);
+            durations.push(seconds);
+        }
+        recording_comparison = json!({"recording_set":job["recording_set"],
+            "timing_method":set["timing_method"],"event_count":durations.len(),
+            "review_required_event_count":review_required,
+            "duration_seconds":quantiles(durations),
+            "absolute_duration_difference_over_150ms_count":large_differences,
+            "claim_boundary":"Recording event spans are candidate timing evidence. A mismatch does not identify whether the score or alignment is wrong."});
+    }
     let thresholds = [0.08, 0.12, 0.15, 0.20];
     let screens=thresholds.iter().map(|threshold| json!({"threshold_seconds":threshold,
         "first_note_count_below":note_seconds.iter().filter(|value| **value < *threshold).count(),
@@ -156,6 +227,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         "syllable_span_seconds":quantiles(span_seconds),"short_slot_screens":screens,
         "shortest_syllables":shortest,"syllables":output_rows,
         "historical_alternative_count":superseded.map_or(0,Vec::len),
+        "recording_comparison":recording_comparison,
         "claim_boundary":"Exact selected transport evidence supplies absolute note durations without modifying unmarked source MusicXML. Threshold counts are technical screens, not a naturalness verdict, corrected score, or song approval."}),
     )
 }
@@ -232,6 +304,28 @@ mod tests {
             "transport_binding":data(&cache,&transport)});
         let result = report(&job, &cache, "job").unwrap();
         assert_eq!(result["lyric_event_count"], 2);
+        let evidence = data(
+            &cache,
+            &json!({"source_audio":audio,"events":[
+            {"id":"e1","text":"u","start":0.0,"end":0.5,"review_required":true},
+            {"id":"e2","text":"na","start":0.5,"end":0.7,"review_required":false}]}),
+        );
+        job["recording_set"] = data(
+            &cache,
+            &json!({"schema":"perform.word-clock-set.v1",
+            "source_audio":audio,"timing_method":"recording-alignment-clock",
+            "timing_evidence":evidence}),
+        );
+        let compared = report(&job, &cache, "job").unwrap();
+        assert_eq!(compared["recording_comparison"]["event_count"], 2);
+        assert_eq!(
+            compared["recording_comparison"]["review_required_event_count"],
+            1
+        );
+        assert_eq!(
+            compared["recording_comparison"]["absolute_duration_difference_over_150ms_count"],
+            1
+        );
         assert!(
             (result["syllables"][0]["first_note_seconds"]
                 .as_f64()
