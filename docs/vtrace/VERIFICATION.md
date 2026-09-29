@@ -333,3 +333,8 @@ pulse, converts two note spans to seconds, and rejects a missing decision
 excerpt or substituted score. Private selected-transport evidence is required
 before the result can describe a real song; threshold counts alone do not
 establish singability.
+The recording comparison fixture also checks two ordered acoustic events and
+their review flags, including a timing ledger without its own source-audio
+field. The clock set still binds the exact source and song. The private 32-song
+campaign audit covers 27 transport-compatible current scores; candidate timing
+boundaries and selected score edits remain unverified by this fixture.

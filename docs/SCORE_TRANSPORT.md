@@ -18,6 +18,11 @@ audit checks event count and lyric order, then reports each event's measured
 duration beside its score span, the candidate clock's review flags, and the
 count of discrepancies over 150 milliseconds. A discrepancy alone does not
 identify which clock is wrong.
+The summary also counts discrepancies whose recording event has no review flag,
+so candidate timing uncertainty can be separated from stronger listening leads.
+The clock set must bind the exact source recording and song. A timing ledger
+may omit a redundant source-audio field, but any source-audio field it does
+carry must match that binding.
 
 The source MusicXML and composer decision files remain unchanged. This
 contract does not assert that a named reviewer actually approved a supplied

@@ -147,6 +147,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         ensure!(
             field(&set, "schema")? == "perform.word-clock-set.v1"
                 && set["source_audio"] == binding["source_audio"]
+                && set["song"] == binding["song"]
                 && matches!(
                     field(&set, "timing_method")?,
                     "recording-alignment-clock" | "vocal-phone-clock"
@@ -155,9 +156,15 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         );
         let evidence = read_json(&asset_path(cache, &set["timing_evidence"])?)?;
         ensure!(
-            evidence["source_audio"] == binding["source_audio"],
-            "recording timing evidence differs from source"
+            evidence["song"] == set["song"],
+            "recording evidence song differs"
         );
+        if !evidence["source_audio"].is_null() {
+            ensure!(
+                evidence["source_audio"] == binding["source_audio"],
+                "recording timing evidence differs from source"
+            );
+        }
         let events = evidence["events"]
             .as_array()
             .context("recording events missing")?;
@@ -167,6 +174,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         );
         let mut durations = Vec::new();
         let mut large_differences = 0_u64;
+        let mut unflagged_large_differences = 0_u64;
         let mut review_required = 0_u64;
         for (row, event) in output_rows.iter_mut().zip(events) {
             ensure!(
@@ -182,10 +190,13 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
             let seconds = end - start;
             let score_seconds = row["syllable_span_seconds"].as_f64().unwrap();
             let delta = seconds - score_seconds;
+            let needs_review = event["review_required"].as_bool().unwrap_or(true);
             if delta.abs() > 0.15 {
                 large_differences += 1;
+                if !needs_review {
+                    unflagged_large_differences += 1;
+                }
             }
-            let needs_review = event["review_required"].as_bool().unwrap_or(false);
             if needs_review {
                 review_required += 1;
             }
@@ -202,6 +213,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
             "review_required_event_count":review_required,
             "duration_seconds":quantiles(durations),
             "absolute_duration_difference_over_150ms_count":large_differences,
+            "absolute_duration_difference_over_150ms_without_review_flag_count":unflagged_large_differences,
             "claim_boundary":"Recording event spans are candidate timing evidence. A mismatch does not identify whether the score or alignment is wrong."});
     }
     let thresholds = [0.08, 0.12, 0.15, 0.20];
@@ -306,14 +318,14 @@ mod tests {
         assert_eq!(result["lyric_event_count"], 2);
         let evidence = data(
             &cache,
-            &json!({"source_audio":audio,"events":[
+            &json!({"song":"Song","source_audio":audio,"events":[
             {"id":"e1","text":"u","start":0.0,"end":0.5,"review_required":true},
             {"id":"e2","text":"na","start":0.5,"end":0.7,"review_required":false}]}),
         );
         job["recording_set"] = data(
             &cache,
             &json!({"schema":"perform.word-clock-set.v1",
-            "source_audio":audio,"timing_method":"recording-alignment-clock",
+            "song":"Song","source_audio":audio,"timing_method":"recording-alignment-clock",
             "timing_evidence":evidence}),
         );
         let compared = report(&job, &cache, "job").unwrap();
@@ -325,6 +337,26 @@ mod tests {
         assert_eq!(
             compared["recording_comparison"]["absolute_duration_difference_over_150ms_count"],
             1
+        );
+        assert_eq!(
+            compared["recording_comparison"]["absolute_duration_difference_over_150ms_without_review_flag_count"],
+            0
+        );
+        let ledger_without_audio = data(
+            &cache,
+            &json!({"song":"Song","events":[
+            {"id":"e1","text":"u","start":0.0,"end":0.5,"review_required":true},
+            {"id":"e2","text":"na","start":0.5,"end":0.7,"review_required":false}]}),
+        );
+        job["recording_set"] = data(
+            &cache,
+            &json!({"schema":"perform.word-clock-set.v1",
+            "song":"Song","source_audio":audio,"timing_method":"recording-alignment-clock",
+            "timing_evidence":ledger_without_audio}),
+        );
+        assert_eq!(
+            report(&job, &cache, "job").unwrap()["recording_comparison"]["event_count"],
+            2
         );
         assert!(
             (result["syllables"][0]["first_note_seconds"]
