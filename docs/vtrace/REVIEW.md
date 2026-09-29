@@ -1,5 +1,13 @@
 # Foundation review record
 
+## Timing-method support for word prompts — 2026-09-28
+
+- **Score Evidence Reviewer:** A new external notation reference moved two private project prompts across the pooled threshold in opposite directions. The Rust report now shows a same-method baseline beside the pooled one and labels pooled-only and mixed-context-only results explicitly. It preserves the original pooled prompt so historical comparisons remain interpretable. Matching method names do not prove the clocks are independent or that either score needs repair.
+- **Reproducibility Reviewer:** The synthetic fixture makes three same-method references stay below a 0.2 threshold while one differently labeled reference pushes the pooled median over it. Rust verifies the same cached word sets and reports both calculations; the full 42-test suite passes.
+- **Musician Workflow Advocate:** A review queue can now distinguish corroborated same-method leads from pooled context. Source phrase listening and composer decision are still required before an edit.
+
+These are AI checklist findings, not human musical approval.
+
 ## Whole-corpus word slots — 2026-09-28
 
 - **Score Evidence Reviewer:** Every target event remains identified. The comparison uses the same spelling, syllable count and position and gives each other song one median. This is a duration contrast, not a score error; phrase stress and clock method can explain an outlier.

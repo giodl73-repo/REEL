@@ -432,6 +432,28 @@ pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> 
         let mixed_methods = methods
             .values()
             .any(|method| method != field(&target, "timing_method").unwrap());
+        let same_method_values = per_song
+            .iter()
+            .filter(|(song, _)| methods[*song] == field(&target, "timing_method").unwrap())
+            .map(|(_, value)| *value)
+            .collect::<Vec<_>>();
+        let same_method_baseline =
+            (same_method_values.len() >= minimum).then(|| median(same_method_values.clone()));
+        let same_method_difference = same_method_baseline.map(|value| target_share - value);
+        let same_method_prompt = same_method_difference.map(|value| value.abs() >= threshold);
+        let pooled_prompt = difference.abs() >= threshold;
+        let review_support = match (pooled_prompt, same_method_prompt) {
+            (true, Some(true))
+                if difference.signum() == same_method_difference.unwrap().signum() =>
+            {
+                "same-method-corroborated"
+            }
+            (true, Some(true)) => "same-method-direction-conflict",
+            (true, Some(false)) => "pooled-only",
+            (true, None) => "mixed-context-only",
+            (false, Some(true)) => "same-method-only",
+            (false, _) => "below-threshold",
+        };
         rows.push(
             json!({"target_word_id":word["id"],"target_event_ids":word["event_ids"],
             "target_start":target["verified_word_spans"][word["id"].as_str().unwrap()]["start"],
@@ -443,7 +465,12 @@ pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> 
             "reference_methods":methods,"reference_song_count":matches.len(),
             "reference_median_stress_share":baseline,"signed_difference":difference,
             "absolute_difference":difference.abs(),"mixed_timing_methods":mixed_methods,
-            "review_prompt":difference.abs() >= threshold}),
+            "same_method_reference_song_count":same_method_values.len(),
+            "same_method_reference_median_stress_share":same_method_baseline,
+            "same_method_signed_difference":same_method_difference,
+            "same_method_review_prompt":same_method_prompt,
+            "review_support":review_support,
+            "review_prompt":pooled_prompt}),
         );
     }
     rows.sort_by(|a, b| {
@@ -461,6 +488,18 @@ pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> 
         .iter()
         .filter(|row| row["review_prompt"] == true)
         .count();
+    let same_method_prompts = rows
+        .iter()
+        .filter(|row| row["same_method_review_prompt"] == true)
+        .count();
+    let mixed_context_only = rows
+        .iter()
+        .filter(|row| row["review_support"] == "mixed-context-only")
+        .count();
+    let pooled_only = rows
+        .iter()
+        .filter(|row| row["review_support"] == "pooled-only")
+        .count();
     Ok(
         json!({"schema":"perform.word-clock-comparison-report.v1","job_sha256":job_sha,
         "selection_state":"read-only-review-evidence",
@@ -476,7 +515,10 @@ pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> 
             "word_identity_status":set["word_identity_status"].as_str().unwrap_or("unspecified"),
             "excluded_event_count":set["excluded_event_ids"].as_array().map_or(0,Vec::len)})).collect::<Vec<_>>(),
         "minimum_reference_songs":minimum,"review_share_difference":threshold,
-        "comparison_count":rows.len(),"review_prompt_count":prompts,"comparisons":rows,
+        "comparison_count":rows.len(),"review_prompt_count":prompts,
+        "same_method_review_prompt_count":same_method_prompts,
+        "mixed_context_only_prompt_count":mixed_context_only,
+        "pooled_only_prompt_count":pooled_only,"comparisons":rows,
         "limits":["Syllable shares are review features; mixed timing methods are labeled, not equivalent.",
             "Word spelling, performed stress, score correctness and musical style require human review.",
             "No notes, lyrics, singer roles, source recordings or releases are changed."]}),
@@ -551,6 +593,18 @@ mod tests {
         assert_eq!(result["review_prompt_count"], 1);
         assert_eq!(result["comparisons"][0]["mixed_timing_methods"], true);
         assert_eq!(
+            result["comparisons"][0]["same_method_reference_song_count"],
+            1
+        );
+        assert_eq!(
+            result["comparisons"][0]["same_method_review_prompt"],
+            Value::Null
+        );
+        assert_eq!(
+            result["comparisons"][0]["review_support"],
+            "mixed-context-only"
+        );
+        assert_eq!(
             result["comparisons"][0]["target_event_ids"],
             json!(["a", "b"])
         );
@@ -579,6 +633,38 @@ mod tests {
         excluded_job["sources"][2]["set"] =
             fixture(&cache, &serde_json::to_vec(&conflicting).unwrap());
         assert!(report(&excluded_job, &cache, "synthetic").is_err());
+    }
+
+    #[test]
+    fn same_method_readout_exposes_a_pooled_only_prompt() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let cache = std::env::temp_dir().join(format!(
+            "perform-method-baseline-{}-{nonce}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&cache).unwrap();
+        let target = word_set(&cache, "target", "candidate-score-clock", [0.15, 0.85]);
+        let a = word_set(&cache, "a", "candidate-score-clock", [0.3, 0.7]);
+        let b = word_set(&cache, "b", "candidate-score-clock", [0.333, 0.667]);
+        let c = word_set(&cache, "c", "candidate-score-clock", [0.4, 0.6]);
+        let external = word_set(&cache, "external", "vocal-phone-clock", [0.8, 0.2]);
+        let job = json!({"schema":"perform.word-clock-comparison-job.v1",
+            "minimum_reference_songs":2,"review_share_difference":0.2,
+            "sources":[{"id":"target","role":"target","set":target},
+                {"id":"a","role":"reference","set":a},
+                {"id":"b","role":"reference","set":b},
+                {"id":"c","role":"reference","set":c},
+                {"id":"external","role":"reference","set":external}]});
+        let result = report(&job, &cache, "synthetic").unwrap();
+        let row = &result["comparisons"][0];
+        assert_eq!(row["review_prompt"], true);
+        assert_eq!(row["same_method_reference_song_count"], 3);
+        assert_eq!(row["same_method_review_prompt"], false);
+        assert_eq!(row["review_support"], "pooled-only");
+        assert_eq!(result["pooled_only_prompt_count"], 1);
     }
 
     #[test]

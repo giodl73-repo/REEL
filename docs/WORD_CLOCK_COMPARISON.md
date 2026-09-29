@@ -4,6 +4,8 @@
 
 Words join only when lowercase accented spelling, syllable count and stress index match. Each reference song contributes its median stressed-syllable share once, even if a word repeats. The result includes the timing method of every reference, a mixed-method flag, all qualifying differences, and prompts above the job's threshold. Its stress index is an input claim, not a model judgment of performed stress. The command does not compare pitch, determine natural phrasing, or edit a score.
 
+Each row also recomputes a baseline from reference songs whose declared timing method matches the target. `same_method_reference_song_count`, its median and signed difference remain null or below threshold when there are too few comparable references. `review_support` distinguishes `same-method-corroborated`, `pooled-only`, `mixed-context-only`, `same-method-only`, `same-method-direction-conflict`, and `below-threshold`. The existing pooled `review_prompt` and count remain unchanged for compatibility. A same-method label does not prove independent measurements or musical correctness; it only makes a pooled-method threshold flip visible.
+
 Each comparison row retains `target_event_ids` and `reference_occurrences` by
 song. A reference occurrence carries its word ID, event IDs and stressed-slot
 share. These exact links let a reviewer find the source phrase behind a median
