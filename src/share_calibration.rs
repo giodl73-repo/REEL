@@ -225,6 +225,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         let mut gained = 0;
         let mut incompatible = 0;
         let mut supported_survivors = 0;
+        let mut supported_unchanged_survivors = 0;
         let mut review_survivors = 0;
         let mut unassessed_survivors = 0;
         for row in result["comparisons"]
@@ -268,6 +269,31 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
             };
             let (primary_start, primary_end) = span(primary_evidence)?;
             let (alternate_start, alternate_end) = span(&alternate_evidence)?;
+            let mut max_event_boundary_shift = 0.0_f64;
+            for id in ids {
+                let primary = primary_evidence["events"]
+                    .as_array()
+                    .context("primary timing evidence has no events")?
+                    .iter()
+                    .find(|event| event["id"] == *id || event["event_id"] == *id)
+                    .context("primary event missing")?;
+                let alternate = alternate_evidence["events"]
+                    .as_array()
+                    .context("alternate timing evidence has no events")?
+                    .iter()
+                    .find(|event| event["id"] == *id || event["event_id"] == *id)
+                    .context("alternate event missing")?;
+                for edge in ["start", "end"] {
+                    let left = primary[edge]
+                        .as_f64()
+                        .context("primary event edge missing")?;
+                    let right = alternate[edge]
+                        .as_f64()
+                        .context("alternate event edge missing")?;
+                    max_event_boundary_shift = max_event_boundary_shift.max((left - right).abs());
+                }
+            }
+            let event_clock_unchanged = max_event_boundary_shift <= 0.002;
             let alternate_events = alternate_evidence["events"]
                 .as_array()
                 .context("alternate timing evidence has no events")?;
@@ -322,7 +348,12 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
             } else if was_prompt && now_prompt {
                 stable += 1;
                 match join_quality {
-                    "supported-candidate" => supported_survivors += 1,
+                    "supported-candidate" => {
+                        supported_survivors += 1;
+                        if event_clock_unchanged {
+                            supported_unchanged_survivors += 1;
+                        }
+                    }
                     "review-required" => review_survivors += 1,
                     _ => unassessed_survivors += 1,
                 }
@@ -344,6 +375,8 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
                 "primary_word_span_seconds":[primary_start,primary_end],
                 "alternate_word_span_seconds":[alternate_start,alternate_end],
                 "occurrence_span_compatible":compatible,
+                "max_event_boundary_shift_seconds":max_event_boundary_shift,
+                "event_clock_unchanged_within_2ms":event_clock_unchanged,
                 "alternate_join_statuses":join_statuses,
                 "alternate_join_quality":join_quality,
                 "prompt_stability":status
@@ -353,6 +386,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         result["clock_sensitivity_summary"] = json!({"survives":stable,"disappears":lost,
             "appears":gained,"incompatible_occurrence_span":incompatible,
             "survives_with_supported_candidate_joins":supported_survivors,
+            "survives_with_supported_joins_and_unchanged_clock":supported_unchanged_survivors,
             "survives_with_review_required_joins":review_survivors,
             "survives_with_unassessed_joins":unassessed_survivors});
     }
@@ -479,6 +513,14 @@ mod tests {
         assert_eq!(
             survivor["clock_sensitivity_summary"]["survives_with_supported_candidate_joins"],
             1
+        );
+        assert_eq!(
+            survivor["clock_sensitivity_summary"]["survives_with_supported_joins_and_unchanged_clock"],
+            1
+        );
+        assert_eq!(
+            survivor["comparisons"][0]["clock_sensitivity"]["event_clock_unchanged_within_2ms"],
+            true
         );
         alternate_set["words"][0]["syllable_seconds"] = json!([0.5, 0.5]);
         let moved_evidence = json!({"events":[{"id":"e1","text":"u","start":4.0,"end":4.5},

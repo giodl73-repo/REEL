@@ -23,6 +23,10 @@ per-syllable join status and review flag. Surviving prompts are partitioned
 into supported candidates, review-required joins, and unassessed joins. This
 keeps disputed boundaries visible in the product report while preserving the
 source-listening and composer gates.
+The report now also names the maximum start/end shift for a word's exact
+events and counts supported-join survivors whose boundaries are unchanged
+within 2 ms. This prevents a surviving share prompt with moved syllable
+boundaries from entering the strict first-listening queue silently.
 
 Rust `compare-score-recording-shares` now verifies a cached notation rhythm
 report, exact score/source-audio binding, and full ordered recording event

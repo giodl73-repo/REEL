@@ -34,6 +34,10 @@ per-event `join_status` and `review_required`, the report carries those exact
 statuses and groups surviving prompts as `supported-candidate`,
 `review-required`, or `unassessed`. A supported candidate is still a machine
 alignment; source listening and composer review remain necessary.
+The report also exposes the largest per-event start/end shift between the two
+clocks and marks whether every boundary stays within 2 ms. A separate summary
+count identifies supported-join survivors whose event clocks are unchanged by
+that tolerance; this is a stricter listening priority, not an accuracy claim.
 
 A synthetic two-syllable fixture checks a large difference and rejects changed
 lyric order and source audio. The private CAIMITOS pilot compares 33 words in
