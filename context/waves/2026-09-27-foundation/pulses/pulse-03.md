@@ -9,6 +9,16 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+The Rust `prepare-score` command now verifies cached song-session, imported
+score, candidate and source assets; applies saved edits without changing the
+import; exports singer-free USTX; and caches the outputs with a technical-only
+receipt. The synthetic fixture covers a lengthened syllable and two singer
+lanes, plus stale hash, phonetic-hint, overlap and overwrite refusals. On the
+private Guajiro passage, both Spanish and English effective scores and parsed
+USTX matched the existing Python preview outputs exactly; the English case
+included its saved pitch edit. This moves score preparation into the Rust
+runtime while singer selection and audible quality remain open.
+
 The synthetic two-lane fixture still emits separate prompts for all four
 seeded cases. Candidate edit/export tests preserve imported source bytes. The
 workbench now accepts a hash-verified whole-song assembly receipt as a fourth

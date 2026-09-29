@@ -233,6 +233,19 @@ but are not transferred to a singer until a phonemizer and voice are chosen.
 The owning project must cache and register these private derivatives before
 another producer uses them.
 
+The Rust score-preparation path applies a saved candidate and writes a
+cache-verified effective score, singer-free USTX, and receipt:
+
+```powershell
+cargo run --locked -- prepare-score <session.json> <performance-score.json> <score-candidate.json> <project-cache> <new-output-directory>
+```
+
+All three input files and every session source must already be present in the
+cache. The command rejects stale score hashes, invalid source links, overlapping
+notes in one singer lane, and phonetic hints that need a chosen singer. It never
+edits the imported score. Its `technical-audition-only` receipt is an interchange
+record, not a singer assignment or approval of a score or performance.
+
 ## Whole-song audition
 
 After rendering and mixing each passage, create a

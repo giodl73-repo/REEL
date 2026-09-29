@@ -1,5 +1,17 @@
 # Foundation verification plan
 
+## Rust score preparation — 2026-09-28
+
+`prepare-score` now verifies cached session, imported score, candidate, and
+session sources before applying score edits and exporting singer-free USTX. A
+synthetic two-lane fixture checks a lengthened syllable, exact source binding,
+phonetic-hint refusal, lane overlap refusal, and output overwrite refusal.
+The private Guajiro pilot produced effective-score JSON and parsed USTX equal
+to the existing Python previews for both the 62-note Spanish passage and the
+61-note English passage with its saved pitch edit. That establishes interchange
+parity for those inputs; engine render, audible phrasing and composer selection
+remain separate evidence.
+
 ## Word identity and omission verification — 2026-09-28
 
 The word-clock set contract now allows explicit `reviewed`, `candidate`, or `unspecified` wording status and a list of excluded timing events. Rust rejects excluded IDs that are absent, duplicated or used by a compared word; the existing exact duration checks remain. Private CAIMITOS proofs accepted a 110-of-120-event *¿Por qué vuelan?* reviewed-form subset with ten excluded candidate repeat events, and an 85-event *De colores* candidate exact-text join. This verifies bounded input handling, not sung form or wording approval.
