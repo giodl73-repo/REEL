@@ -102,6 +102,9 @@ syllable spans. Its report is read-only review evidence, not a correction.
 The [word clock comparison command](docs/WORD_CLOCK_COMPARISON.md) checks exact
 event clocks and compares common two- and three-syllable words across songs.
 It labels score and vocal timing methods separately and emits listening prompts.
+The [short note slot comparison](docs/SHORT_SLOT_COMPARISON.md) connects a V2
+dry-audit note to its full performed word and syllable position, then gives
+each other source-current song one median slot without editing the score.
 The [score-to-recording calibration](docs/WORD_CLOCK_COMPARISON.md#score-to-recording-calibration)
 checks a score word set against a cache-bound recording word/phone ledger,
 preserving repeated-word order and excluding unresolved phones from prompts.

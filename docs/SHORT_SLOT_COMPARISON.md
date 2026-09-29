@@ -1,0 +1,7 @@
+# Exact short note slot comparison
+
+`cargo run --locked -- compare-short-slots JOB CACHE OUTPUT` joins a V2 dry-audit short note to its exact source event, performed word and syllable position. A project supplies a cache-pinned [job](../schemas/short-slot-comparison-job-v1.schema.json) and [word-slot corpus](../schemas/word-slot-corpus-v1.schema.json). Rust rechecks the original session, candidate, mix job, dry render chain, score note links, target source audio/score, every corpus source asset, and each word's event coverage before writing a cached report.
+
+For a matching word and syllable position, each other song contributes one median quarter-beat slot. The report keeps its exact word/event occurrences and source recording, the target's current note duration, the older corpus slot duration, and whether that note was edited relative to the corpus. A note with multiple source events or no word link stays visible as an unresolved row. Fewer than the requested number of other songs yields no median or rank.
+
+The V1 corpus currently accepts source-current owner song candidates with declared quarter BPM and candidate ledger clocks. This is descriptive context. A rank is not a score error probability: phrase position, singer, style, clock method, source separation and unreviewed word joins can change the interpretation. The command makes no note edit or take selection. Public research notation can be added later with its own clock basis and rights validation, rather than silently mixing engraved and recording-derived lengths.
