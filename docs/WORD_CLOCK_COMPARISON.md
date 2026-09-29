@@ -13,3 +13,24 @@ Accepted timing methods are `candidate-score-clock`, `vocal-phone-clock`, `recor
 For a multi-verse MusicXML reference, `notation_binding.lyric_verse` must match the selected layer in the pinned rhythm report. A missing or different verse selector fails validation; this prevents a word set from silently borrowing timings from another lyric layer.
 
 A word set may declare `word_identity_status` as `reviewed`, `candidate`, or `unspecified` and list `excluded_event_ids`. The command verifies exclusions exist in the timing ledger and are not reused by compared words. The report carries these labels and counts so a candidate text join or disputed repeat cannot look like reviewed wording. Older sets without a label report `unspecified`.
+
+## Score-to-recording calibration
+
+`cargo run --locked -- calibrate-word-clocks JOB CACHE OUTPUT` compares one
+score word set to a recording word/phone ledger for the same cached audio.
+The project supplies a
+[`perform.recording-word-ledger.v1`](../schemas/recording-word-ledger-v1.schema.json)
+and a [calibration job](../schemas/score-recording-calibration-job-v1.schema.json).
+The command reuses the strict word-set validator, verifies job and ledger
+cache objects, requires identical source-audio identity, and matches words
+monotonically by exact accented lexical key. Repeated words remain separate
+occurrences. It rejects missing or overlapping phones, changed audio,
+unmatched score words, and output overwrite.
+
+For each matched word, the report records score and recording durations,
+their ratio, the dominant phone, an unresolved-phone flag, and a terminal
+consonant boundary flag. `spn`, `SPN`, and `<unk>` words remain visible but
+do not enter the median or threshold queue. A long consonant is a boundary
+review cue, never an automatic correction. The recording ledger's word and
+phone boundaries are project evidence with their own review status; this
+command cannot make an alignment or musical decision authoritative.

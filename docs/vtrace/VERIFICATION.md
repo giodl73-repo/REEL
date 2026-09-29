@@ -1,5 +1,17 @@
 # Foundation verification plan
 
+## Score to recording calibration — 2026-09-28
+
+Rust `calibrate-word-clocks` verifies a cached score set, a same-audio
+recording word/phone ledger, and the job; it retains repeated occurrence
+order and excludes unresolved `spn` phones from duration prompts. Synthetic
+tests cover repeats, changed audio and a changed uncached job. A private
+Pregón pilot matched the prior 47 score word rows, four unresolved-phone
+exclusions, 43 eligible durations and six prompts. The pilot also exposed a
+trailing MFA word label over blank-phone silence, which the project adapter
+records and excludes. These are technical checks, not listening or score
+approval.
+
 ## Rust score preparation — 2026-09-28
 
 `prepare-score` now verifies cached session, imported score, candidate, and

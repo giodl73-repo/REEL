@@ -9,6 +9,15 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust `calibrate-word-clocks` now compares a validated score word set with a
+cache-bound recording word/phone ledger on the same source audio. It preserves
+repeat order, excludes unresolved phone labels from numeric prompts and marks
+long terminal consonant assignments for boundary review. Synthetic repeat,
+source mismatch and cached-job tests pass. The private Pregón adapter reproduces
+all 47 prior word matches, four exclusions and six prompts; one trailing MFA
+word label over blank-phone silence is separately discarded. No score edit or
+musical selection follows this arithmetic check.
+
 The editor's saved-candidate preview now invokes Rust `prepare-score` and
 retains its cache-verified receipt in the versioned plan. The Rust executable
 hash contributes to preview identity. Synthetic preview tests pass with a

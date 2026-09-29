@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PERFORM score to recording word calibration job V1",
+  "type": "object",
+  "required": ["schema", "score_set", "recording_ledger", "ratio_lower", "ratio_upper"],
+  "properties": {
+    "schema": {"const": "perform.score-recording-calibration-job.v1"},
+    "score_set": {"$ref": "#/$defs/asset"},
+    "recording_ledger": {"$ref": "#/$defs/asset"},
+    "ratio_lower": {"type": "number", "exclusiveMinimum": 0},
+    "ratio_upper": {"type": "number", "exclusiveMinimum": 0}
+  },
+  "$defs": {"asset": {"type": "object", "required": ["sha256", "bytes", "cache_uri"],
+    "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+      "bytes": {"type": "integer", "minimum": 1},
+      "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}}}},
+  "additionalProperties": false
+}

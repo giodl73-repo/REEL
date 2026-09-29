@@ -31,7 +31,7 @@ fn word_durations(word: &Value, method: &str) -> Result<Vec<f64>> {
         .collect()
 }
 
-fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
+pub(crate) fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
     let path = asset_path(cache, &source["set"]).context("verify word clock set")?;
     let set = read_json(&path)?;
     ensure!(

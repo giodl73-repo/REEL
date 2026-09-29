@@ -97,6 +97,9 @@ syllable spans. Its report is read-only review evidence, not a correction.
 The [word clock comparison command](docs/WORD_CLOCK_COMPARISON.md) checks exact
 event clocks and compares common two- and three-syllable words across songs.
 It labels score and vocal timing methods separately and emits listening prompts.
+The [score-to-recording calibration](docs/WORD_CLOCK_COMPARISON.md#score-to-recording-calibration)
+checks a score word set against a cache-bound recording word/phone ledger,
+preserving repeated-word order and excluding unresolved phones from prompts.
 
 The first local workbench is implemented: a cache-verified song-session import,
 candidate edit ledger, conservative event screens, and a browser passage viewer
