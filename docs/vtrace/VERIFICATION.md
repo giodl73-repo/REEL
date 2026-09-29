@@ -1,5 +1,15 @@
 # Foundation verification plan
 
+## Score/recording stressed-share comparison — 2026-09-29
+
+Rust `compare-score-recording-shares` verifies a cached score rhythm report,
+score/source-audio binding, recording word set, and every lyric-event position
+before calculating within-word stressed shares. The synthetic test compares
+equal score beats with unequal recording seconds and rejects changed lyric
+order or bound audio. The private CAIMITOS five-song pass compares 168 words
+and produces 46 listening prompts. Numeric differences are not score defects;
+source listening, word identity review and held-out evaluation remain open.
+
 ## MusicXML voice selection — 2026-09-29
 
 The rhythm corpus job may pin `voice_id` inside an exact cached MusicXML part.

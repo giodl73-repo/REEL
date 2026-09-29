@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PERFORM score recording share job v1",
+  "type": "object",
+  "required": ["schema", "rhythm_report", "source_id", "score_binding", "recording_set", "review_share_difference"],
+  "properties": {
+    "schema": {"const": "perform.score-recording-share-job.v1"},
+    "rhythm_report": {"$ref": "#/$defs/asset"},
+    "source_id": {"type": "string", "minLength": 1},
+    "score_binding": {"$ref": "#/$defs/asset"},
+    "recording_set": {"$ref": "#/$defs/asset"},
+    "review_share_difference": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "required": ["sha256", "bytes", "cache_uri"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}
+      }
+    }
+  },
+  "additionalProperties": false
+}

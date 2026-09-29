@@ -33,6 +33,10 @@ The Rust word clock command compares cache-bound event durations for matching
 two- and three-syllable words across songs while retaining each timing method.
 It emits review prompts, not correction proposals; performed stress and phrase
 quality still need listening and held-out evaluation.
+The Rust [score/recording share command](docs/SCORE_RECORDING_SHARES.md) also
+compares verified notation beats with recording seconds within one song, after
+checking the complete ordered lyric sequence and exact source-audio binding.
+Its threshold is a listening queue, not a score edit.
 
 ## Non-goals for the first wave
 

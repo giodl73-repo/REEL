@@ -1,5 +1,11 @@
 # Foundation review record
 
+## Score/recording stressed-share comparison — 2026-09-29
+
+- **Score Evidence Reviewer:** The command requires the full score lyric event order to match the recording evidence before comparing a word. Beat-relative score shares and second-relative recording shares remain separately labeled. The private five-song pass has 168 words and 46 listening prompts, including three repeated *Olas perdidas* `viento` words. Uniform note values and source-aligned singing differ, but no score edit is selected.
+- **Reproducibility Reviewer:** The score, source package, original audio, Rust rhythm report, recording set and job are cache verified. A synthetic test catches changed lyric order and an audio mismatch.
+- **Musician Workflow Advocate:** Repeated-word differences offer source-listening priorities. The editor still needs phrase audio, alignment-confidence display and a saved candidate rhythm change before a musician can compare an A/B render.
+
 ## Explicit MusicXML voice selection — 2026-09-29
 
 - **Score Evidence Reviewer:** The private *Palabras y más palabras* draft contains a lyricless second voice inside its vocal part. Explicit `voice_id` now permits reading the first voice while rejecting any lyric text on skipped voices. This exposes 31 whole-word lyric events against 118 performed syllables, including two `una` labels with no separate `u`/`na` underlay. This is a score preparation gap, not permission to infer syllable assignments.

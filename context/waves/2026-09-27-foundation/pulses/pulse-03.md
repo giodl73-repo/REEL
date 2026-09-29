@@ -9,6 +9,15 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust `compare-score-recording-shares` now verifies a cached notation rhythm
+report, exact score/source-audio binding, and full ordered recording event
+clock before comparing stressed-syllable shares. A synthetic fixture rejects
+changed lyric order and audio binding. Private CAIMITOS pilots compare the
+current *Palabras y más palabras* score with its recording and extend the
+same method to five uniform-note candidate scores. The 168-word five-song
+pass yields 46 threshold listening prompts. No candidate score is selected or
+changed by this arithmetic.
+
 Rust `analyze-rhythm-corpus` now accepts an explicit MusicXML `voice_id` when a
 single vocal part contains more than one voice. It follows the selected note
 stream through backup/forward moves and refuses to hide lyrics on another
