@@ -1,5 +1,13 @@
 # Foundation review record
 
+## Word-clock method sensitivity — 2026-09-28
+
+- **Score Evidence Reviewer:** A large stressed-slot contrast can reverse when the same recorded word receives another supported internal syllable boundary. The new command preserves both results and marks the reversal for boundary review; it never selects a score correction.
+- **Reproducibility Reviewer:** Rust recomputes two cache-pinned comparison jobs, verifies every song set again, then requires identical target audio/events and reference audio/occurrence IDs. Synthetic changed-audio and changed-reference-word cases fail.
+- **Musician Workflow Advocate:** The report gives a clear boundary-method review state, but hearing the original and isolated vocal remains the musician's next action.
+
+These are role checklist findings, not human musical approval.
+
 ## Cross-song occurrence links — 2026-09-28
 
 - **Score Evidence Reviewer:** Each comparison now carries the target event IDs and every reference occurrence's word/event IDs and share. A reviewer can locate the phrases behind a repeated-word median and inspect disputed timing joins. A matched source clock is still a candidate, not a corrected score.

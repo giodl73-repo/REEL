@@ -21,6 +21,7 @@ mod pitch;
 mod proof;
 mod roles;
 mod score;
+mod sensitivity;
 mod word_clock;
 
 fn digest(path: &Path) -> Result<String> {
@@ -369,12 +370,13 @@ fn main() -> Result<()> {
         Some("compare-phrase") => proof::compare_phrase(&args),
         Some("analyze-rhythm-corpus") => corpus::analyze_rhythm_corpus(&args),
         Some("compare-word-clocks") => word_clock::compare_word_clocks(&args),
+        Some("compare-word-clock-methods") => sensitivity::compare_word_clock_methods(&args),
         Some("calibrate-word-clocks") => calibration::calibrate_word_clocks(&args),
         Some("audit-dry") => dry::audit_dry(&args),
         Some("mix-passage") => mix::mix_passage(&args),
         Some("assemble-song") => assembly::assemble_song(&args),
         _ => bail!(
-            "usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR | perform prepare-score SESSION SCORE SCORE_CANDIDATE CACHE OUTPUT_DIR | perform suggest-roles SESSION SCORE EVIDENCE DECISION CACHE CANDIDATE REPORT | perform review-notes SESSION SCORE PITCH_AUDIT CACHE OUTPUT | perform track-pyin SESSION SCORE CACHE START END OUTPUT | perform track-crepe SESSION SCORE MODEL_RECORD RUNTIME_RECORD RUNTIME_DLL CACHE START END OUTPUT | perform compare-phrase SESSION SCORE PYIN_TRACK CREPE_TRACK PHONE_LEDGER HUMAN_FORM CACHE FFMPEG OUTPUT | perform analyze-rhythm-corpus JOB CACHE OUTPUT | perform compare-word-clocks JOB CACHE OUTPUT | perform calibrate-word-clocks JOB CACHE OUTPUT | perform audit-dry SESSION CANDIDATE MIX_JOB CACHE OUTPUT | perform mix-passage SESSION CANDIDATE MIX_JOB CACHE OUTPUT_DIR | perform assemble-song JOB CACHE OUTPUT_DIR"
+            "usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR | perform prepare-score SESSION SCORE SCORE_CANDIDATE CACHE OUTPUT_DIR | perform suggest-roles SESSION SCORE EVIDENCE DECISION CACHE CANDIDATE REPORT | perform review-notes SESSION SCORE PITCH_AUDIT CACHE OUTPUT | perform track-pyin SESSION SCORE CACHE START END OUTPUT | perform track-crepe SESSION SCORE MODEL_RECORD RUNTIME_RECORD RUNTIME_DLL CACHE START END OUTPUT | perform compare-phrase SESSION SCORE PYIN_TRACK CREPE_TRACK PHONE_LEDGER HUMAN_FORM CACHE FFMPEG OUTPUT | perform analyze-rhythm-corpus JOB CACHE OUTPUT | perform compare-word-clocks JOB CACHE OUTPUT | perform compare-word-clock-methods JOB CACHE OUTPUT | perform calibrate-word-clocks JOB CACHE OUTPUT | perform audit-dry SESSION CANDIDATE MIX_JOB CACHE OUTPUT | perform mix-passage SESSION CANDIDATE MIX_JOB CACHE OUTPUT_DIR | perform assemble-song JOB CACHE OUTPUT_DIR"
         ),
     }
 }

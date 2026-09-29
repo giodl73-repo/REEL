@@ -9,6 +9,15 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust `compare-word-clock-methods` now recomputes two cached word-clock jobs
+for the same target word and requires unchanged selected recordings and exact
+reference occurrence identities. It reports sign and threshold stability, so
+a boundary-method reversal does not enter a score-repair queue as if the
+stressed-slot difference were robust. A synthetic reversal passes; changed
+source audio or reference word identity fails. The private *El lamento del
+monte* `para` case motivated this product gate; its two clock methods remain
+machine candidates, not composer decisions.
+
 The cross-song Rust word-clock report now retains each target's event IDs and
 every matched reference occurrence's word ID, event IDs and stressed-slot share.
 The one-median-per-song arithmetic remains unchanged. This exposes the exact

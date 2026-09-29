@@ -317,7 +317,7 @@ pub(crate) fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
     Ok(set)
 }
 
-fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
+pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
     ensure!(
         field(job, "schema")? == "perform.word-clock-comparison-job.v1",
         "wrong job schema"
@@ -452,7 +452,8 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
     Ok(
         json!({"schema":"perform.word-clock-comparison-report.v1","job_sha256":job_sha,
         "selection_state":"read-only-review-evidence",
-        "target_song":target["song"],"target_timing_method":target["timing_method"],
+        "target_song":target["song"],"target_source_audio":target["source_audio"],
+        "target_timing_method":target["timing_method"],
         "target_word_identity_status":target["word_identity_status"].as_str().unwrap_or("unspecified"),
         "target_excluded_event_count":target["excluded_event_ids"].as_array().map_or(0,Vec::len),
         "target_notation_binding":target["notation_binding"],

@@ -10,6 +10,17 @@ share. These exact links let a reviewer find the source phrase behind a median
 and inspect disputed joins or repeated words; the median still gives one vote
 per reference song.
 
+`cargo run --locked -- compare-word-clock-methods JOB CACHE OUTPUT` checks a
+single target word under two cached comparison jobs. It recomputes both Rust
+reports from their cache-verified song sets, requires the same selected source
+recordings, target events, exact reference word occurrences, spelling, syllable
+count and stress index, then reports both signed differences and whether their
+direction and threshold status survive the method change. A direction reversal
+or threshold change is `boundary-method-review`; a stable direction is still a
+listening cue. The job uses
+[`perform.word-clock-method-comparison-job.v1`](../schemas/word-clock-method-comparison-job-v1.schema.json)
+and produces a cached report without editing either score or recording.
+
 Accepted timing methods are `candidate-score-clock`, `vocal-phone-clock`, `recording-alignment-clock`, `selected-notation-clock`, and `research-notation-beat-clock`. Project song sets require source audio and timing evidence; a licensed external score may omit source audio because it has no linked recording. Product code verifies hashes and clocks, not creative selection, consent, the truth of a source's lyrics, or whether two methods measure the same physical event. Private song sets and recordings remain in their owning project.
 
 `selected-notation-clock` uses an owner-selected MusicXML singer sheet. It requires a pinned Rust rhythm-corpus report and source ID. The word-clock command verifies that source's selected score and receipt match the timing evidence, then checks complete derived lyric-event coverage in source order, exact event identity and lyric text, and each span duration against the selected score analysis. Syllables in one compared word must be consecutive lyric events. Its event clock is score-relative; it does not assert that those seconds align with the selected recording. Word boundaries still require their own documented join.
