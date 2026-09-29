@@ -9,6 +9,8 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Role-labeled OpenUtau profiles now require a matching `vocal_role` in the cached singer model bundle and a cache-pinned provider-source evidence record tied to the same model and singer IDs. `bind-role` refuses mismatched or missing evidence, and `render-openutau` checks the verified role against the engine job. This fixes a real *Olas perdidas* casting error: the provider identifies Kuroki Kasori as male and the nJokis model as Spanish-capable, while the earlier package had labeled it female. The old female job is superseded; a corrected private male job binds the 20 response notes. No audio was rendered. The female lane, audible ensemble structure, score quality, commercial permission and singer selection remain open.
+
 Rust singer binding now checks every selected USTX note's tick position and
 duration against the cached effective score and session passage start, using
 the same rounding function as score export. This applies to both single-lane
@@ -18,15 +20,15 @@ still agree. Real-song compatibility remains a separate integration check;
 the guard does not evaluate melody quality or sung phrasing.
 
 The private *Olas perdidas* 28-note Spanish passage exercised `prepare-score`
-with 8 female and 20 male-response notes and `bind-role` with the registered
-Kasori synthetic female profile. The bound USTX retains the eight female
-notes unchanged. This found a Rust singer-ID restriction that rejected the
+with 8 female and 20 male-response notes. Its original `bind-role` job used a
+miscased Kasori female profile and is superseded by the provider-pinned male
+binding described above. That original run found a Rust singer-ID restriction that rejected the
 installed ID `Kuroki-Kasori-nJ-0.2.1`; binding and rendering now accept a
 versioned ID that starts with an alphanumeric character and contains only
 alphanumerics, dots, underscores or hyphens. Path components remain refused.
 No vocal render followed: the female P011 pitch evidence has a separate
-source-contamination warning, and no registered local Spanish male synthetic
-profile was found for the response. The human response role is recorded, while
+source-contamination warning. The later role correction found that the
+installed Kasori model itself is a Spanish-capable male synthetic singer. The human response role is recorded, while
 audible ensemble layering remains open.
 
 Rust `bind-role` now extracts one male or female lane from a cache-verified

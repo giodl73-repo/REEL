@@ -15,6 +15,45 @@ fn checked_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
 }
 
+pub(crate) fn verify_singer_role(
+    profile: &Value,
+    singer: &Value,
+    cache: &Path,
+) -> Result<Option<String>> {
+    let Some(role) = profile.get("role").and_then(Value::as_str) else {
+        return Ok(None);
+    };
+    ensure!(
+        matches!(role, "male" | "female"),
+        "unsupported singer profile role"
+    );
+    ensure!(
+        singer["vocal_role"] == role,
+        "singer model role differs from profile"
+    );
+    let evidence: Value = read_json(&asset_path(cache, &singer["role_evidence"])?)?;
+    ensure!(
+        field(&evidence, "schema")? == "perform.singer-role-evidence.v1"
+            && evidence["vocal_role"] == role
+            && evidence["model_id"] == singer["model_id"]
+            && evidence["singer_id"] == profile["singer_id"]
+            && field(&evidence, "evidence_state")? == "provider-source-recorded",
+        "singer role evidence differs from model or profile"
+    );
+    let sources = evidence["provider_sources"]
+        .as_array()
+        .context("missing provider role sources")?;
+    ensure!(!sources.is_empty(), "missing provider role sources");
+    for source in sources {
+        ensure!(
+            field(source, "url")?.starts_with("https://"),
+            "invalid provider role source URL"
+        );
+        asset_path(cache, &source["snapshot"])?;
+    }
+    Ok(Some(role.to_owned()))
+}
+
 fn bind(
     preparation: &Value,
     profile: &Value,
@@ -84,6 +123,7 @@ fn bind(
             && field(&vocoder, "selection_state")? == "technical-audition-only",
         "invalid synthetic model bundles"
     );
+    verify_singer_role(profile, &singer, cache)?;
     let source: Value = serde_yaml::from_str(&fs::read_to_string(asset_path(
         cache,
         &preparation["singer_free_ustx"],
@@ -250,6 +290,7 @@ fn bind_singer_impl(args: &[String], role: Option<&str>) -> Result<()> {
     ustx_asset["logical_id"] = json!(ustx_id);
     let job = json!({"schema":"perform.openutau-job.v1","job_id":format!("bind-{}", &digest(&ustx_path)?[..20]),
         "selection_state":"technical-audition-only","language":profile["language"],
+        "role":profile["role"],
         "singer_id":profile["singer_id"],"voice_color":profile["voice_color"],
         "singer_model_id":metadata["singer_model_id"],"vocoder_model_id":metadata["vocoder_model_id"],
         "singer_bundle_sha256":profile["singer_bundle"]["sha256"],
@@ -346,6 +387,16 @@ mod tests {
         );
         let mut female = profile.clone();
         female["role"] = json!("female");
+        let evidence = cached(&cache, serde_json::to_string(&json!({
+            "schema":"perform.singer-role-evidence.v1","evidence_state":"provider-source-recorded",
+            "singer_id":"singer1","model_id":"test-singer","vocal_role":"female",
+            "provider_sources":[{"url":"https://example.org/singer","snapshot":common}]
+        })).unwrap().as_bytes());
+        female["singer_bundle"] = cached(&cache, serde_json::to_string(&json!({
+            "schema":"perform.model-bundle.v1","component_kind":"singer","voice_kind":"synthetic",
+            "selection_state":"technical-audition-only","model_id":"test-singer",
+            "vocal_role":"female","role_evidence":evidence
+        })).unwrap().as_bytes());
         let (female_ustx, _) = bind(&two_lanes, &female, &cache, Some("female")).unwrap();
         assert_eq!(female_ustx["tracks"].as_array().unwrap().len(), 1);
         assert_eq!(female_ustx["voice_parts"][0]["track_no"], 0);
@@ -380,6 +431,12 @@ mod tests {
         assert!(bind(&two_lanes, &wrong_role, &cache, Some("female")).is_err());
         assert!(bind(&two_lanes, &female, &cache, Some("chorus")).is_err());
         assert!(bind(&two_lanes, &female, &cache, Some("duet")).is_err());
+        let mut false_male = female.clone();
+        false_male["role"] = json!("male");
+        assert!(bind(&two_lanes, &false_male, &cache, Some("male")).is_err());
+        let mut missing_evidence = female.clone();
+        missing_evidence["singer_bundle"] = singer;
+        assert!(bind(&two_lanes, &missing_evidence, &cache, Some("female")).is_err());
         let receipt_path = root.join("score-preparation.json");
         let profile_path = root.join("female-profile.json");
         fs::write(&receipt_path, serde_json::to_vec(&two_lanes).unwrap()).unwrap();
@@ -401,6 +458,7 @@ mod tests {
         let job = read_json(&output.join("engine-job.json")).unwrap();
         assert_eq!(job["language"], "es");
         assert_eq!(job["singer_id"], "singer1");
+        assert_eq!(job["role"], "female");
         assert!(
             bind_role(&[
                 "bind-role".to_owned(),

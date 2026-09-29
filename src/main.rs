@@ -258,6 +258,11 @@ fn render_openutau(args: &[String]) -> Result<()> {
         &profile["singer_bundle"],
         "singer",
     )?;
+    let verified_role = singer::verify_singer_role(&profile, &singer, cache)?;
+    ensure!(
+        job["role"] == json!(verified_role),
+        "job role differs from verified singer role"
+    );
     let vocoder_root = runtime.join("Singers").join(singer_id).join("dsvocoder");
     let vocoder = verify_model(cache, &vocoder_root, &profile["vocoder_bundle"], "vocoder")?;
     ensure!(
