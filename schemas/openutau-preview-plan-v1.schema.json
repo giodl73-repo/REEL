@@ -13,7 +13,7 @@
     "session": {"$ref": "#/$defs/asset"}, "candidate": {"$ref": "#/$defs/asset"},
     "source_score": {"$ref": "#/$defs/asset"}, "score_candidate": {"$ref": "#/$defs/asset"},
     "profile": {"$ref": "#/$defs/asset"}, "effective_score": {"$ref": "#/$defs/asset"},
-    "singer_free_ustx": {"$ref": "#/$defs/asset"}, "score_preparation_receipt": {"$ref": "#/$defs/asset"}, "singer_ustx": {"$ref": "#/$defs/asset"},
+    "singer_free_ustx": {"$ref": "#/$defs/asset"}, "score_preparation_receipt": {"$ref": "#/$defs/asset"}, "singer_binding_receipt": {"$ref": "#/$defs/asset"}, "singer_ustx": {"$ref": "#/$defs/asset"},
     "engine_job": {"$ref": "#/$defs/asset"}
   },
   "$defs": {"asset": {"type": "object", "required": ["logical_id", "cache_uri", "sha256", "bytes"],

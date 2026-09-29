@@ -134,7 +134,9 @@ pub fn bind_singer(args: &[String]) -> Result<()> {
     fs::create_dir_all(output)?;
     let ustx_path = output.join("singer.ustx");
     fs::write(&ustx_path, serde_yaml::to_string(&bound)?)?;
-    let ustx_asset = cache_output(cache, &ustx_path)?;
+    let mut ustx_asset = cache_output(cache, &ustx_path)?;
+    let ustx_id = format!("bind-{}-singer-ustx", &field(&ustx_asset, "sha256")?[..20]);
+    ustx_asset["logical_id"] = json!(ustx_id);
     let job = json!({"schema":"perform.openutau-job.v1","job_id":format!("bind-{}", &digest(&ustx_path)?[..20]),
         "selection_state":"technical-audition-only","language":profile["language"],
         "singer_id":profile["singer_id"],"voice_color":profile["voice_color"],

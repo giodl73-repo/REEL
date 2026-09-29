@@ -9,13 +9,18 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+The browser candidate preview now calls Rust `bind-singer` after score
+preparation and retains its receipt in the versioned plan. The synthetic
+fixture checks that a saved pitch edit reaches the bound USTX and that the
+browser reuses a completed audition.
+
 Rust `bind-singer` now consumes a cached `prepare-score` receipt and a scoped
 local synthetic profile, then writes a singer-specific USTX and engine job with
 cache locators. It refuses a language mismatch, human-voice profile and multiple
 score lanes. The retained Guajiro English Leif profile produced all 61 notes
 unchanged from the earlier Python preview, with the same singer and phonemizer.
-This is job preparation parity; the editor's Python preview planner and audible
-take selection are still open.
+This is job preparation parity; Python still orchestrates engine rendering,
+mixing and browser delivery, and audible take selection is open.
 
 Rust `compare-word-clock-methods` now recomputes two cached word-clock jobs
 for the same target word and requires unchanged selected recordings and exact

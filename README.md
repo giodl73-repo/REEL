@@ -296,7 +296,9 @@ cargo run --locked -- bind-singer <score-preparation/receipt.json> <synthetic-pr
 The command requires one score lane and matching Spanish or English language.
 Multiple roles need separate passage jobs and the existing role-aware assembly
 contract. This command prepares an engine job; it does not render or select a
-take. The Python preview planner has not yet been routed through this command.
+take. The browser preview planner calls this Rust command after `prepare-score`
+and retains both Rust receipts in its versioned plan. Engine rendering, mixing,
+and the browser server still use the prototype path.
 
 A project can test a saved performance-note candidate through the local
 synthetic OpenUtau engine without replacing the imported score or an earlier

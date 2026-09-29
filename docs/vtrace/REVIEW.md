@@ -515,6 +515,15 @@ These are checklist findings, not Giovanni's approval of the new take.
 
 These are product-role checklist findings, not Giovanni's creative approval.
 
+## 2026-09-28 browser preview uses Rust singer binding
+
+- **Score Evidence Reviewer:** The saved note candidate reaches Rust score preparation before singer binding. The synthetic test changes one pitch and checks its note in the bound USTX without changing imported bytes.
+- **Voice Rights Steward:** Rust rejects a human voice, cloud mode, unsupported license scope and language mismatch. The browser path still uses a local synthetic profile.
+- **Reproducibility Reviewer:** The preview plan pins the Rust executable hash and binding receipt with cache locators. Its engine job is read from Rust output and checked by the existing adapter.
+- **Musician Workflow Advocate:** The browser reaches the Rust prepared job; rendering, mixing and browser service remain Python. Musical suitability still requires listening.
+
+These are checklist findings, not principal approval.
+
 ## 2026-09-28 Rust synthetic singer binding
 
 - **Score Evidence Reviewer:** The binding uses the cache-verified score preparation receipt and leaves all source-linked notes and lyrics intact. A multi-lane USTX is refused until each role has an explicit singer assignment.

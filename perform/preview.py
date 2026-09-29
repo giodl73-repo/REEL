@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 from typing import Any
 
@@ -99,6 +98,7 @@ def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_pat
     package = Path(__file__).resolve().parent
     inputs["implementation"] = sha256(Path(__file__))
     inputs["score_preparer"] = sha256(rust_binary)
+    inputs["singer_binder"] = inputs["score_preparer"]
     inputs["engine_adapter"] = sha256(package / "openutau_engine.py")
     inputs["mixer"] = sha256(package / "mix.py")
     inputs["engine_host"] = sha256(package.parent / "engines" / "openutau-host.ps1")
@@ -109,7 +109,7 @@ def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_pat
         plan = read_json(plan_path)
         if plan.get("schema") != PLAN_SCHEMA or plan.get("input_hashes") != inputs:
             raise SessionError("preview plan differs from current inputs")
-        for name in ("effective_score", "singer_free_ustx", "score_preparation_receipt", "singer_ustx", "engine_job"):
+        for name in ("effective_score", "singer_free_ustx", "score_preparation_receipt", "singer_binding_receipt", "singer_ustx", "engine_job"):
             verify_asset(cache_root, plan[name])
         return plan, output_dir
     if output_dir.exists() and any(output_dir.iterdir()):
@@ -133,44 +133,34 @@ def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_pat
             or preparation.get("imported_score", {}).get("sha256") != inputs["score"]
             or preparation.get("score_candidate", {}).get("sha256") != inputs["score_candidate"]):
         raise SessionError("Rust score preparation receipt differs from preview inputs")
-    effective_path = output_dir / "effective-score.json"
-    shutil.copyfile(preparation_dir / "effective-score.json", effective_path)
-    effective_asset = _asset(cache_root, effective_path, f"preview-{identity}-score")
-    free_path = output_dir / "singer-free.ustx"
-    shutil.copyfile(preparation_dir / "singer-free.ustx", free_path)
-    free_asset = _asset(cache_root, free_path, f"preview-{identity}-singer-free-ustx")
+    effective_asset = _asset(cache_root, preparation_dir / "effective-score.json", f"preview-{identity}-score")
+    free_asset = _asset(cache_root, preparation_dir / "singer-free.ustx", f"preview-{identity}-singer-free-ustx")
     if (preparation["effective_score"]["sha256"] != effective_asset["sha256"]
             or preparation["singer_free_ustx"]["sha256"] != free_asset["sha256"]):
         raise SessionError("Rust score preparation output differs from receipt")
-    try:
-        import yaml
-    except ImportError as exc:
-        raise SessionError("preview USTX needs PyYAML") from exc
-    project = yaml.safe_load(free_path.read_text(encoding="utf-8"))
-    if len(project["tracks"]) != 1 or len(project["voice_parts"]) != 1:
-        raise SessionError("preview export did not produce one singer part")
     preparation_asset = _asset(cache_root, preparation_path, f"preview-{identity}-score-preparation-receipt")
-    project["tracks"][0]["singer"] = profile["singer_id"]
-    project["tracks"][0]["phonemizer"] = profile["phonemizer"]
-    project["tracks"][0]["track_name"] = f"{profile['singer_id']} · preview {identity}"
-    singer_path = output_dir / "singer.ustx"
-    singer_path.write_text(yaml.safe_dump(project, allow_unicode=True, sort_keys=False), encoding="utf-8")
-    singer_asset = _asset(cache_root, singer_path, f"preview-{identity}-singer-ustx")
-    singer_bundle = read_json(verify_asset(cache_root, profile["singer_bundle"]))
-    vocoder_bundle = read_json(verify_asset(cache_root, profile["vocoder_bundle"]))
-    engine_job = {"schema": "perform.openutau-job.v1",
-                  "job_id": f"preview-{identity}-engine", "selection_state": "technical-audition-only",
-                  "language": profile["language"], "singer_id": profile["singer_id"],
-                  "voice_color": profile["voice_color"],
-                  "singer_model_id": singer_bundle["model_id"],
-                  "vocoder_model_id": vocoder_bundle["model_id"],
-                  "singer_bundle_sha256": profile["singer_bundle"]["sha256"],
-                  "vocoder_bundle_sha256": profile["vocoder_bundle"]["sha256"],
-                  "ustx": singer_asset, "runtime_core": profile["runtime_core"]}
+    _asset(cache_root, profile_path, f"preview-{identity}-profile")
+    binding_dir = output_dir / "singer-binding"
+    try:
+        subprocess.run([str(rust_binary), "bind-singer", str(preparation_path), str(profile_path),
+                        str(cache_root), str(binding_dir)], check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        raise SessionError(f"Rust singer binding failed: {detail}") from exc
+    binding_path = binding_dir / "receipt.json"
+    binding = read_json(binding_path)
+    if binding.get("schema") != "perform.singer-binding-receipt.v1":
+        raise SessionError("invalid Rust singer binding receipt")
+    if (binding["score_preparation"]["sha256"] != sha256(preparation_path)
+            or binding["profile"]["sha256"] != inputs["profile"]):
+        raise SessionError("Rust singer binding differs from preview inputs")
+    singer_asset = _asset(cache_root, binding_dir / "singer.ustx", f"preview-{identity}-singer-ustx")
+    engine_job = read_json(binding_dir / "engine-job.json")
     validate_job(engine_job)
-    engine_path = output_dir / "engine-job.json"
-    _write_new(engine_path, engine_job)
-    engine_asset = _asset(cache_root, engine_path, f"preview-{identity}-engine-job")
+    engine_asset = _asset(cache_root, binding_dir / "engine-job.json", f"preview-{identity}-engine-job")
+    if singer_asset["sha256"] != binding["singer_ustx"]["sha256"] or engine_asset["sha256"] != binding["engine_job"]["sha256"]:
+        raise SessionError("Rust singer binding outputs differ from receipt")
+    binding_asset = _asset(cache_root, binding_path, f"preview-{identity}-singer-binding-receipt")
     plan = {"schema": PLAN_SCHEMA, "preview_id": identity,
             "selection_state": "unselected-audition", "input_hashes": inputs,
             "session": _asset(cache_root, session_path, f"preview-{identity}-session"),
@@ -179,7 +169,7 @@ def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_pat
             "score_candidate": _asset(cache_root, score_candidate_path, f"preview-{identity}-score-candidate"),
             "profile": _asset(cache_root, profile_path, f"preview-{identity}-profile"),
             "effective_score": effective_asset, "singer_free_ustx": free_asset,
-            "score_preparation_receipt": preparation_asset,
+            "score_preparation_receipt": preparation_asset, "singer_binding_receipt": binding_asset,
             "singer_ustx": singer_asset, "engine_job": engine_asset,
             "claim_boundary": "Private synthetic singer audition plan; no score, lyric, singer or release approval."}
     _write_new(plan_path, plan)
@@ -198,7 +188,7 @@ def render_openutau_preview(session_path: Path, candidate_path: Path, score_path
     if receipt_path.exists():
         raise SessionError("preview already rendered; use its retained receipt or change the candidate")
     profile = read_json(profile_path)
-    engine_receipt = render_openutau(output_dir / "engine-job.json",
+    engine_receipt = render_openutau(output_dir / "singer-binding" / "engine-job.json",
                                      verify_asset(cache_root, profile["singer_bundle"]),
                                      verify_asset(cache_root, profile["vocoder_bundle"]),
                                      runtime_root, singer_root, vocoder_root, cache_root,

@@ -51,10 +51,10 @@ class PreviewTest(unittest.TestCase):
         self.candidate = write("candidate.json", json.dumps(new_candidate(session)).encode())
         score_candidate = new_score_candidate(score, hashlib.sha256(self.score.read_bytes()).hexdigest())
         self.score_candidate = write("score-candidate.json", json.dumps(score_candidate).encode())
-        singer = write("singer.json", json.dumps({"model_id": "synthetic-singer", "component_kind": "singer",
-                                                  "voice_kind": "synthetic"}).encode())
-        vocoder = write("vocoder.json", json.dumps({"model_id": "synthetic-vocoder",
-                                                    "component_kind": "vocoder"}).encode())
+        singer = write("singer.json", json.dumps({"schema": "perform.model-bundle.v1", "model_id": "synthetic-singer", "component_kind": "singer",
+                                                  "voice_kind": "synthetic", "selection_state": "technical-audition-only"}).encode())
+        vocoder = write("vocoder.json", json.dumps({"schema": "perform.model-bundle.v1", "model_id": "synthetic-vocoder",
+                                                    "component_kind": "vocoder", "selection_state": "technical-audition-only"}).encode())
         core = write("core.dll", b"synthetic runtime core")
         terms = write("terms.txt", b"synthetic fixture only")
         for path, name in ((self.session, "session"), (self.score, "score"),
@@ -101,10 +101,14 @@ class PreviewTest(unittest.TestCase):
         self.score_candidate.write_text(json.dumps(candidate), encoding="utf-8")
         second, second_dir = self.prepare()
         self.assertNotEqual(first["preview_id"], second["preview_id"])
-        self.assertEqual(yaml.safe_load((second_dir / "singer.ustx").read_text())["voice_parts"][0]["notes"][0]["tone"], 54)
+        self.assertEqual(yaml.safe_load((second_dir / "singer-binding" / "singer.ustx").read_text())["voice_parts"][0]["notes"][0]["tone"], 54)
         self.assertEqual(self.source.read_bytes(), source_bytes)
         self.assertEqual(self.score.read_bytes(), score_bytes)
-        self.assertEqual(first_dir.joinpath("effective-score.json").exists(), True)
+        self.assertTrue(first_dir.joinpath("score-preparation", "effective-score.json").exists())
+        binding = json.loads((first_dir / "singer-binding" / "receipt.json").read_text())
+        self.assertEqual(first["singer_binding_receipt"]["sha256"],
+                         hashlib.sha256((first_dir / "singer-binding" / "receipt.json").read_bytes()).hexdigest())
+        self.assertEqual(binding["score_preparation"]["sha256"], first["score_preparation_receipt"]["sha256"])
 
     def test_phonetic_hint_and_human_model_are_rejected_before_render(self):
         candidate = json.loads(self.score_candidate.read_text())
