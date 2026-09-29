@@ -150,7 +150,7 @@ fn verify_model(root: &Path, installed: &Path, bundle_asset: &Value, kind: &str)
     );
     // The bundle is authoritative: unknown installed model files can affect inference.
     let mut actual = HashSet::new();
-    collect_files(&installed, &installed, &mut actual)?;
+    collect_files(&installed, &installed, &mut actual, kind == "singer")?;
     ensure!(
         actual == seen,
         "installed model file set differs from bundle"
@@ -158,13 +158,22 @@ fn verify_model(root: &Path, installed: &Path, bundle_asset: &Value, kind: &str)
     Ok(bundle)
 }
 
-fn collect_files(root: &Path, dir: &Path, out: &mut HashSet<PathBuf>) -> Result<()> {
+fn collect_files(
+    root: &Path,
+    dir: &Path,
+    out: &mut HashSet<PathBuf>,
+    skip_nested_vocoder: bool,
+) -> Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let path = entry.path();
         ensure!(!path.is_symlink(), "model contains a symlink");
+        if skip_nested_vocoder && dir == root && entry.file_name() == "dsvocoder" {
+            ensure!(path.is_dir(), "nested vocoder is not a directory");
+            continue;
+        }
         if path.is_dir() {
-            collect_files(root, &path, out)?;
+            collect_files(root, &path, out, false)?;
         } else if path.is_file() {
             out.insert(path.strip_prefix(root)?.to_path_buf());
         }
@@ -420,5 +429,32 @@ mod tests {
         for invalid in ["..", ".hidden", "", "../outside", "a/b", "a\\b"] {
             assert!(!valid_singer_id(invalid));
         }
+    }
+    #[test]
+    fn singer_inventory_separates_nested_vocoder_and_rejects_other_extras() {
+        let root = std::env::temp_dir().join(format!("perform-split-model-{}", std::process::id()));
+        if root.exists() {
+            fs::remove_dir_all(&root).unwrap();
+        }
+        fs::create_dir_all(root.join("dsvocoder")).unwrap();
+        fs::write(root.join("voice.onnx"), b"singer").unwrap();
+        fs::write(root.join("dsvocoder").join("vocoder.onnx"), b"vocoder").unwrap();
+        let mut singer = HashSet::new();
+        collect_files(&root, &root, &mut singer, true).unwrap();
+        assert_eq!(singer, HashSet::from([PathBuf::from("voice.onnx")]));
+        let mut vocoder = HashSet::new();
+        collect_files(
+            &root.join("dsvocoder"),
+            &root.join("dsvocoder"),
+            &mut vocoder,
+            false,
+        )
+        .unwrap();
+        assert_eq!(vocoder, HashSet::from([PathBuf::from("vocoder.onnx")]));
+        fs::write(root.join("unexpected.txt"), b"extra").unwrap();
+        singer.clear();
+        collect_files(&root, &root, &mut singer, true).unwrap();
+        assert!(singer.contains(&PathBuf::from("unexpected.txt")));
+        fs::remove_dir_all(root).unwrap();
     }
 }
