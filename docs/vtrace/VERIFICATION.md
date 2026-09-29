@@ -237,6 +237,7 @@ absolute timing or vocal-quality measurements.
 The MusicXML corpus fixture now proves an explicit 2/4 verse selector, separate
 word streams, a gap that breaks an unfinished word, rejection of an ambiguous
 unselected layer, and rejection of duplicate syllables under one verse number.
+It also rejects two verse numbers appearing on separate notes without a selector.
 The research word-clock fixture rejects a verse binding that differs from the
 source rhythm report. The owning project's *La Paloma* score exercises the
 first verse from pinned public bytes and preserves verse two as rejected source

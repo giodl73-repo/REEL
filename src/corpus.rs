@@ -94,6 +94,18 @@ fn score_xml(
             parts[0]
         }
     };
+    if lyric_verse.is_none() {
+        let verse_numbers = part
+            .descendants()
+            .filter(|node| node.has_tag_name("lyric"))
+            .filter(|node| child_text(*node, "text").is_some_and(|s| !s.trim().is_empty()))
+            .map(|node| node.attribute("number"))
+            .collect::<HashSet<_>>();
+        ensure!(
+            verse_numbers.len() <= 1,
+            "multiple lyric verses need an explicit lyric_verse selector"
+        );
+    }
     let mut divisions = 0.0;
     let mut meter: Option<String> = None;
     let mut qpm: Option<f64> = None;
@@ -817,6 +829,15 @@ mod tests {
         );
         assert!(score_xml(&duplicated, Some("P1"), Some("v2")).is_err());
         assert!(score_xml(&duplicated, Some("P1"), Some("v1")).is_ok());
+        let disjoint = r#"<score-partwise><part id="P1"><measure><attributes><divisions>4</divisions><time><beats>2</beats><beat-type>4</beat-type></time></attributes><note><duration>2</duration><lyric number="v1"><text>uno</text></lyric></note><note><duration>2</duration><lyric number="v2"><text>dos</text></lyric></note></measure></part></score-partwise>"#;
+        assert!(score_xml(disjoint, Some("P1"), None).is_err());
+        assert_eq!(
+            score_xml(disjoint, Some("P1"), Some("v1"))
+                .unwrap()
+                .0
+                .lyric_events,
+            1
+        );
     }
 
     #[test]
