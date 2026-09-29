@@ -14,7 +14,10 @@ per reference song.
 single target word under two cached comparison jobs. It recomputes both Rust
 reports from their cache-verified song sets, requires the same selected source
 recordings, target events, exact reference word occurrences, spelling, syllable
-count and stress index, then reports both signed differences and whether their
+count and stress index, and requires each paired word span to overlap by at least
+25% of the shorter span. This prevents a repeated word several seconds later
+from masquerading as an alternative boundary for the same occurrence. It then
+reports both signed differences and whether their
 direction and threshold status survive the method change. A direction reversal
 or threshold change is `boundary-method-review`; a stable direction is still a
 listening cue. The job uses

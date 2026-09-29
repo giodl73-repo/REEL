@@ -65,6 +65,26 @@ fn checked_report(job_ref: &Value, cache: &Path) -> Result<Value> {
     word_clock::report(&read_json(&path)?, cache, &digest(&path)?)
 }
 
+fn overlap_share(first: &Value, second: &Value, prefix: &str) -> Result<f64> {
+    let start_key = format!("{prefix}start");
+    let end_key = format!("{prefix}end");
+    let a_start = first[&start_key]
+        .as_f64()
+        .context("primary word start missing")?;
+    let a_end = first[&end_key]
+        .as_f64()
+        .context("primary word end missing")?;
+    let b_start = second[&start_key]
+        .as_f64()
+        .context("alternate word start missing")?;
+    let b_end = second[&end_key]
+        .as_f64()
+        .context("alternate word end missing")?;
+    ensure!(a_end > a_start && b_end > b_start, "invalid word span");
+    let overlap = (a_end.min(b_end) - a_start.max(b_start)).max(0.0);
+    Ok(overlap / (a_end - a_start).min(b_end - b_start))
+}
+
 fn method_report(job: &Value, cache: &Path) -> Result<Value> {
     ensure!(
         field(job, "schema")? == "perform.word-clock-method-comparison-job.v1",
@@ -103,6 +123,30 @@ fn method_report(job: &Value, cache: &Path) -> Result<Value> {
         occurrence_identity(a)? == occurrence_identity(b)?,
         "reference word occurrences changed"
     );
+    let target_overlap = overlap_share(a, b, "target_")?;
+    ensure!(
+        target_overlap >= 0.25,
+        "target word spans do not locate the same recorded occurrence"
+    );
+    let mut reference_overlaps = serde_json::Map::new();
+    for (song, first_words) in a["reference_occurrences"].as_object().unwrap() {
+        let second_words = b["reference_occurrences"][song].as_array().unwrap();
+        let ratios = first_words
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(second_words)
+            .map(|(first, second)| {
+                let ratio = overlap_share(first, second, "")?;
+                ensure!(
+                    ratio >= 0.25,
+                    "reference word spans do not locate the same recorded occurrence: {song}"
+                );
+                Ok(ratio)
+            })
+            .collect::<Result<Vec<f64>>>()?;
+        reference_overlaps.insert(song.clone(), json!(ratios));
+    }
     let first = a["signed_difference"]
         .as_f64()
         .context("primary difference missing")?;
@@ -124,6 +168,9 @@ fn method_report(job: &Value, cache: &Path) -> Result<Value> {
         "target_song":primary["target_song"],"target_word_id":word_id,
         "target_event_ids":a["target_event_ids"],"lexical_key":a["lexical_key"],
         "source_audio":primary["target_source_audio"],
+        "minimum_word_span_overlap_share":0.25,
+        "target_word_span_overlap_share":target_overlap,
+        "reference_word_span_overlap_shares":reference_overlaps,
         "reference_occurrence_identity":occurrence_identity(a)?,
         "primary_job":job["primary_job"],"alternate_job":job["alternate_job"],
         "primary":{"timing_method":primary["target_timing_method"],
@@ -237,6 +284,15 @@ mod tests {
         changed_audio["sources"][0]["set"] = fixture(&cache, &serde_json::to_vec(&target).unwrap());
         let mut wrong = job.clone();
         wrong["alternate_job"] = fixture(&cache, &serde_json::to_vec(&changed_audio).unwrap());
+        assert!(method_report(&wrong, &cache).is_err());
+        let mut shifted = alternate.clone();
+        let target_path = asset_path(&cache, &shifted["sources"][0]["set"]).unwrap();
+        let mut target = read_json(&target_path).unwrap();
+        let evidence = json!({"events":[{"id":"a","start":4.0,"end":4.8},
+            {"id":"b","start":4.8,"end":5.0}]});
+        target["timing_evidence"] = fixture(&cache, &serde_json::to_vec(&evidence).unwrap());
+        shifted["sources"][0]["set"] = fixture(&cache, &serde_json::to_vec(&target).unwrap());
+        wrong["alternate_job"] = fixture(&cache, &serde_json::to_vec(&shifted).unwrap());
         assert!(method_report(&wrong, &cache).is_err());
         let mut changed_id = alternate;
         let reference_path = asset_path(&cache, &changed_id["sources"][1]["set"]).unwrap();

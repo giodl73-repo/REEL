@@ -11,7 +11,11 @@ audition on the same clock without implying the current edits are rendered.
 
 Rust `compare-word-clock-methods` now recomputes two cached word-clock jobs
 for the same target word and requires unchanged selected recordings and exact
-reference occurrence identities. It reports sign and threshold stability, so
+reference occurrence identities plus overlapping recording-time word spans.
+The latter gate was added after the private *El rey de los gitanos* `una` case
+put the same event IDs about four seconds apart in two alignment streams; that
+case is an occurrence-location conflict, not a syllable-boundary comparison.
+It reports sign and threshold stability only for compatible spans, so
 a boundary-method reversal does not enter a score-repair queue as if the
 stressed-slot difference were robust. A synthetic reversal passes; changed
 source audio or reference word identity fails. The private *El lamento del

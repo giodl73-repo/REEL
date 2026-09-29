@@ -33,7 +33,7 @@ fn word_durations(word: &Value, method: &str) -> Result<Vec<f64>> {
 
 pub(crate) fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
     let path = asset_path(cache, &source["set"]).context("verify word clock set")?;
-    let set = read_json(&path)?;
+    let mut set = read_json(&path)?;
     ensure!(
         field(&set, "schema")? == "perform.word-clock-set.v1",
         "wrong word clock set schema"
@@ -216,6 +216,7 @@ pub(crate) fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
     ensure!(!words.is_empty(), "empty word clock set");
     let mut word_ids = HashSet::new();
     let mut used_events = HashSet::new();
+    let mut verified_word_spans = serde_json::Map::new();
     for word in words {
         let id = field(word, "id")?;
         ensure!(
@@ -298,6 +299,12 @@ pub(crate) fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             }
             previous_end = *end;
         }
+        let first_id = ids[0].as_str().unwrap();
+        let last_id = ids[count - 1].as_str().unwrap();
+        let start = event_clocks[first_id].0;
+        let end = event_clocks[last_id].1;
+        ensure!(end > start, "word clock span is empty");
+        verified_word_spans.insert(id.to_owned(), json!({"start":start,"end":end}));
     }
     if let Some(excluded) = set["excluded_event_ids"].as_array() {
         let mut seen = HashSet::new();
@@ -314,6 +321,7 @@ pub(crate) fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             );
         }
     }
+    set["verified_word_spans"] = Value::Object(verified_word_spans);
     Ok(set)
 }
 
@@ -380,7 +388,9 @@ pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> 
                 .entry(song.clone())
                 .or_default()
                 .push(json!({"word_id":word["id"],"event_ids":word["event_ids"],
-                    "stress_share":share}));
+                    "stress_share":share,
+                    "start":set["verified_word_spans"][word["id"].as_str().unwrap()]["start"],
+                    "end":set["verified_word_spans"][word["id"].as_str().unwrap()]["end"]}));
         }
     }
     let mut rows = Vec::new();
@@ -424,6 +434,8 @@ pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> 
             .any(|method| method != field(&target, "timing_method").unwrap());
         rows.push(
             json!({"target_word_id":word["id"],"target_event_ids":word["event_ids"],
+            "target_start":target["verified_word_spans"][word["id"].as_str().unwrap()]["start"],
+            "target_end":target["verified_word_spans"][word["id"].as_str().unwrap()]["end"],
             "lexical_key":key.0,
             "syllable_count":durations.len(),"stress_index":stress,
             "target_stress_share":target_share,"reference_song_medians":per_song,
@@ -544,7 +556,8 @@ mod tests {
         );
         assert_eq!(
             result["comparisons"][0]["reference_occurrences"]["a"][0],
-            json!({"word_id":"w1","event_ids":["a","b"],"stress_share":0.4})
+            json!({"word_id":"w1","event_ids":["a","b"],"stress_share":0.4,
+                "start":0.0,"end":1.0})
         );
         assert_eq!(
             result["comparisons"][0]["reference_occurrences"]["b"][0]["word_id"],

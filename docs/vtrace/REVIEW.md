@@ -2,6 +2,7 @@
 
 ## Word-clock method sensitivity — 2026-09-28
 
+- **Score Evidence Reviewer, correction:** Exact event IDs and recording hashes did not prevent *El rey de los gitanos* `una` from joining spans about four seconds apart. Rust now requires each target and reference word span to overlap by at least 25% of the shorter span before reporting method sensitivity. The earlier eight-case project screen is historical and needs a corrected rerun.
 - **Score Evidence Reviewer:** A large stressed-slot contrast can reverse when the same recorded word receives another supported internal syllable boundary. The new command preserves both results and marks the reversal for boundary review; it never selects a score correction.
 - **Reproducibility Reviewer:** Rust recomputes two cache-pinned comparison jobs, verifies every song set again, then requires identical target audio/events and reference audio/occurrence IDs. Synthetic changed-audio and changed-reference-word cases fail.
 - **Musician Workflow Advocate:** The report gives a clear boundary-method review state, but hearing the original and isolated vocal remains the musician's next action.
