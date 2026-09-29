@@ -64,6 +64,8 @@ Against the private Guajiro baseline it reproduced the prototype's exact
 2,328,990-byte dry WAV (`8438ca8da3c7f940e6a0f82630902caeb4575837f6c6db2a46ec699a74a1c8bd`).
 The score editor, preview planning, and browser server still run in the
 earlier Python prototype and require Rust migration before PERFORM is all Rust.
+The browser preview now delegates score preparation, singer binding, local
+OpenUtau rendering, and exact-backing passage mixing to the Rust commands.
 Rust [`audit-dry`](docs/DRY_RENDER_AUDIT.md) now verifies scored dry-vocal
 render chains and produces source-linked signal prompts; it matched all 187
 note prompts in the three private Guajiro English passages.
@@ -297,8 +299,8 @@ The command requires one score lane and matching Spanish or English language.
 Multiple roles need separate passage jobs and the existing role-aware assembly
 contract. This command prepares an engine job; it does not render or select a
 take. The browser preview planner calls this Rust command after `prepare-score`
-and retains both Rust receipts in its versioned plan. Engine rendering, mixing,
-and the browser server still use the prototype path.
+and retains both Rust receipts in its versioned plan. Its rendered audition now
+uses Rust `render-openutau` and `mix-passage`; the browser server remains Python.
 
 A project can test a saved performance-note candidate through the local
 synthetic OpenUtau engine without replacing the imported score or an earlier

@@ -335,6 +335,7 @@ fn render_openutau(args: &[String]) -> Result<()> {
     for sample in reader.into_samples::<i16>() {
         peak = peak.max(f64::from(sample?).abs() / 32768.0);
     }
+    ensure!(peak >= 0.001, "OpenUtau rendered silence");
     let vocal = cache_output(cache, &dry)?;
     let receipt = json!({
         "schema": "perform.openutau-receipt.v1", "job_id": job_id,

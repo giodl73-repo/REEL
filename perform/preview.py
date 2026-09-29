@@ -9,8 +9,8 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
-from .mix import _cache_output, mix_passage, sha256, validate_mix_job
-from .openutau_engine import render_openutau, validate_job
+from .mix import _cache_output, sha256, validate_mix_job
+from .openutau_engine import validate_job
 from .performance_score import validate_performance_score
 from .session import ID, SessionError, read_json, validate_candidate, validate_session, verify_asset
 
@@ -188,12 +188,27 @@ def render_openutau_preview(session_path: Path, candidate_path: Path, score_path
     if receipt_path.exists():
         raise SessionError("preview already rendered; use its retained receipt or change the candidate")
     profile = read_json(profile_path)
-    engine_receipt = render_openutau(output_dir / "singer-binding" / "engine-job.json",
-                                     verify_asset(cache_root, profile["singer_bundle"]),
-                                     verify_asset(cache_root, profile["vocoder_bundle"]),
-                                     runtime_root, singer_root, vocoder_root, cache_root,
-                                     output_dir / "render")
-    render_receipt_path = output_dir / "render" / f"{engine_receipt['job_id']}-receipt.json"
+    installed_singer = runtime_root.resolve(strict=True) / "Singers" / profile["singer_id"]
+    if singer_root.resolve(strict=True) != installed_singer.resolve(strict=True):
+        raise SessionError("verified singer root differs from OpenUtau singer ID")
+    if vocoder_root.resolve(strict=True) != (installed_singer / "dsvocoder").resolve(strict=True):
+        raise SessionError("verified vocoder root differs from OpenUtau singer")
+    rust_binary = _rust_binary()
+    engine_job = read_json(output_dir / "singer-binding" / "engine-job.json")
+    host = Path(__file__).resolve().parent.parent / "engines" / "openutau-host.ps1"
+    try:
+        subprocess.run([str(rust_binary), "render-openutau", str(output_dir / "singer-binding" / "engine-job.json"),
+                        str(profile_path), str(cache_root), str(runtime_root), str(host), str(output_dir / "render")],
+                       check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        raise SessionError(f"Rust OpenUtau render failed: {detail}") from exc
+    render_receipt_path = output_dir / "render" / f"{engine_job['job_id']}-receipt.json"
+    engine_receipt = read_json(render_receipt_path)
+    if (engine_receipt.get("schema") != "perform.openutau-receipt.v1"
+            or engine_receipt.get("job_sha256") != plan["engine_job"]["sha256"]):
+        raise SessionError("Rust render differs from preview plan")
+    verify_asset(cache_root, engine_receipt["dry_vocal"])
     session = read_json(session_path)
     mix_job = {"schema": "perform.mix-job.v1", "job_id": f"preview-{plan['preview_id']}-mix",
                "session_id": session["session_id"], "candidate_sha256": plan["candidate"]["sha256"],
@@ -211,9 +226,19 @@ def render_openutau_preview(session_path: Path, candidate_path: Path, score_path
     mix_job_path = output_dir / "mix-job.json"
     _write_new(mix_job_path, mix_job)
     mix_job_asset = _asset(cache_root, mix_job_path, f"preview-{plan['preview_id']}-mix-job")
-    mix_receipt = mix_passage(session_path, candidate_path, mix_job_path, cache_root,
-                              output_dir / "mix")
+    try:
+        subprocess.run([str(rust_binary), "mix-passage", str(session_path), str(candidate_path),
+                        str(mix_job_path), str(cache_root), str(output_dir / "mix")],
+                       check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        raise SessionError(f"Rust passage mix failed: {detail}") from exc
     mix_receipt_path = output_dir / "mix" / f"{mix_job['job_id']}-receipt.json"
+    mix_receipt = read_json(mix_receipt_path)
+    if (mix_receipt.get("schema") != "perform.mix-receipt.v1"
+            or mix_receipt.get("candidate_sha256") != plan["candidate"]["sha256"]):
+        raise SessionError("Rust mix differs from preview candidate")
+    verify_asset(cache_root, mix_receipt["output"])
     result = {"schema": RECEIPT_SCHEMA, "preview_id": plan["preview_id"],
               "selection_state": "unselected-audition", "plan_sha256": sha256(output_dir / "plan.json"),
               "score_candidate": plan["score_candidate"], "effective_score": plan["effective_score"],

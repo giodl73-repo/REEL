@@ -515,6 +515,15 @@ These are checklist findings, not Giovanni's approval of the new take.
 
 These are product-role checklist findings, not Giovanni's creative approval.
 
+## 2026-09-28 browser audition invokes Rust render and mix
+
+- **Score Evidence Reviewer:** The browser still uses the saved candidate and exact prepared score, and Rust mix validates the score and USTX links against the rendered dry vocal. No imported score or lyric changed.
+- **Voice Rights Steward:** The local Guajiro parity run used the registered synthetic Leif profile under private technical scope. It did not use or authorize a human voice model.
+- **Reproducibility Reviewer:** The new path pins its Rust executable, prepared score, singer binding, engine job and receipt, dry WAV, backing, mix job and mix receipt. The Guajiro dry WAV hash matched the retained preview; the mix clock matched and decoded PCM differed by at most one 24 bit step.
+- **Musician Workflow Advocate:** A browser request now executes Rust preparation, rendering and mixing and can reopen the resulting cached mix. Singing quality and candidate pitch still need a musician's listening decision; the browser server remains Python.
+
+These are checklist findings, not a creative or release approval.
+
 ## 2026-09-28 browser preview uses Rust singer binding
 
 - **Score Evidence Reviewer:** The saved note candidate reaches Rust score preparation before singer binding. The synthetic test changes one pitch and checks its note in the bound USTX without changing imported bytes.

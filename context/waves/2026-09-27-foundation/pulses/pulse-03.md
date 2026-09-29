@@ -9,6 +9,13 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+The browser audition path now invokes Rust `render-openutau` and `mix-passage`
+after Rust score preparation and singer binding. A retained private Guajiro
+English passage rendered an identical dry WAV digest to the previous preview;
+the exact-backing mix has the same 1,190,700 stereo frames at 44.1 kHz and
+decoded samples within one PCM24 step. The browser server remains Python,
+and this technical parity is not a listening or score selection.
+
 The browser candidate preview now calls Rust `bind-singer` after score
 preparation and retains its receipt in the versioned plan. The synthetic
 fixture checks that a saved pitch edit reaches the bound USTX and that the
@@ -19,8 +26,7 @@ local synthetic profile, then writes a singer-specific USTX and engine job with
 cache locators. It refuses a language mismatch, human-voice profile and multiple
 score lanes. The retained Guajiro English Leif profile produced all 61 notes
 unchanged from the earlier Python preview, with the same singer and phonemizer.
-This is job preparation parity; Python still orchestrates engine rendering,
-mixing and browser delivery, and audible take selection is open.
+This was the earlier job preparation checkpoint; audible take selection is open.
 
 Rust `compare-word-clock-methods` now recomputes two cached word-clock jobs
 for the same target word and requires unchanged selected recordings and exact
