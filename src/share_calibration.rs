@@ -42,9 +42,10 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         .collect::<Vec<_>>();
     ensure!(chosen.len() == 1, "score source missing or duplicated");
     let score = chosen[0];
+    let role = field(score, "role")?;
     ensure!(
-        field(score, "role")? == "target",
-        "score source must be target"
+        role == "target" || (role == "reference" && score["selection_state"] == "owner-selected"),
+        "score source must be a target or owner-selected reference"
     );
     ensure!(
         matches!(
@@ -179,7 +180,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         .count();
     let mut result = json!({"schema":"perform.score-recording-share-report.v1","job_sha256":job_sha,
         "song":set["song"],"source_audio":set["source_audio"],
-        "score":score["score"],"score_selection_state":score["selection_state"],
+        "score":score["score"],"score_role":role,"score_selection_state":score["selection_state"],
         "recording_timing_method":set["timing_method"],
         "word_identity_status":set["word_identity_status"].as_str().unwrap_or("unspecified"),
         "score_binding":job["score_binding"],"rhythm_report":job["rhythm_report"],
@@ -469,6 +470,29 @@ mod tests {
         assert_eq!(result["lyric_event_count"], 2);
         assert_eq!(result["listening_prompt_count"], 1);
         assert_eq!(result["comparisons"][0]["score_stress_share"], 0.5);
+        let mut selected_rhythm = rhythm.clone();
+        selected_rhythm["sources"][0]["role"] = json!("reference");
+        selected_rhythm["sources"][0]["selection_state"] = json!("owner-selected");
+        selected_rhythm["sources"][0]["selection_receipt"] =
+            cached(&cache, &json!({"synthetic":"selection receipt"}));
+        let mut selected_binding = binding.clone();
+        selected_binding["selection_state"] = json!("owner-selected");
+        let mut selected_job = job.clone();
+        selected_job["rhythm_report"] = cached(&cache, &selected_rhythm);
+        selected_job["score_binding"] = cached(&cache, &selected_binding);
+        let selected = report(&selected_job, &cache, "synthetic").unwrap();
+        assert_eq!(selected["score_role"], "reference");
+        assert_eq!(selected["score_selection_state"], "owner-selected");
+        assert_eq!(selected["compared_word_count"], 1);
+        selected_rhythm["sources"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("selection_receipt");
+        selected_job["rhythm_report"] = cached(&cache, &selected_rhythm);
+        assert!(report(&selected_job, &cache, "synthetic").is_err());
+        selected_rhythm["sources"][0]["selection_state"] = json!("research-reference");
+        selected_job["rhythm_report"] = cached(&cache, &selected_rhythm);
+        assert!(report(&selected_job, &cache, "synthetic").is_err());
         let alternate_evidence = json!({"events":[{"id":"e1","text":"u","start":0.0,"end":0.5,
             "join_status":"independent-joins-agree","review_required":false},
             {"id":"e2","text":"na","start":0.5,"end":1.0,

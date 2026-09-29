@@ -1,5 +1,10 @@
 # Foundation review record
 
+## Selected reference score-share route — 2026-09-29
+
+- **Score Evidence Reviewer:** An owner-selected reference may be the score in a score/recording share job. The report keeps the selected role visible. Arithmetic differences still require source listening and do not revise the selected sheet.
+- **Reproducibility Reviewer:** The exact cached selected-score receipt, score, source package, recording audio and clock remain required. A missing receipt or research reference fails the synthetic regression.
+
 ## Two-clock score-share sensitivity — 2026-09-29
 
 - **Score Evidence Reviewer:** Exact word and event IDs, score locations, stress positions, and source audio must match across clocks. Prompt survival records arithmetic stability only. A 25% shorter-span overlap gate labels a displaced occurrence incompatible instead of calling it stable. Disputed phoneme joins remain a separate unresolved review item.

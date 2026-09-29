@@ -9,6 +9,12 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust score-share jobs now permit an owner-selected rhythm-corpus reference as
+the score source, while checking its exact selection receipt and reporting its
+role. The synthetic test refuses a missing receipt and a research reference.
+This supports direct comparison of selected songbook sheets with recording
+clocks without relabeling either as a draft.
+
 Rust score/recording share jobs now accept an optional second cache-pinned
 recording set. The command recomputes both score comparisons against the same
 score and source audio, verifies exact word/event/notation identities and

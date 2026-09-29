@@ -1,5 +1,14 @@
 # Foundation verification plan
 
+## Selected reference score/recording shares — 2026-09-29
+
+The score-share command now accepts an owner-selected rhythm-corpus reference
+as its score source, verifies its cached selection receipt, and carries its
+role into the report. The synthetic regression accepts that exact reference
+and rejects a missing receipt or research reference. This enables selected
+songbook sheets to be compared with separately pinned recording clocks without
+duplicating them as draft targets. Source listening and review remain required.
+
 ## Score/recording stressed-share comparison — 2026-09-29
 
 Rust `compare-score-recording-shares` verifies a cached score rhythm report,

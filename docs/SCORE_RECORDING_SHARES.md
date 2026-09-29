@@ -3,11 +3,18 @@
 `cargo run --locked -- compare-score-recording-shares JOB CACHE OUTPUT` compares
 one song's verified notation rhythm with its source-aligned recording clock.
 The [job](../schemas/score-recording-share-job-v1.schema.json) names a cached
-Rust rhythm-corpus report, its target source ID, a cached
+Rust rhythm-corpus report, its source ID (an unselected target or owner-selected
+reference), a cached
 [score/source binding](../schemas/score-source-binding-v1.schema.json), and a
 recording word-clock set. The binding ties the exact score to the exact source
 audio and the owning project's source package. The recording set must say
 `recording-alignment-clock` or `vocal-phone-clock`.
+
+An owner-selected reference can be compared directly; its cached selection
+receipt remains required. The report names `score_role` and
+`score_selection_state`. A research reference cannot be used as the project's
+score, and a selected sheet is still compared against a separately bound
+recording clock rather than accepted as proof of its own timing.
 
 PERFORM verifies every cached input, the score and audio binding, the full
 ordered lyric-event sequence, and each compared word's consecutive event IDs,
