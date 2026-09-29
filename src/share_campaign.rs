@@ -19,7 +19,10 @@ fn median(mut values: Vec<f64>) -> f64 {
 
 pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
     ensure!(
-        field(job, "schema")? == "perform.score-share-campaign-job.v1",
+        matches!(
+            field(job, "schema")?,
+            "perform.score-share-campaign-job.v1" | "perform.score-share-campaign-job.v2"
+        ),
         "wrong campaign schema"
     );
     ensure!(!field(job, "campaign_id")?.is_empty(), "empty campaign ID");
@@ -80,6 +83,30 @@ pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> 
             continue;
         }
         ensure!(state == "numerical", "unsupported campaign state");
+        let form_resolution = if let Some(form) = entry.get("form_resolution") {
+            ensure!(
+                field(job, "schema")? == "perform.score-share-campaign-job.v2",
+                "form resolution requires campaign v2"
+            );
+            let decision = read_json(&asset_path(cache, &form["decision"])?)?;
+            let line = form["line"].as_u64().context("form line missing")?;
+            let occurrences = form["total_occurrences"]
+                .as_u64()
+                .context("form occurrence count missing")?;
+            ensure!(
+                line > 0
+                    && occurrences > 1
+                    && decision["selected_original"]["sha256"] == audio["sha256"]
+                    && decision["line"] == line
+                    && decision["human_confirmed_total_occurrences"] == occurrences
+                    && decision["supersedes_prior_count_for_line_only"] == true,
+                "form decision differs from selected source or occurrence count"
+            );
+            Some(json!({"decision":form["decision"],"line":line,
+                "total_occurrences":occurrences}))
+        } else {
+            None
+        };
         numerical += 1;
         let share_job_path = asset_path(cache, &entry["share_job"])?;
         let share_job = read_json(&share_job_path)?;
@@ -206,7 +233,8 @@ pub(crate) fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> 
             "recording_timing_method":share["recording_timing_method"],
             "lyric_event_count":event_count,"compared_words":word_count,"listening_prompts":prompt_count,
             "clock_sensitivity_summary":share.get("clock_sensitivity_summary"),
-            "report":entry["report"],"review_note":entry.get("review_note")}));
+            "report":entry["report"],"review_note":entry.get("review_note"),
+            "form_resolution":form_resolution}));
     }
     let mut common_words = Vec::new();
     for ((lexical, syllables, stress), by_song) in common {
@@ -336,6 +364,32 @@ mod tests {
         assert_eq!(result["numerically_compared_song_count"], 1);
         assert_eq!(result["needs_human_review_song_count"], 1);
         assert_eq!(result["total_listening_prompts"], 1);
+        let decision = cached(
+            &cache,
+            &json!({"selected_original":audio,
+            "line":6,"human_confirmed_total_occurrences":2,
+            "supersedes_prior_count_for_line_only":true}),
+        );
+        job["schema"] = json!("perform.score-share-campaign-job.v2");
+        job["entries"][0]["form_resolution"] = json!({"decision":decision,
+            "line":6,"total_occurrences":2});
+        let resolved = report(&job, &cache, "resolved").unwrap();
+        assert_eq!(
+            resolved["songs"][0]["form_resolution"]["total_occurrences"],
+            2
+        );
+        job["entries"][0]["form_resolution"]["total_occurrences"] = json!(3);
+        assert!(report(&job, &cache, "wrong-count").is_err());
+        job["entries"][0]["form_resolution"]["total_occurrences"] = json!(2);
+        let wrong_source = cached(
+            &cache,
+            &json!({"selected_original":audio_b,
+            "line":6,"human_confirmed_total_occurrences":2,
+            "supersedes_prior_count_for_line_only":true}),
+        );
+        job["entries"][0]["form_resolution"]["decision"] = wrong_source;
+        assert!(report(&job, &cache, "wrong-decision-source").is_err());
+        job["entries"][0]["form_resolution"]["decision"] = decision;
         job["entries"][0]["source_audio"] = cached(&cache, &json!({"different":"audio"}));
         assert!(report(&job, &cache, "campaign").is_err());
         job["entries"][0]["source_audio"] = audio;

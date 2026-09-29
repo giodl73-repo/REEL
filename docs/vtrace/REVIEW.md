@@ -16,6 +16,14 @@ The strict queue additionally requires every matched syllable boundary to remain
 
 These are AI checklist findings, not composer approval.
 
+## 2026-09-29 form-resolved score-share campaign
+
+- **Score Evidence Reviewer:** V2 can count a previously held song only with a pinned owner form disposition tied to the selected source and explicit repeated line. It carries the decision beside the numerical result; it does not validate the candidate clock or select notes.
+- **Reproducibility Reviewer:** Rust verifies decision bytes through the cache and rejects a changed source hash or occurrence count. The V1 campaign contract remains readable for historical reports.
+- **Musician Workflow Advocate:** The campaign can now show all selected songs while retaining the repeat and its review boundary. Listening prompts remain work items, not corrections.
+
+These are AI checklist findings, not a new human decision or score approval.
+
 ## 2026-09-29 external reference campaign crosscheck
 
 - **Score Evidence Reviewer:** Public notation shares and project recording shares remain separate methods. The crosscheck joins exact word identity and source audio before displaying their numerical differences.
