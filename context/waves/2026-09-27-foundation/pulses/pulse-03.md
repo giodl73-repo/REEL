@@ -9,6 +9,12 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+The cross-song Rust word-clock report now retains each target's event IDs and
+every matched reference occurrence's word ID, event IDs and stressed-slot share.
+The one-median-per-song arithmetic remains unchanged. This exposes the exact
+phrases behind CAIMITOS comparison prompts for source and disputed-join review;
+it does not accept a candidate clock as an independent score measurement.
+
 Rust `calibrate-word-clocks` now compares a validated score word set with a
 cache-bound recording word/phone ledger on the same source audio. It preserves
 repeat order, excludes unresolved phone labels from numeric prompts and marks

@@ -360,7 +360,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
     }
     let target = target.context("missing target")?;
     ensure!(references.len() >= minimum, "too few reference songs");
-    let mut index: HashMap<(String, usize, usize), HashMap<String, Vec<f64>>> = HashMap::new();
+    let mut index: HashMap<(String, usize, usize), HashMap<String, Vec<Value>>> = HashMap::new();
     let mut reference_methods = HashMap::new();
     for set in &references {
         let song = field(set, "song")?.to_owned();
@@ -379,7 +379,8 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
                 .or_default()
                 .entry(song.clone())
                 .or_default()
-                .push(share);
+                .push(json!({"word_id":word["id"],"event_ids":word["event_ids"],
+                    "stress_share":share}));
         }
     }
     let mut rows = Vec::new();
@@ -400,7 +401,17 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         let target_share = durations[stress] / durations.iter().sum::<f64>();
         let per_song = matches
             .iter()
-            .map(|(song, values)| (song.clone(), median(values.clone())))
+            .map(|(song, values)| {
+                (
+                    song.clone(),
+                    median(
+                        values
+                            .iter()
+                            .map(|value| value["stress_share"].as_f64().unwrap())
+                            .collect(),
+                    ),
+                )
+            })
             .collect::<HashMap<_, _>>();
         let baseline = median(per_song.values().copied().collect());
         let difference = target_share - baseline;
@@ -411,13 +422,17 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         let mixed_methods = methods
             .values()
             .any(|method| method != field(&target, "timing_method").unwrap());
-        rows.push(json!({"target_word_id":word["id"],"lexical_key":key.0,
+        rows.push(
+            json!({"target_word_id":word["id"],"target_event_ids":word["event_ids"],
+            "lexical_key":key.0,
             "syllable_count":durations.len(),"stress_index":stress,
             "target_stress_share":target_share,"reference_song_medians":per_song,
+            "reference_occurrences":matches,
             "reference_methods":methods,"reference_song_count":matches.len(),
             "reference_median_stress_share":baseline,"signed_difference":difference,
             "absolute_difference":difference.abs(),"mixed_timing_methods":mixed_methods,
-            "review_prompt":difference.abs() >= threshold}));
+            "review_prompt":difference.abs() >= threshold}),
+        );
     }
     rows.sort_by(|a, b| {
         b["absolute_difference"]
@@ -522,6 +537,18 @@ mod tests {
         assert_eq!(result["comparison_count"], 1);
         assert_eq!(result["review_prompt_count"], 1);
         assert_eq!(result["comparisons"][0]["mixed_timing_methods"], true);
+        assert_eq!(
+            result["comparisons"][0]["target_event_ids"],
+            json!(["a", "b"])
+        );
+        assert_eq!(
+            result["comparisons"][0]["reference_occurrences"]["a"][0],
+            json!({"word_id":"w1","event_ids":["a","b"],"stress_share":0.4})
+        );
+        assert_eq!(
+            result["comparisons"][0]["reference_occurrences"]["b"][0]["word_id"],
+            "w1"
+        );
         let mut duplicate = job.clone();
         duplicate["sources"][2]["set"] = duplicate["sources"][1]["set"].clone();
         assert!(report(&duplicate, &cache, "synthetic").is_err());

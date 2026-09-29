@@ -1,5 +1,13 @@
 # Foundation review record
 
+## Cross-song occurrence links — 2026-09-28
+
+- **Score Evidence Reviewer:** Each comparison now carries the target event IDs and every reference occurrence's word/event IDs and share. A reviewer can locate the phrases behind a repeated-word median and inspect disputed timing joins. A matched source clock is still a candidate, not a corrected score.
+- **Reproducibility Reviewer:** The Rust command derives these links only from cache-verified word sets and their event clocks. The numeric per-song median and prompt threshold are unchanged; the synthetic fixture checks target and reference IDs.
+- **Musician Workflow Advocate:** The report now exposes direct phrase links, while the browser still needs a source-listening route for the whole comparison queue.
+
+These are role checklist findings, not composer or poet approval.
+
 ## Candidate word identity and excluded events — 2026-09-28
 
 - **Score Evidence Reviewer:** Word sets can now identify reviewed versus candidate wording and name omitted event IDs. The private *¿Por qué vuelan?* set excludes ten machine candidate repeat events absent from its human one-pass form; the *De colores* replacement-score join remains candidate wording. Neither status becomes a score or poem approval.
