@@ -29,8 +29,11 @@ IDs, event IDs, stress and score locations, and requires word spans to overlap
 by at least a quarter of the shorter span in recording time. Every word then reports whether its prompt
 survives, disappears, appears, or has an incompatible occurrence span. The
 summary counts these cases. A surviving prompt is an arithmetic result, not an
-alignment-confidence verdict: event join status still requires separate
-evidence and source listening.
+alignment-confidence verdict. When the alternate timing evidence includes
+per-event `join_status` and `review_required`, the report carries those exact
+statuses and groups surviving prompts as `supported-candidate`,
+`review-required`, or `unassessed`. A supported candidate is still a machine
+alignment; source listening and composer review remain necessary.
 
 A synthetic two-syllable fixture checks a large difference and rejects changed
 lyric order and source audio. The private CAIMITOS pilot compares 33 words in

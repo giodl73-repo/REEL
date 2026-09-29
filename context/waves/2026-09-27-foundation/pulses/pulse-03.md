@@ -18,6 +18,12 @@ original prompts disappeared and five appeared under another candidate vocal
 alignment. Join confidence still needs a separate review; prompt survival is
 not score approval.
 
+The two-clock report now also carries the alternate evidence's explicit
+per-syllable join status and review flag. Surviving prompts are partitioned
+into supported candidates, review-required joins, and unassessed joins. This
+keeps disputed boundaries visible in the product report while preserving the
+source-listening and composer gates.
+
 Rust `compare-score-recording-shares` now verifies a cached notation rhythm
 report, exact score/source-audio binding, and full ordered recording event
 clock before comparing stressed-syllable shares. A synthetic fixture rejects

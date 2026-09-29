@@ -224,6 +224,9 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         let mut lost = 0;
         let mut gained = 0;
         let mut incompatible = 0;
+        let mut supported_survivors = 0;
+        let mut review_survivors = 0;
+        let mut unassessed_survivors = 0;
         for row in result["comparisons"]
             .as_array_mut()
             .context("report has no comparisons")?
@@ -265,6 +268,48 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
             };
             let (primary_start, primary_end) = span(primary_evidence)?;
             let (alternate_start, alternate_end) = span(&alternate_evidence)?;
+            let alternate_events = alternate_evidence["events"]
+                .as_array()
+                .context("alternate timing evidence has no events")?;
+            let mut join_statuses = Vec::new();
+            let mut any_review_required = false;
+            for id in ids {
+                let matches = alternate_events
+                    .iter()
+                    .filter(|event| event["id"] == *id || event["event_id"] == *id)
+                    .collect::<Vec<_>>();
+                ensure!(
+                    matches.len() == 1,
+                    "alternate join event missing or duplicated"
+                );
+                let event = matches[0];
+                let status = event["join_status"].as_str().unwrap_or("unavailable");
+                ensure!(
+                    matches!(
+                        status,
+                        "independent-joins-agree" | "disputed-join" | "unavailable"
+                    ),
+                    "unsupported alternate join status"
+                );
+                join_statuses.push(status);
+                any_review_required |= event["review_required"] == true;
+            }
+            let join_quality = if join_statuses.contains(&"disputed-join") || any_review_required {
+                "review-required"
+            } else if join_statuses
+                .iter()
+                .all(|status| *status == "independent-joins-agree")
+                && ids.iter().all(|id| {
+                    alternate_events.iter().any(|event| {
+                        (event["id"] == *id || event["event_id"] == *id)
+                            && event["review_required"] == false
+                    })
+                })
+            {
+                "supported-candidate"
+            } else {
+                "unassessed"
+            };
             let overlap = primary_end.min(alternate_end) - primary_start.max(alternate_start);
             let shorter = (primary_end - primary_start).min(alternate_end - alternate_start);
             ensure!(shorter > 0.0, "invalid word span in timing evidence");
@@ -276,6 +321,11 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
                 "incompatible-occurrence-span"
             } else if was_prompt && now_prompt {
                 stable += 1;
+                match join_quality {
+                    "supported-candidate" => supported_survivors += 1,
+                    "review-required" => review_survivors += 1,
+                    _ => unassessed_survivors += 1,
+                }
                 "survives"
             } else if was_prompt {
                 lost += 1;
@@ -294,12 +344,17 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
                 "primary_word_span_seconds":[primary_start,primary_end],
                 "alternate_word_span_seconds":[alternate_start,alternate_end],
                 "occurrence_span_compatible":compatible,
+                "alternate_join_statuses":join_statuses,
+                "alternate_join_quality":join_quality,
                 "prompt_stability":status
             });
         }
         result["alternate_recording_set"] = job["alternate_recording_set"].clone();
         result["clock_sensitivity_summary"] = json!({"survives":stable,"disappears":lost,
-            "appears":gained,"incompatible_occurrence_span":incompatible});
+            "appears":gained,"incompatible_occurrence_span":incompatible,
+            "survives_with_supported_candidate_joins":supported_survivors,
+            "survives_with_review_required_joins":review_survivors,
+            "survives_with_unassessed_joins":unassessed_survivors});
     }
     Ok(result)
 }
@@ -380,8 +435,10 @@ mod tests {
         assert_eq!(result["lyric_event_count"], 2);
         assert_eq!(result["listening_prompt_count"], 1);
         assert_eq!(result["comparisons"][0]["score_stress_share"], 0.5);
-        let alternate_evidence = json!({"events":[{"id":"e1","text":"u","start":0.0,"end":0.5},
-            {"id":"e2","text":"na","start":0.5,"end":1.0}]});
+        let alternate_evidence = json!({"events":[{"id":"e1","text":"u","start":0.0,"end":0.5,
+            "join_status":"independent-joins-agree","review_required":false},
+            {"id":"e2","text":"na","start":0.5,"end":1.0,
+            "join_status":"independent-joins-agree","review_required":false}]});
         let mut alternate_set = set.clone();
         alternate_set["timing_evidence"] = cached(&cache, &alternate_evidence);
         alternate_set["words"][0]["syllable_seconds"] = json!([0.5, 0.5]);
@@ -397,6 +454,33 @@ mod tests {
             two_clock["comparisons"][0]["clock_sensitivity"]["alternate_recording_stress_share"],
             0.5
         );
+        assert_eq!(
+            two_clock["comparisons"][0]["clock_sensitivity"]["alternate_join_quality"],
+            "supported-candidate"
+        );
+        let mut disputed_evidence = alternate_evidence;
+        disputed_evidence["events"][1]["join_status"] = json!("disputed-join");
+        disputed_evidence["events"][1]["review_required"] = json!(true);
+        alternate_set["timing_evidence"] = cached(&cache, &disputed_evidence);
+        two_clock_job["alternate_recording_set"] = cached(&cache, &alternate_set);
+        let disputed = report(&two_clock_job, &cache, "synthetic").unwrap();
+        assert_eq!(
+            disputed["comparisons"][0]["clock_sensitivity"]["alternate_join_quality"],
+            "review-required"
+        );
+        let survivor_evidence = json!({"events":[{"id":"e1","text":"u","start":0.0,"end":0.8,
+            "join_status":"independent-joins-agree","review_required":false},
+            {"id":"e2","text":"na","start":0.8,"end":1.0,
+            "join_status":"independent-joins-agree","review_required":false}]});
+        alternate_set["timing_evidence"] = cached(&cache, &survivor_evidence);
+        alternate_set["words"][0]["syllable_seconds"] = json!([0.8, 0.2]);
+        two_clock_job["alternate_recording_set"] = cached(&cache, &alternate_set);
+        let survivor = report(&two_clock_job, &cache, "synthetic").unwrap();
+        assert_eq!(
+            survivor["clock_sensitivity_summary"]["survives_with_supported_candidate_joins"],
+            1
+        );
+        alternate_set["words"][0]["syllable_seconds"] = json!([0.5, 0.5]);
         let moved_evidence = json!({"events":[{"id":"e1","text":"u","start":4.0,"end":4.5},
             {"id":"e2","text":"na","start":4.5,"end":5.0}]});
         alternate_set["timing_evidence"] = cached(&cache, &moved_evidence);

@@ -6,6 +6,8 @@
 - **Reproducibility Reviewer:** Both jobs are recomputed from cache-pinned sets and timing evidence in one command. The synthetic fixture checks a disappearing prompt, a displaced occurrence, and changed event order. No real recording enters PERFORM.
 - **Musician Workflow Advocate:** The report now names prompts that survive, appear or disappear under an alternate clock. A musician still needs source phrase playback and a displayed join-confidence reason before changing the score.
 
+The follow-up report carries each alternate event's `join_status` and `review_required` flag. The Score Evidence Reviewer treats `supported-candidate` as a machine-evidence label only; disputed or missing join status cannot quietly enter that queue. The Reproducibility Reviewer checks the exact alternate timing asset, and the Musician Workflow Advocate still requires phrase listening before any edit.
+
 These are AI checklist findings, not composer approval.
 
 ## Score/recording stressed-share comparison — 2026-09-29
