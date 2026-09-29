@@ -619,3 +619,12 @@ These are checklist findings, not a principal's score or performance approval.
 - **Musician Workflow Advocate:** A readable first verse may supply beat-relative common-word context after spelling and underlay review. The ambiguous second verse needs a source-level editorial decision before a singing score or word-clock set is built from it.
 
 These are AI checklist findings, not a principal score or lyric ruling.
+
+## 2026-09-28 singer-binding clock integrity
+
+- **Score Evidence Reviewer:** The binder now compares each selected USTX note's tick position, duration, lyric and pitch with its cached effective score. It checks transfer fidelity; it does not decide whether the draft timing or pitch is musically correct.
+- **Voice Rights Steward:** The existing local synthetic singer, language and technical-audition checks remain required. The clock check does not enlarge any voice permission or select a cast member.
+- **Reproducibility Reviewer:** Score export and singer binding share one tick conversion. A synthetic fixture rejects both a changed effective-score duration and a one-tick displaced USTX note while accepting an unchanged role lane.
+- **Musician Workflow Advocate:** A note cannot shift or stretch silently between the reviewed candidate and the engine job. This does not fill gaps or make a robotic performance natural; those still require score, underlay and listening work.
+
+These are AI checklist findings, not composer or singer approval.

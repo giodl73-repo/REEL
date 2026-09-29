@@ -84,7 +84,10 @@ The [four-role product review](docs/reviews/2026-09-27-product-role-review.md)
 names the remaining first-song and Rust workflow acceptance gates.
 Rust `suggest-roles` prepares source-bound candidate lane defaults from an
 exact owner decision while preserving imported notes and existing lanes. The
-private Guajiro pilot opens its 188 Spanish and 187 English male-lead defaults
+Rust singer binder checks selected note lyrics, pitches, tick positions and
+durations against the cached effective score before either a single singer or
+a role-specific engine job is created. The private Guajiro pilot opens its
+188 Spanish and 187 English male-lead defaults
 in separate review workbenches; these are not accepted casting. The
 [note reconstruction path](docs/NOTE_RECONSTRUCTION.md) now includes Rust
 `review-notes`, which verifies cached source evidence and groups written,

@@ -9,6 +9,14 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust singer binding now checks every selected USTX note's tick position and
+duration against the cached effective score and session passage start, using
+the same rounding function as score export. This applies to both single-lane
+`bind-singer` and multi-lane `bind-role`. The synthetic fixture rejects a
+changed score duration and a displaced USTX note even when lyric and pitch
+still agree. Real-song compatibility remains a separate integration check;
+the guard does not evaluate melody quality or sung phrasing.
+
 The private *Olas perdidas* 28-note Spanish passage exercised `prepare-score`
 with 8 female and 20 male-response notes and `bind-role` with the registered
 Kasori synthetic female profile. The bound USTX retains the eight female

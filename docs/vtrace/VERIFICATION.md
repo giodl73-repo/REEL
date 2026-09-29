@@ -281,3 +281,9 @@ source rhythm report. The owning project's *La Paloma* score exercises the
 first verse from pinned public bytes and preserves verse two as rejected source
 evidence where two notes each repeat its verse number. This tests safe layer
 selection, not lyric authority, vocal naturalness or score approval.
+
+The Rust singer binder now checks selected USTX note position and duration in
+the same 960-tick/second clock used by score preparation, in addition to lyric
+and pitch. The synthetic single-lane and two-lane fixture passes unchanged
+binding and rejects a changed score duration or a one-tick displaced note.
+This proves job transfer integrity, not accuracy of the source score.

@@ -23,6 +23,13 @@ fn number(value: &Value, field_name: &str) -> Result<f64> {
     Ok(value)
 }
 
+pub(crate) fn ustx_note_clock(note: &Value, passage_start: f64) -> Result<(i64, i64)> {
+    let start = ((number(note, "start")? - passage_start) * 960.0).round_ties_even() as i64;
+    let end = ((number(note, "end")? - passage_start) * 960.0).round_ties_even() as i64;
+    ensure!(end > start, "sub-tick score note");
+    Ok((start, end - start))
+}
+
 fn valid_lane(lane: &str) -> bool {
     matches!(lane, "unknown" | "male" | "female" | "chorus" | "duet")
 }
@@ -237,14 +244,14 @@ fn singer_free_ustx(session: &Value, score: &Value, candidate: &Value) -> Result
         let mut last_end = -1_i64;
         let mut rendered = Vec::new();
         for note in notes.iter().filter(|note| note["lane"] == *lane) {
-            let start = ((number(note, "start")? - passage_start) * 960.0).round_ties_even() as i64;
-            let end = ((number(note, "end")? - passage_start) * 960.0).round_ties_even() as i64;
+            let (start, duration) = ustx_note_clock(note, passage_start)?;
+            let end = start + duration;
             ensure!(
                 start >= last_end && end > start,
                 "overlapping or sub-tick notes in lane {lane}"
             );
             last_end = end;
-            rendered.push(json!({"position":start,"duration":end-start,
+            rendered.push(json!({"position":start,"duration":duration,
                 "tone":note["pitch"],"lyric":note["lyric"],
                 "pitch":{"data":[{"x":-40,"y":0,"shape":"io"},{"x":40,"y":0,"shape":"io"}],
                          "snap_first":true},

@@ -1,6 +1,8 @@
 //! Bind a prepared score to one registered local synthetic singer.
 
-use crate::{asset_path, cache_output, digest, field, read_json, valid_singer_id};
+use crate::{
+    asset_path, cache_output, digest, field, read_json, score::ustx_note_clock, valid_singer_id,
+};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::fs;
@@ -90,6 +92,26 @@ fn bind(
     let parts = source["voice_parts"]
         .as_array()
         .context("missing USTX voice parts")?;
+    let effective = read_json(&asset_path(cache, &preparation["effective_score"])?)?;
+    ensure!(
+        field(&effective, "schema")? == "perform.performance-score.v1",
+        "invalid effective score"
+    );
+    let notes = effective["notes"]
+        .as_array()
+        .context("missing effective score notes")?;
+    let session = read_json(&asset_path(cache, &preparation["session"])?)?;
+    let passage_start = session["passage"]["start"]
+        .as_f64()
+        .context("missing session passage start")?;
+    ensure!(passage_start.is_finite(), "invalid session passage start");
+    let mut lanes = Vec::<&str>::new();
+    for note in notes {
+        let lane = field(note, "lane")?;
+        if !lanes.contains(&lane) {
+            lanes.push(lane);
+        }
+    }
     let selected = if let Some(role) = role {
         ensure!(
             matches!(role, "male" | "female"),
@@ -99,21 +121,6 @@ fn bind(
             profile["role"] == role,
             "singer profile role differs from requested score lane"
         );
-        let effective = read_json(&asset_path(cache, &preparation["effective_score"])?)?;
-        ensure!(
-            field(&effective, "schema")? == "perform.performance-score.v1",
-            "invalid effective score"
-        );
-        let notes = effective["notes"]
-            .as_array()
-            .context("missing effective score notes")?;
-        let mut lanes = Vec::<&str>::new();
-        for note in notes {
-            let lane = field(note, "lane")?;
-            if !lanes.contains(&lane) {
-                lanes.push(lane);
-            }
-        }
         ensure!(
             tracks.len() == lanes.len() && parts.len() == lanes.len(),
             "score and USTX lane counts differ"
@@ -126,28 +133,10 @@ fn bind(
             field(&tracks[index], "track_name")?.starts_with(&format!("{role} ·")),
             "USTX track role differs from score"
         );
-        let part_notes = parts[index]["notes"]
-            .as_array()
-            .context("missing USTX role notes")?;
-        let score_notes = notes
-            .iter()
-            .filter(|note| note["lane"] == role)
-            .collect::<Vec<_>>();
-        ensure!(
-            part_notes.len() == score_notes.len(),
-            "USTX role note count differs from score"
-        );
-        for (part_note, score_note) in part_notes.iter().zip(score_notes) {
-            ensure!(
-                part_note["lyric"] == score_note["lyric"]
-                    && part_note["tone"] == score_note["pitch"],
-                "USTX role note differs from score"
-            );
-        }
         index
     } else {
         ensure!(
-            tracks.len() == 1 && parts.len() == 1,
+            tracks.len() == 1 && parts.len() == 1 && lanes.len() == 1,
             "single-lane singer binding required"
         );
         if let Some(declared_role) = profile.get("role").and_then(Value::as_str) {
@@ -155,10 +144,6 @@ fn bind(
                 matches!(declared_role, "male" | "female"),
                 "unsupported profile role"
             );
-            let effective = read_json(&asset_path(cache, &preparation["effective_score"])?)?;
-            let notes = effective["notes"]
-                .as_array()
-                .context("missing effective score notes")?;
             ensure!(
                 !notes.is_empty() && notes.iter().all(|note| note["lane"] == declared_role),
                 "singer profile role differs from prepared score lane"
@@ -166,6 +151,28 @@ fn bind(
         }
         0
     };
+    let selected_lane = lanes[selected];
+    let part_notes = parts[selected]["notes"]
+        .as_array()
+        .context("missing USTX selected notes")?;
+    let score_notes = notes
+        .iter()
+        .filter(|note| note["lane"] == selected_lane)
+        .collect::<Vec<_>>();
+    ensure!(
+        !score_notes.is_empty() && part_notes.len() == score_notes.len(),
+        "USTX selected note count differs from score"
+    );
+    for (part_note, score_note) in part_notes.iter().zip(score_notes) {
+        let (position, duration) = ustx_note_clock(score_note, passage_start)?;
+        ensure!(
+            part_note["lyric"] == score_note["lyric"]
+                && part_note["tone"] == score_note["pitch"]
+                && part_note["position"] == position
+                && part_note["duration"] == duration,
+            "USTX selected note differs from score"
+        );
+    }
     ensure!(
         parts[selected]["track_no"] == selected
             && tracks[selected]["singer"] == ""
@@ -300,11 +307,13 @@ mod tests {
             std::env::temp_dir().join(format!("perform-bind-{}-{nonce}", std::process::id()));
         let cache = root.join("cache");
         let common = cached(&cache, b"fixture");
-        let free = cached(&cache, b"tracks:\n  - singer: ''\n    phonemizer: ''\nvoice_parts:\n  - track_no: 0\n    notes: []\n");
+        let free = cached(&cache, b"tracks:\n  - singer: ''\n    phonemizer: ''\nvoice_parts:\n  - track_no: 0\n    notes:\n      - lyric: sol\n        tone: 55\n        position: 0\n        duration: 480\n");
         let singer = cached(&cache, serde_json::to_string(&json!({"schema":"perform.model-bundle.v1","component_kind":"singer","voice_kind":"synthetic","selection_state":"technical-audition-only","model_id":"test-singer"})).unwrap().as_bytes());
         let vocoder = cached(&cache, serde_json::to_string(&json!({"schema":"perform.model-bundle.v1","component_kind":"vocoder","selection_state":"technical-audition-only","model_id":"test-vocoder"})).unwrap().as_bytes());
+        let session = cached(&cache, br#"{"passage":{"start":10.0}}"#);
+        let single_score = cached(&cache, br#"{"schema":"perform.performance-score.v1","notes":[{"lane":"male","lyric":"sol","pitch":55,"start":10.0,"end":10.5}]}"#);
         let preparation = json!({"schema":"perform.score-preparation-receipt.v1","selection_state":"technical-audition-only","language":"es",
-            "session":common,"imported_score":common,"score_candidate":common,"effective_score":common,"singer_free_ustx":free});
+            "session":session,"imported_score":common,"score_candidate":common,"effective_score":single_score,"singer_free_ustx":free});
         let profile = json!({"schema":"perform.openutau-preview-profile.v1","profile_id":"test","selection_state":"technical-audition-only",
             "voice_kind":"synthetic","engine_id":"openutau-diffsinger","processing_mode":"local","license_scope":"private-technical-audition-only",
             "language":"es","singer_id":"singer1","phonemizer":"OpenUtau.Core.DiffSinger.Phonemizer","voice_color":"default","vocal_gain":1.0,
@@ -321,15 +330,16 @@ mod tests {
         bad = profile.clone();
         bad["role"] = json!("female");
         assert!(bind(&preparation, &bad, &cache, None).is_err());
-        let two = cached(&cache, "tracks:\n  - singer: ''\n    phonemizer: ''\n    track_name: 'male · es · unselected'\n  - singer: ''\n    phonemizer: ''\n    track_name: 'female · es · unselected'\nvoice_parts:\n  - track_no: 0\n    notes:\n      - lyric: sol\n        tone: 55\n  - track_no: 1\n    notes:\n      - lyric: luz\n        tone: 62\n".as_bytes());
+        let two = cached(&cache, "tracks:\n  - singer: ''\n    phonemizer: ''\n    track_name: 'male · es · unselected'\n  - singer: ''\n    phonemizer: ''\n    track_name: 'female · es · unselected'\nvoice_parts:\n  - track_no: 0\n    notes:\n      - lyric: sol\n        tone: 55\n        position: 0\n        duration: 480\n  - track_no: 1\n    notes:\n      - lyric: luz\n        tone: 62\n        position: 480\n        duration: 480\n".as_bytes());
         let mut two_lanes = preparation;
         two_lanes["singer_free_ustx"] = two;
+        two_lanes["session"] = cached(&cache, br#"{"passage":{"start":10.0}}"#);
         assert!(bind(&two_lanes, &profile, &cache, None).is_err());
         two_lanes["effective_score"] = cached(
             &cache,
             serde_json::to_string(&json!({
                 "schema":"perform.performance-score.v1","notes":[
-                    {"lane":"male","lyric":"sol","pitch":55},{"lane":"female","lyric":"luz","pitch":62}]
+                    {"lane":"male","lyric":"sol","pitch":55,"start":10.0,"end":10.5},{"lane":"female","lyric":"luz","pitch":62,"start":10.5,"end":11.0}]
             }))
             .unwrap()
             .as_bytes(),
@@ -340,10 +350,29 @@ mod tests {
         assert_eq!(female_ustx["tracks"].as_array().unwrap().len(), 1);
         assert_eq!(female_ustx["voice_parts"][0]["track_no"], 0);
         assert_eq!(female_ustx["voice_parts"][0]["notes"][0]["lyric"], "luz");
+        let mut wrong_clock = two_lanes.clone();
+        wrong_clock["effective_score"] = cached(
+            &cache,
+            serde_json::to_string(&json!({
+                "schema":"perform.performance-score.v1","notes":[
+                    {"lane":"male","lyric":"sol","pitch":55,"start":10.0,"end":10.5},
+                    {"lane":"female","lyric":"luz","pitch":62,"start":10.5,"end":11.25}]
+            }))
+            .unwrap()
+            .as_bytes(),
+        );
+        assert!(bind(&wrong_clock, &female, &cache, Some("female")).is_err());
+        let mut displaced_ustx = two_lanes.clone();
+        let shifted =
+            fs::read_to_string(asset_path(&cache, &two_lanes["singer_free_ustx"]).unwrap())
+                .unwrap()
+                .replace("position: 480", "position: 481");
+        displaced_ustx["singer_free_ustx"] = cached(&cache, shifted.as_bytes());
+        assert!(bind(&displaced_ustx, &female, &cache, Some("female")).is_err());
         let mut wrong_score = two_lanes.clone();
         wrong_score["effective_score"] = cached(&cache, serde_json::to_string(&json!({
             "schema":"perform.performance-score.v1","notes":[
-                {"lane":"male","lyric":"sol","pitch":55},{"lane":"female","lyric":"luz","pitch":63}]
+                {"lane":"male","lyric":"sol","pitch":55,"start":10.0,"end":10.5},{"lane":"female","lyric":"luz","pitch":63,"start":10.5,"end":11.0}]
         })).unwrap().as_bytes());
         assert!(bind(&wrong_score, &female, &cache, Some("female")).is_err());
         let mut wrong_role = female.clone();
