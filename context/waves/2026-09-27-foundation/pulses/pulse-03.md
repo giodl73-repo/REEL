@@ -18,6 +18,13 @@ all 47 prior word matches, four exclusions and six prompts; one trailing MFA
 word label over blank-phone silence is separately discarded. No score edit or
 musical selection follows this arithmetic check.
 
+The proposed Guajiro second calibration would have been circular: all 48
+candidate score-word durations equal their source MFA recording words. The
+calibration job now requires a comparison-basis declaration. Rust accepts
+independent prompts only for verified selected notation and suppresses prompts
+for shared recording-derived clocks. This protects the review queue from a
+false validation claim.
+
 The editor's saved-candidate preview now invokes Rust `prepare-score` and
 retains its cache-verified receipt in the versioned plan. The Rust executable
 hash contributes to preview identity. Synthetic preview tests pass with a

@@ -34,3 +34,13 @@ do not enter the median or threshold queue. A long consonant is a boundary
 review cue, never an automatic correction. The recording ledger's word and
 phone boundaries are project evidence with their own review status; this
 command cannot make an alignment or musical decision authoritative.
+
+The job must declare `comparison_basis`. `independent-notation` is accepted
+only with a verified `selected-notation-clock` set and may emit duration
+prompts. `shared-recording-derived` retains the word join and ratios but emits
+no correction prompts, because a score clock copied from the same alignment
+cannot independently confirm recording timing. The owning project remains
+responsible for documenting whether its candidate score shares that clock.
+Here `independent-notation` means a separately verified notation clock; it
+does not prove the composition or transcription was created independently of
+the recording.

@@ -93,18 +93,25 @@ fn validated_ledger(ledger: &Value, score: &Value, cache: &Path) -> Result<()> {
     Ok(())
 }
 
-fn compare(score: &Value, ledger: &Value, lower: f64, upper: f64) -> Result<Value> {
+fn compare(score: &Value, ledger: &Value, lower: f64, upper: f64, basis: &str) -> Result<Value> {
     ensure!(
         lower.is_finite() && upper.is_finite() && lower > 0.0 && upper > lower,
         "invalid duration ratio thresholds"
     );
+    let method = field(score, "timing_method")?;
     ensure!(
-        matches!(
-            field(score, "timing_method")?,
-            "selected-notation-clock" | "candidate-score-clock"
-        ),
+        matches!(method, "selected-notation-clock" | "candidate-score-clock"),
         "calibration requires a score clock"
     );
+    ensure!(
+        matches!(basis, "independent-notation" | "shared-recording-derived"),
+        "invalid comparison basis"
+    );
+    ensure!(
+        basis != "independent-notation" || method == "selected-notation-clock",
+        "only selected notation may claim independent score timing"
+    );
+    let independent = basis == "independent-notation";
     let score_words = score["words"].as_array().context("missing score words")?;
     let recording = ledger["words"]
         .as_array()
@@ -168,7 +175,7 @@ fn compare(score: &Value, ledger: &Value, lower: f64, upper: f64) -> Result<Valu
             "dominant_phone":dominant["label"],"dominant_phone_share":dominant_share,
             "contains_unresolved_phone":unresolved,"quantitative_eligible":!unresolved,
             "terminal_consonant_boundary_review":terminal_consonant_review,
-            "duration_prompt":!unresolved && (ratio <= lower || ratio >= upper)}));
+            "duration_prompt":independent && !unresolved && (ratio <= lower || ratio >= upper)}));
     }
     let median = median(&mut ratios)?;
     let prompt_count = rows
@@ -179,11 +186,12 @@ fn compare(score: &Value, ledger: &Value, lower: f64, upper: f64) -> Result<Valu
         json!({"schema":"perform.score-recording-word-calibration.v1",
         "song":score["song"],"score_timing_method":score["timing_method"],
         "recording_clock_method":ledger["clock_method"],
+        "comparison_basis":basis,"independent_comparison":independent,
         "score_word_count":score_words.len(),"recording_word_count":recording.len(),
         "monotonic_match_count":rows.len(),"quantitative_eligible_word_count":ratios.len(),
         "median_recording_to_score_ratio":median,"duration_prompt_count":prompt_count,
         "thresholds":{"lower":lower,"upper":upper},"rows":rows,
-        "claim_boundary":"Score word identity and recording phone boundaries retain their input review status. Duration ratios are listening prompts, not score corrections."}),
+        "claim_boundary":if independent {"Independent selected notation and recording clocks yield listening prompts, not score corrections. Word identity and phone boundaries retain their input review status."} else {"Shared recording-derived clocks are a technical join only; duration agreement cannot validate the score and no correction prompts are emitted."}}),
     )
 }
 
@@ -213,6 +221,7 @@ pub fn calibrate_word_clocks(args: &[String]) -> Result<()> {
         &ledger,
         number(&job, "ratio_lower")?,
         number(&job, "ratio_upper")?,
+        field(&job, "comparison_basis")?,
     )?;
     report["job_sha256"] = json!(job_sha);
     report["score_set"] = job["score_set"].clone();
@@ -243,19 +252,23 @@ mod tests {
 
     #[test]
     fn repeated_word_match_preserves_order_and_spn_cannot_prompt() {
-        let score = json!({"song":"Synthetic","timing_method":"candidate-score-clock",
+        let score = json!({"song":"Synthetic","timing_method":"selected-notation-clock",
             "words":[{"id":"a","lexical_key":"canto","event_ids":["e1","e2"],"syllable_seconds":[0.2,0.3]},
                      {"id":"b","lexical_key":"canto","event_ids":["e3","e4"],"syllable_seconds":[0.2,0.3]}]});
         let ledger = json!({"clock_method":"recording-alignment-clock","words":[
             {"id":"r1","lexical_key":"canto","start":0.0,"end":1.0,"phones":[{"label":"a","start":0.0,"end":1.0}]},
             {"id":"r2","lexical_key":"canto","start":1.0,"end":2.0,"phones":[{"label":"spn","start":1.0,"end":2.0}]}]});
-        let report = compare(&score, &ledger, 0.7, 1.4).unwrap();
+        let report = compare(&score, &ledger, 0.7, 1.4, "independent-notation").unwrap();
         assert_eq!(report["monotonic_match_count"], 2);
         assert_eq!(report["quantitative_eligible_word_count"], 1);
         assert_eq!(report["duration_prompt_count"], 1);
         assert_eq!(report["rows"][0]["recording_word_id"], "r1");
         assert_eq!(report["rows"][1]["recording_word_id"], "r2");
         assert_eq!(report["rows"][1]["duration_prompt"], false);
+        let shared = compare(&score, &ledger, 0.7, 1.4, "shared-recording-derived").unwrap();
+        assert_eq!(shared["duration_prompt_count"], 0);
+        let candidate = json!({"timing_method":"candidate-score-clock","words":score["words"]});
+        assert!(compare(&candidate, &ledger, 0.7, 1.4, "independent-notation").is_err());
     }
 
     #[test]
@@ -298,7 +311,7 @@ mod tests {
         let ledger_ref = cached(&cache, &serde_json::to_vec(&ledger).unwrap());
         let job = json!({"schema":"perform.score-recording-calibration-job.v1",
             "score_set":score_ref,"recording_ledger":ledger_ref,
-            "ratio_lower":0.7,"ratio_upper":1.4});
+            "ratio_lower":0.7,"ratio_upper":1.4,"comparison_basis":"shared-recording-derived"});
         let job_path = root.join("job.json");
         let original = serde_json::to_vec(&job).unwrap();
         fs::write(&job_path, &original).unwrap();
@@ -312,7 +325,8 @@ mod tests {
         ];
         calibrate_word_clocks(&args).unwrap();
         let report = read_json(&output).unwrap();
-        assert_eq!(report["duration_prompt_count"], 1);
+        assert_eq!(report["duration_prompt_count"], 0);
+        assert_eq!(report["independent_comparison"], false);
         assert_eq!(report["score_set"], score_ref);
         assert!(calibrate_word_clocks(&args).is_err());
         let altered = root.join("altered.json");

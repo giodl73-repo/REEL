@@ -12,6 +12,13 @@ trailing MFA word label over blank-phone silence, which the project adapter
 records and excludes. These are technical checks, not listening or score
 approval.
 
+The attempted Guajiro second case showed that all 48 candidate score-word
+durations exactly equal the MFA recording words from which they were derived.
+That is a shared clock rather than independent evidence. Calibration jobs now
+declare `independent-notation` or `shared-recording-derived`; Rust refuses an
+independence claim for a candidate-score clock and suppresses correction
+prompts for shared clocks. Synthetic tests cover both paths.
+
 ## Rust score preparation — 2026-09-28
 
 `prepare-score` now verifies cached session, imported score, candidate, and
