@@ -16,6 +16,7 @@
           "selection_state": {"enum": ["owner-selected", "research-reference", "unselected-draft"]},
           "format": {"enum": ["musicxml", "perform-json"]},
           "part_id": {"type": "string", "minLength": 1},
+          "voice_id": {"type": "string", "minLength": 1},
           "lyric_verse": {"type": "string", "minLength": 1},
           "score": {"$ref": "#/$defs/asset"},
           "selection_receipt": {"$ref": "#/$defs/asset"},

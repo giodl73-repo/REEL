@@ -9,6 +9,14 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust `analyze-rhythm-corpus` now accepts an explicit MusicXML `voice_id` when a
+single vocal part contains more than one voice. It follows the selected note
+stream through backup/forward moves and refuses to hide lyrics on another
+voice. A synthetic two-voice regression passes; the private *Palabras y más
+palabras* draft now parses voice 1 and exposes whole-word `una` labels without
+an event-matched syllabic underlay. This inventories a gap without changing
+the score or inferring a correction.
+
 Rust `compare-short-slots` now joins V2 dry-audit notes to exact event IDs in a source-current word-slot corpus, retains full word and syllable position, and computes one reference median per other song. It rechecks the pinned audition chain, source assets and each word slot against its cache-pinned timing ledger, labels a timing-edited target relative to its corpus slot, and withholds rank when too few songs match. A synthetic `donde` fixture proves that `de` joins the second syllable and repeated reference words get one song vote. The private 25-song CAIMITOS corpus and Olas A/B integration are owning-project evidence; the command does not promote their candidate clocks to correct scores.
 
 The *Olas perdidas* timing A/B showed why a lyric-bearing score note cannot be called a word onset: the flagged `de` is the second syllable of `donde`. Rust and the Python prototype now emit `perform.dry-render-audit.v2` with `short-note-slot-review` and `short_note_slots`; the workbench accepts both V1 and V2 reports and displays either short prompt as “Short note slot.” V1 receipts remain historical and pinned. Two real Olas V2 audits retain four and three short note slots respectively. The V2 schema allows a cache-verified dry WAV reference without an optional logical ID, matching Rust's emitted receipt. This changes the evidence label, not the 120 ms threshold or any note clock.

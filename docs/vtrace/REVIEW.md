@@ -1,5 +1,11 @@
 # Foundation review record
 
+## Explicit MusicXML voice selection — 2026-09-29
+
+- **Score Evidence Reviewer:** The private *Palabras y más palabras* draft contains a lyricless second voice inside its vocal part. Explicit `voice_id` now permits reading the first voice while rejecting any lyric text on skipped voices. This exposes 31 whole-word lyric events against 118 performed syllables, including two `una` labels with no separate `u`/`na` underlay. This is a score preparation gap, not permission to infer syllable assignments.
+- **Reproducibility Reviewer:** The Rust report carries the selected voice ID and verifies the exact cached score. A synthetic two-voice test accepts lyricless accompaniment in the selected part, rejects a missing voice and rejects skipped lyric text.
+- **Musician Workflow Advocate:** A composer needs to review and engrave syllable-level assignments before the two recorded `una` words can be calibrated against this draft. No note, lyric, performance or singer choice follows from the inventory.
+
 ## Timing-method support for word prompts — 2026-09-28
 
 - **Score Evidence Reviewer:** A new external notation reference moved two private project prompts across the pooled threshold in opposite directions. The Rust report now shows a same-method baseline beside the pooled one and labels pooled-only and mixed-context-only results explicitly. It preserves the original pooled prompt so historical comparisons remain interpretable. Matching method names do not prove the clocks are independent or that either score needs repair.

@@ -43,10 +43,20 @@ fn child(node: Node<'_, '_>, name: &str) -> bool {
         .any(|n| n.is_element() && n.tag_name().name() == name)
 }
 
+#[cfg(test)]
 fn score_xml(
     bytes: &str,
     part_id: Option<&str>,
     lyric_verse: Option<&str>,
+) -> Result<(Inventory, String, Option<f64>, Option<String>)> {
+    score_xml_voice(bytes, part_id, lyric_verse, None)
+}
+
+fn score_xml_voice(
+    bytes: &str,
+    part_id: Option<&str>,
+    lyric_verse: Option<&str>,
+    voice_id: Option<&str>,
 ) -> Result<(Inventory, String, Option<f64>, Option<String>)> {
     // Engravers commonly include a MusicXML PUBLIC DTD. roxmltree does not fetch it.
     let doc = Document::parse_with_options(
@@ -115,8 +125,14 @@ fn score_xml(
     if let Some(verse) = lyric_verse {
         ensure!(!verse.trim().is_empty(), "empty lyric verse selector");
     }
+    if let Some(voice) = voice_id {
+        ensure!(!voice.trim().is_empty(), "empty MusicXML voice selector");
+    }
+    let mut selected_voice_seen = false;
     for measure in part.children().filter(|n| n.has_tag_name("measure")) {
         let mut cursor_shift = 0.0_f64;
+        let mut voice_cursor = 0.0_f64;
+        let mut selected_voice_end = 0.0_f64;
         for item in measure.children().filter(|n| n.is_element()) {
             if item.has_tag_name("backup") || item.has_tag_name("forward") {
                 let duration = child_text(item, "duration")
@@ -131,6 +147,17 @@ fn score_xml(
                 } else {
                     duration
                 };
+                if voice_id.is_some() {
+                    voice_cursor += if item.has_tag_name("backup") {
+                        -duration
+                    } else {
+                        duration
+                    };
+                    ensure!(
+                        voice_cursor >= -0.0001,
+                        "MusicXML voice cursor before measure"
+                    );
+                }
                 continue;
             }
             if item.has_tag_name("attributes") {
@@ -171,10 +198,42 @@ fn score_xml(
             if !item.has_tag_name("note") {
                 continue;
             }
-            ensure!(
-                cursor_shift.abs() < 0.0001,
-                "polyphonic or displaced MusicXML note unsupported"
-            );
+            if let Some(voice) = voice_id {
+                let duration = child_text(item, "duration")
+                    .context("MusicXML voice note has no duration")?
+                    .parse::<f64>()?;
+                ensure!(
+                    duration.is_finite() && duration > 0.0,
+                    "invalid voice note duration"
+                );
+                if child_text(item, "voice") != Some(voice) {
+                    ensure!(
+                        !item.descendants().any(|node| node.has_tag_name("lyric")
+                            && child_text(node, "text")
+                                .is_some_and(|text| !text.trim().is_empty())),
+                        "unselected MusicXML voice contains lyrics"
+                    );
+                    if !child(item, "chord") {
+                        voice_cursor += duration;
+                    }
+                    continue;
+                }
+                selected_voice_seen = true;
+                ensure!(
+                    voice_cursor + 0.0001 >= selected_voice_end,
+                    "selected MusicXML voice overlaps or moves backward"
+                );
+                if !child(item, "chord") {
+                    selected_voice_end = voice_cursor + duration;
+                    voice_cursor += duration;
+                }
+            }
+            if voice_id.is_none() {
+                ensure!(
+                    cursor_shift.abs() < 0.0001,
+                    "polyphonic or displaced MusicXML note unsupported"
+                );
+            }
             if child(item, "chord") {
                 continue;
             }
@@ -245,11 +304,17 @@ fn score_xml(
                 inventory.rows[index].note_count += 1;
             }
         }
-        ensure!(
-            cursor_shift.abs() < 0.0001,
-            "unbalanced MusicXML cursor movement"
-        );
+        if voice_id.is_none() {
+            ensure!(
+                cursor_shift.abs() < 0.0001,
+                "unbalanced MusicXML cursor movement"
+            );
+        }
     }
+    ensure!(
+        voice_id.is_none() || selected_voice_seen,
+        "selected MusicXML voice missing"
+    );
     ensure!(!inventory.first_notes.is_empty(), "no lyric-bearing notes");
     Ok((
         inventory,
@@ -470,10 +535,11 @@ fn summarize(source: &Value, cache: &Path) -> Result<Value> {
         ensure!(qpm.is_finite() && qpm > 0.0, "invalid quarter_qpm");
     }
     let (inv, actual_meter, actual_qpm, score_title) = match format {
-        "musicxml" => score_xml(
+        "musicxml" => score_xml_voice(
             &fs::read_to_string(path)?,
             source["part_id"].as_str(),
             source["lyric_verse"].as_str(),
+            source["voice_id"].as_str(),
         )?,
         "perform-json" => {
             ensure!(
@@ -483,6 +549,10 @@ fn summarize(source: &Value, cache: &Path) -> Result<Value> {
             ensure!(
                 source["lyric_verse"].is_null(),
                 "lyric_verse applies only to MusicXML"
+            );
+            ensure!(
+                source["voice_id"].is_null(),
+                "voice_id applies only to MusicXML"
             );
             let qpm = declared_qpm.context("timed JSON score needs quarter_qpm")?;
             let (inventory, meter, qpm) = score_json(&read_json(&path)?, qpm, declared_meter)?;
@@ -626,6 +696,7 @@ fn summarize(source: &Value, cache: &Path) -> Result<Value> {
         "score":source["score"],"selection_receipt":source.get("selection_receipt"),
         "source_record":source.get("source_record"),
         "format":format,"part_id":source.get("part_id"),"lyric_verse":source.get("lyric_verse"),
+        "voice_id":source.get("voice_id"),
         "meter":actual_meter,"quarter_qpm":actual_qpm,
         "pulse":pulse,"pulse_qpm":actual_qpm.map(|qpm|qpm / quarters_per_pulse),
         "lyric_bearing_note_events":inv.lyric_events,
@@ -783,6 +854,28 @@ mod tests {
         let (inv, meter, qpm, _) = score_xml(xml, Some("voice"), None).unwrap();
         assert_eq!((meter.as_str(), qpm, inv.lyric_events), ("3/4", None, 1));
         assert!(score_xml(xml, Some("missing"), None).is_err());
+    }
+
+    #[test]
+    fn explicit_voice_keeps_lyric_line_and_rejects_skipped_lyrics() {
+        let xml = r#"<score-partwise><part id="P1"><measure number="1"><attributes><divisions>4</divisions><time><beats>2</beats><beat-type>4</beat-type></time></attributes><note><duration>4</duration><voice>1</voice><lyric><text>u</text></lyric></note><note><duration>4</duration><voice>1</voice><lyric><text>na</text></lyric></note><backup><duration>8</duration></backup><note><duration>8</duration><voice>2</voice></note></measure></part></score-partwise>"#;
+        assert!(score_xml(xml, Some("P1"), None).is_err());
+        let (selected, _, _, _) = score_xml_voice(xml, Some("P1"), None, Some("1")).unwrap();
+        assert_eq!(selected.lyric_events, 2);
+        assert_eq!(
+            selected
+                .rows
+                .iter()
+                .map(|row| row.lyric.as_str())
+                .collect::<Vec<_>>(),
+            vec!["u", "na"]
+        );
+        assert!(score_xml_voice(xml, Some("P1"), None, Some("3")).is_err());
+        let changed = xml.replace(
+            "<voice>2</voice></note>",
+            "<voice>2</voice><lyric><text>hidden</text></lyric></note>",
+        );
+        assert!(score_xml_voice(&changed, Some("P1"), None, Some("1")).is_err());
     }
 
     #[test]

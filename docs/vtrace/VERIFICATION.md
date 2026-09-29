@@ -1,5 +1,15 @@
 # Foundation verification plan
 
+## MusicXML voice selection — 2026-09-29
+
+The rhythm corpus job may pin `voice_id` inside an exact cached MusicXML part.
+Rust follows the selected voice through backup/forward cursor movement,
+rejects overlap, missing voices, and lyric-bearing skipped voices, and names
+the chosen voice in the report. The synthetic two-voice fixture covers these
+cases. The private *Palabras y más palabras* score parses with voice 1 and
+retains only 31 whole-word lyric events for 118 performed syllable events;
+this establishes an underlay coverage gap, not musical approval.
+
 ## Score to recording calibration — 2026-09-28
 
 Rust `calibrate-word-clocks` verifies a cached score set, a same-audio

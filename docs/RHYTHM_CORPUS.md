@@ -21,14 +21,16 @@ For a research reference, the declared title must also match the MusicXML
 movement title or work title (case-insensitively). This catches mislabeled
 exports but does not independently verify the language or lyric content.
 
-The parser accepts one monophonic MusicXML vocal part with fixed meter and
-divisions, or a timed PERFORM performance-score JSON. A multipart MusicXML
-job names its vocal `part_id`; the accompaniment remains in the verified
-source but is excluded from lyric statistics. Balanced MusicXML backup/forward
-cursor moves used to position a direction are allowed only when they return to
-the original note stream before another note. Displaced notes, unbalanced
-cursor moves, meter or tempo changes, and unsupported meter/pulse pairs are
-rejected instead of guessed.
+The parser accepts a MusicXML vocal part with fixed meter and divisions, or a
+timed PERFORM performance-score JSON. A multipart MusicXML job names its vocal
+`part_id`; the accompaniment remains in the verified source but is excluded
+from lyric statistics. A part with multiple voices can name an exact `voice_id`.
+The parser follows that voice's note positions through backup/forward moves,
+rejects overlap or backward movement, and refuses to omit lyric text from any
+other voice. Without `voice_id`, displaced notes remain unsupported. Balanced
+backup/forward moves used to position a direction remain allowed when they
+return to the original note stream before another note. Meter or tempo changes
+and unsupported meter/pulse pairs are rejected instead of guessed.
 When a vocal part contains more than one lyric layer, even on separate notes,
 the MusicXML source must name the exact `lyric_verse` number. The parser rejects duplicate text entries for
 that verse on one note, resets word grouping across notes carrying only another
