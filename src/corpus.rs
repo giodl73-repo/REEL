@@ -98,11 +98,23 @@ fn score_xml(
     let mut inventory = Inventory::default();
     let mut active_span: Option<usize> = None;
     for measure in part.children().filter(|n| n.has_tag_name("measure")) {
-        ensure!(
-            !measure.descendants().any(|n| n.has_tag_name("backup")),
-            "polyphonic MusicXML unsupported"
-        );
+        let mut cursor_shift = 0.0_f64;
         for item in measure.children().filter(|n| n.is_element()) {
+            if item.has_tag_name("backup") || item.has_tag_name("forward") {
+                let duration = child_text(item, "duration")
+                    .context("MusicXML cursor movement has no duration")?
+                    .parse::<f64>()?;
+                ensure!(
+                    duration.is_finite() && duration > 0.0,
+                    "invalid MusicXML cursor movement"
+                );
+                cursor_shift += if item.has_tag_name("backup") {
+                    -duration
+                } else {
+                    duration
+                };
+                continue;
+            }
             if item.has_tag_name("attributes") {
                 if let Some(value) = child_text(item, "divisions") {
                     divisions = value.parse::<f64>()?;
@@ -138,7 +150,14 @@ fn score_xml(
                     }
                 }
             }
-            if !item.has_tag_name("note") || child(item, "chord") {
+            if !item.has_tag_name("note") {
+                continue;
+            }
+            ensure!(
+                cursor_shift.abs() < 0.0001,
+                "polyphonic or displaced MusicXML note unsupported"
+            );
+            if child(item, "chord") {
                 continue;
             }
             let Some(duration) = child_text(item, "duration") else {
@@ -188,6 +207,10 @@ fn score_xml(
                 inventory.rows[index].note_count += 1;
             }
         }
+        ensure!(
+            cursor_shift.abs() < 0.0001,
+            "unbalanced MusicXML cursor movement"
+        );
     }
     ensure!(!inventory.first_notes.is_empty(), "no lyric-bearing notes");
     Ok((
@@ -675,6 +698,21 @@ mod tests {
             inv.first_notes[0] / pulse_quarters(&meter, "dotted-quarter").unwrap(),
             1.0 / 3.0
         );
+    }
+
+    #[test]
+    fn balanced_layout_cursor_does_not_create_a_second_vocal_line() {
+        let xml = r#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes><direction><sound tempo="55"/></direction><note><duration>2</duration><lyric><text>del</text></lyric></note><backup><duration>2</duration></backup><direction/><forward><duration>2</duration></forward><note><duration>2</duration><lyric><text>ca</text></lyric></note></measure></part></score-partwise>"#;
+        let (inv, meter, tempo, _) = score_xml(xml, None).unwrap();
+        assert_eq!(
+            (meter.as_str(), tempo, inv.lyric_events),
+            ("6/8", Some(55.0), 2)
+        );
+        let displaced = xml.replace("<forward><duration>2</duration></forward>", "");
+        assert!(score_xml(&displaced, None).is_err());
+        let overlapping = xml.replace("<direction/><forward><duration>2</duration></forward>",
+                                      "<note><duration>2</duration><lyric><text>otro</text></lyric></note><forward><duration>2</duration></forward>");
+        assert!(score_xml(&overlapping, None).is_err());
     }
 
     #[test]

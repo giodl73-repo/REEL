@@ -217,3 +217,11 @@ intervening lyric event fail. The owning CAIMITOS
 project holds the private score-based Cantaré and Pregón cubano word sets and
 the cross-song reports. These are notation-relative review features, not
 recording-alignment evidence or accepted score edits.
+
+The rhythm-corpus parser accepts a balanced MusicXML backup/forward pair used
+to position a direction in one vocal measure. Synthetic checks reject a
+missing forward movement and a note encountered while the cursor is displaced.
+The owning project ran a pinned OpenScore Spanish research reference through
+the Rust command against selected Cantaré; the output inventories 62 external
+lyric events at 55 quarter beats/minute and remains research-only. Its source
+audit excluded a catalogue row whose downloaded score names another work.

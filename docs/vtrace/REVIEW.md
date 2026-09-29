@@ -532,3 +532,11 @@ These are agent checklist findings, not a principal's casting or performance app
 - **Musician Workflow Advocate:** A 32-song table can surface common-word timing prompts, with timing method and word-identity state visible. A prompt is a listening question; the editor does not apply these comparisons as note edits.
 
 These are checklist findings, not composer approval of any word join or score change.
+
+## 2026-09-28 external Spanish score cursor pilot
+
+- **Score Evidence Reviewer:** A CC0 OpenScore Spanish vocal score uses one balanced backup/forward pair for direction placement in measure 22. The Rust parser now accepts that pair only when the cursor returns before another note; a displaced or overlapping note remains rejected. The source is a research reference and its 55 quarter-beat tempo is far from the selected Cantaré pulse.
+- **Reproducibility Reviewer:** The owning project pins the external MXL, exact extracted MusicXML bytes, corpus revision, CC0 text, source record, job and report in a hydration manifest. An official catalogue row labeled “La mi sola, Laureola” resolves to the unrelated “Liebe Schwalbe” and is excluded by the source audit. No external score is promoted to an owner-selected song.
+- **Musician Workflow Advocate:** The external report supplies 62 lyric events and 32 engraved word candidates for research. It is too slow for the requested similar-BPM reference comparison, and it cannot validate performed stress or natural singing without listening.
+
+These are checklist findings, not a composer decision or legal opinion about every underlying work.

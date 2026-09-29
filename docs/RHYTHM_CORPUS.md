@@ -24,8 +24,11 @@ exports but does not independently verify the language or lyric content.
 The parser accepts one monophonic MusicXML vocal part with fixed meter and
 divisions, or a timed PERFORM performance-score JSON. A multipart MusicXML
 job names its vocal `part_id`; the accompaniment remains in the verified
-source but is excluded from lyric statistics. The command rejects meter or
-tempo changes and unsupported meter/pulse pairs instead of guessing.
+source but is excluded from lyric statistics. Balanced MusicXML backup/forward
+cursor moves used to position a direction are allowed only when they return to
+the original note stream before another note. Displaced notes, unbalanced
+cursor moves, meter or tempo changes, and unsupported meter/pulse pairs are
+rejected instead of guessed.
 MusicXML tempo and meter are checked against the job. When a MusicXML score
 has no numeric tempo, `quarter_qpm` is omitted and the report leaves BPM and
 seconds unavailable while retaining note lengths in beats. JSON score tempo
