@@ -174,7 +174,6 @@
     "asset": {
       "type": "object",
       "required": [
-        "logical_id",
         "cache_uri",
         "sha256",
         "bytes"
