@@ -24,6 +24,14 @@ These are AI checklist findings, not composer approval.
 
 These are AI checklist findings, not a principal score decision.
 
+## 2026-09-29 selected transport binding
+
+- **Score Evidence Reviewer:** An unmarked MusicXML score may receive absolute duration only through a separately pinned transport decision. Conflicting engraved tempo fails; historical alternatives remain visible.
+- **Reproducibility Reviewer:** The binding verifies exact score/audio assets, meter and pulse, decision document hashes and excerpts, and a job hash before output.
+- **Musician Workflow Advocate:** Short-slot counts point to words for listening. They cannot decide natural phrasing, pitch, or an accepted score edit.
+
+These are AI checklist findings, not human composer approval.
+
 ## Score/recording stressed-share comparison — 2026-09-29
 
 - **Score Evidence Reviewer:** The command requires the full score lyric event order to match the recording evidence before comparing a word. Beat-relative score shares and second-relative recording shares remain separately labeled. The private five-song pass has 168 words and 46 listening prompts, including three repeated *Olas perdidas* `viento` words. Uniform note values and source-aligned singing differ, but no score edit is selected.

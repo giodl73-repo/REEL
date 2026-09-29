@@ -1,0 +1,20 @@
+# Score transport audit
+
+`perform audit-score-transport JOB CACHE OUTPUT` converts an unmarked score's
+quarter-beat syllable durations to seconds only when a separate, cache-bound
+composer transport binding names the exact score and selected source audio.
+The binding pins the quarter-note pulse, meter, reviewer, and source decision
+documents with excerpts. Historic alternatives can be retained as explicit
+evidence. A numeric tempo already engraved in MusicXML must agree with the
+binding; a conflicting transport fails.
+
+The report preserves every lyric event's score location, first-note and total
+syllable span in beats and seconds. Threshold counts below 80, 120, 150, and
+200 milliseconds are technical screens for underlay review. They do not tell
+whether a singer is natural or whether a short note is musically wrong.
+
+The source MusicXML and composer decision files remain unchanged. This
+contract does not assert that a named reviewer actually approved a supplied
+record: the owning project must verify the human decision and scope before
+using the binding. It selects transport only, never key, pitch, underlay,
+singer, source take, or release.

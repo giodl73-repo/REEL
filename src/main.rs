@@ -28,6 +28,7 @@ mod share_calibration;
 mod share_campaign;
 mod singer;
 mod slot_reference;
+mod transport;
 mod word_clock;
 
 fn digest(path: &Path) -> Result<String> {
@@ -413,11 +414,12 @@ fn main() -> Result<()> {
         Some("crosscheck-reference-campaign") => {
             reference_crosscheck::crosscheck_reference_campaign(&args)
         }
+        Some("audit-score-transport") => transport::audit_score_transport(&args),
         Some("audit-dry") => dry::audit_dry(&args),
         Some("mix-passage") => mix::mix_passage(&args),
         Some("assemble-song") => assembly::assemble_song(&args),
         _ => bail!(
-            "usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR | perform prepare-score SESSION SCORE SCORE_CANDIDATE CACHE OUTPUT_DIR | perform bind-singer SCORE_PREPARATION_RECEIPT PROFILE CACHE OUTPUT_DIR | perform bind-role SCORE_PREPARATION_RECEIPT PROFILE ROLE CACHE OUTPUT_DIR | perform suggest-roles SESSION SCORE EVIDENCE DECISION CACHE CANDIDATE REPORT | perform review-notes SESSION SCORE PITCH_AUDIT CACHE OUTPUT | perform track-pyin SESSION SCORE CACHE START END OUTPUT | perform track-crepe SESSION SCORE MODEL_RECORD RUNTIME_RECORD RUNTIME_DLL CACHE START END OUTPUT | perform compare-phrase SESSION SCORE PYIN_TRACK CREPE_TRACK PHONE_LEDGER HUMAN_FORM CACHE FFMPEG OUTPUT | perform analyze-rhythm-corpus JOB CACHE OUTPUT | perform compare-word-clocks JOB CACHE OUTPUT | perform compare-score-recording-shares JOB CACHE OUTPUT | perform summarize-score-share-campaign JOB CACHE OUTPUT | perform crosscheck-reference-campaign JOB CACHE OUTPUT | perform compare-short-slots JOB CACHE OUTPUT | perform compare-corpus-slots CORPUS CACHE OUTPUT | perform compare-word-clock-methods JOB CACHE OUTPUT | perform calibrate-word-clocks JOB CACHE OUTPUT | perform audit-dry SESSION CANDIDATE MIX_JOB CACHE OUTPUT | perform mix-passage SESSION CANDIDATE MIX_JOB CACHE OUTPUT_DIR | perform assemble-song JOB CACHE OUTPUT_DIR"
+            "usage: perform render-openutau JOB PROFILE CACHE RUNTIME HOST OUTPUT_DIR | perform prepare-score SESSION SCORE SCORE_CANDIDATE CACHE OUTPUT_DIR | perform bind-singer SCORE_PREPARATION_RECEIPT PROFILE CACHE OUTPUT_DIR | perform bind-role SCORE_PREPARATION_RECEIPT PROFILE ROLE CACHE OUTPUT_DIR | perform suggest-roles SESSION SCORE EVIDENCE DECISION CACHE CANDIDATE REPORT | perform review-notes SESSION SCORE PITCH_AUDIT CACHE OUTPUT | perform track-pyin SESSION SCORE CACHE START END OUTPUT | perform track-crepe SESSION SCORE MODEL_RECORD RUNTIME_RECORD RUNTIME_DLL CACHE START END OUTPUT | perform compare-phrase SESSION SCORE PYIN_TRACK CREPE_TRACK PHONE_LEDGER HUMAN_FORM CACHE FFMPEG OUTPUT | perform analyze-rhythm-corpus JOB CACHE OUTPUT | perform compare-word-clocks JOB CACHE OUTPUT | perform compare-score-recording-shares JOB CACHE OUTPUT | perform summarize-score-share-campaign JOB CACHE OUTPUT | perform crosscheck-reference-campaign JOB CACHE OUTPUT | perform audit-score-transport JOB CACHE OUTPUT | perform compare-short-slots JOB CACHE OUTPUT | perform compare-corpus-slots CORPUS CACHE OUTPUT | perform compare-word-clock-methods JOB CACHE OUTPUT | perform calibrate-word-clocks JOB CACHE OUTPUT | perform audit-dry SESSION CANDIDATE MIX_JOB CACHE OUTPUT | perform mix-passage SESSION CANDIDATE MIX_JOB CACHE OUTPUT_DIR | perform assemble-song JOB CACHE OUTPUT_DIR"
         ),
     }
 }

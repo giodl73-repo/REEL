@@ -327,3 +327,9 @@ substituted target source. The owning project's 31-song run exercises all 240
 retained external-reference word comparisons and reveals 56 different target
 shares despite identical selected audio. The crosscheck cannot decide which
 clock or score is musically correct.
+
+The transport fixture binds an unmarked score to a separate selected quarter
+pulse, converts two note spans to seconds, and rejects a missing decision
+excerpt or substituted score. Private selected-transport evidence is required
+before the result can describe a real song; threshold counts alone do not
+establish singability.
