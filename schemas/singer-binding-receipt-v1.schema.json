@@ -8,6 +8,7 @@
   "properties": {
     "schema": {"const": "perform.singer-binding-receipt.v1"},
     "selection_state": {"const": "technical-audition-only"},
+    "role": {"enum": ["male", "female"]},
     "score_preparation": {"$ref": "#/$defs/asset"},
     "profile": {"$ref": "#/$defs/asset"},
     "singer_ustx": {"$ref": "#/$defs/asset"},

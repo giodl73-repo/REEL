@@ -302,6 +302,20 @@ take. The browser preview planner calls this Rust command after `prepare-score`
 and retains both Rust receipts in its versioned plan. Its rendered audition now
 uses Rust `render-openutau` and `mix-passage`; the browser server remains Python.
 
+For a prepared score with male and female lanes, bind each lane with a distinct
+profile that declares the matching `role`:
+
+```powershell
+cargo run --locked -- bind-role <score-preparation/receipt.json> <role-profile.json> male <project-cache> <new-output-directory>
+cargo run --locked -- bind-role <score-preparation/receipt.json> <role-profile.json> female <project-cache> <new-output-directory>
+```
+
+Each command exports only that lane's notes and records the requested role in
+the binding receipt. It rejects a missing lane, mismatched profile role, or
+reuse of the output directory. A role label is a technical assignment, not an
+acoustic or casting judgment. Chorus requires an ensemble contract and remains
+outside this solo-lane command.
+
 A project can test a saved performance-note candidate through the local
 synthetic OpenUtau engine without replacing the imported score or an earlier
 audition. A project-owned

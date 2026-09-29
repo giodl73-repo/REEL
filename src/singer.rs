@@ -13,7 +13,12 @@ fn checked_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
 }
 
-fn bind(preparation: &Value, profile: &Value, cache: &Path) -> Result<(Value, Value)> {
+fn bind(
+    preparation: &Value,
+    profile: &Value,
+    cache: &Path,
+    role: Option<&str>,
+) -> Result<(Value, Value)> {
     ensure!(
         field(preparation, "schema")? == "perform.score-preparation-receipt.v1"
             && field(preparation, "selection_state")? == "technical-audition-only",
@@ -44,7 +49,11 @@ fn bind(preparation: &Value, profile: &Value, cache: &Path) -> Result<(Value, Va
     );
     let singer_id = field(profile, "singer_id")?;
     ensure!(
-        checked_id(singer_id) && checked_id(field(profile, "profile_id")?),
+        !singer_id.is_empty()
+            && singer_id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+            && checked_id(field(profile, "profile_id")?),
         "invalid singer/profile ID"
     );
     let phonemizer = field(profile, "phonemizer")?;
@@ -85,15 +94,93 @@ fn bind(preparation: &Value, profile: &Value, cache: &Path) -> Result<(Value, Va
     let parts = source["voice_parts"]
         .as_array()
         .context("missing USTX voice parts")?;
+    let selected = if let Some(role) = role {
+        ensure!(
+            matches!(role, "male" | "female"),
+            "role binding currently supports male or female solo lanes"
+        );
+        ensure!(
+            profile["role"] == role,
+            "singer profile role differs from requested score lane"
+        );
+        let effective = read_json(&asset_path(cache, &preparation["effective_score"])?)?;
+        ensure!(
+            field(&effective, "schema")? == "perform.performance-score.v1",
+            "invalid effective score"
+        );
+        let notes = effective["notes"]
+            .as_array()
+            .context("missing effective score notes")?;
+        let mut lanes = Vec::<&str>::new();
+        for note in notes {
+            let lane = field(note, "lane")?;
+            if !lanes.contains(&lane) {
+                lanes.push(lane);
+            }
+        }
+        ensure!(
+            tracks.len() == lanes.len() && parts.len() == lanes.len(),
+            "score and USTX lane counts differ"
+        );
+        let index = lanes
+            .iter()
+            .position(|lane| *lane == role)
+            .context("requested role absent from score")?;
+        ensure!(
+            field(&tracks[index], "track_name")?.starts_with(&format!("{role} ·")),
+            "USTX track role differs from score"
+        );
+        let part_notes = parts[index]["notes"]
+            .as_array()
+            .context("missing USTX role notes")?;
+        let score_notes = notes
+            .iter()
+            .filter(|note| note["lane"] == role)
+            .collect::<Vec<_>>();
+        ensure!(
+            part_notes.len() == score_notes.len(),
+            "USTX role note count differs from score"
+        );
+        for (part_note, score_note) in part_notes.iter().zip(score_notes) {
+            ensure!(
+                part_note["lyric"] == score_note["lyric"]
+                    && part_note["tone"] == score_note["pitch"],
+                "USTX role note differs from score"
+            );
+        }
+        index
+    } else {
+        ensure!(
+            tracks.len() == 1 && parts.len() == 1,
+            "single-lane singer binding required"
+        );
+        if let Some(declared_role) = profile.get("role").and_then(Value::as_str) {
+            ensure!(
+                matches!(declared_role, "male" | "female"),
+                "unsupported profile role"
+            );
+            let effective = read_json(&asset_path(cache, &preparation["effective_score"])?)?;
+            let notes = effective["notes"]
+                .as_array()
+                .context("missing effective score notes")?;
+            ensure!(
+                !notes.is_empty() && notes.iter().all(|note| note["lane"] == declared_role),
+                "singer profile role differs from prepared score lane"
+            );
+        }
+        0
+    };
     ensure!(
-        tracks.len() == 1 && parts.len() == 1 && parts[0]["track_no"] == 0,
-        "single-lane singer binding required"
-    );
-    ensure!(
-        tracks[0]["singer"] == "" && tracks[0]["phonemizer"] == "",
-        "USTX is already singer-bound"
+        parts[selected]["track_no"] == selected
+            && tracks[selected]["singer"] == ""
+            && tracks[selected]["phonemizer"] == "",
+        "selected USTX lane is not singer-free"
     );
     let mut bound = source.clone();
+    bound["tracks"] = json!([tracks[selected].clone()]);
+    let mut part = parts[selected].clone();
+    part["track_no"] = json!(0);
+    bound["voice_parts"] = json!([part]);
     bound["tracks"][0]["singer"] = json!(singer_id);
     bound["tracks"][0]["phonemizer"] = json!(phonemizer);
     bound["tracks"][0]["track_name"] = json!(format!("{singer_id} · technical audition"));
@@ -102,6 +189,27 @@ fn bind(preparation: &Value, profile: &Value, cache: &Path) -> Result<(Value, Va
 }
 
 pub fn bind_singer(args: &[String]) -> Result<()> {
+    bind_singer_impl(args, None)
+}
+
+pub fn bind_role(args: &[String]) -> Result<()> {
+    ensure!(
+        args.len() == 6,
+        "usage: perform bind-role SCORE_PREPARATION_RECEIPT PROFILE ROLE CACHE OUTPUT_DIR"
+    );
+    bind_singer_impl(
+        &[
+            args[0].clone(),
+            args[1].clone(),
+            args[2].clone(),
+            args[4].clone(),
+            args[5].clone(),
+        ],
+        Some(&args[3]),
+    )
+}
+
+fn bind_singer_impl(args: &[String], role: Option<&str>) -> Result<()> {
     ensure!(
         args.len() == 5,
         "usage: perform bind-singer SCORE_PREPARATION_RECEIPT PROFILE CACHE OUTPUT_DIR"
@@ -130,7 +238,7 @@ pub fn bind_singer(args: &[String]) -> Result<()> {
         receipt_asset.is_file() && profile_asset.is_file(),
         "binding inputs unavailable"
     );
-    let (bound, metadata) = bind(&receipt, &profile, cache)?;
+    let (bound, metadata) = bind(&receipt, &profile, cache, role)?;
     fs::create_dir_all(output)?;
     let ustx_path = output.join("singer.ustx");
     fs::write(&ustx_path, serde_yaml::to_string(&bound)?)?;
@@ -150,11 +258,14 @@ pub fn bind_singer(args: &[String]) -> Result<()> {
         format!("{}\n", serde_json::to_string_pretty(&job)?),
     )?;
     let job_asset = cache_output(cache, &job_path)?;
-    let binding = json!({"schema":"perform.singer-binding-receipt.v1","selection_state":"technical-audition-only",
+    let mut binding = json!({"schema":"perform.singer-binding-receipt.v1","selection_state":"technical-audition-only",
         "score_preparation":{"sha256":receipt_sha,"bytes":fs::metadata(receipt_path)?.len(),"cache_uri":format!("cache://sha256/{receipt_sha}")},
         "profile":{"sha256":profile_sha,"bytes":fs::metadata(profile_path)?.len(),"cache_uri":format!("cache://sha256/{profile_sha}")},
         "singer_ustx":ustx_asset,"engine_job":job_asset,
         "claim_boundary":"Local synthetic singer job only; no score, singer, performance or release approval."});
+    if let Some(role) = role {
+        binding["role"] = json!(role);
+    }
     let binding_path = output.join("receipt.json");
     fs::write(
         &binding_path,
@@ -202,19 +313,80 @@ mod tests {
             "voice_kind":"synthetic","engine_id":"openutau-diffsinger","processing_mode":"local","license_scope":"private-technical-audition-only",
             "language":"es","singer_id":"singer1","phonemizer":"OpenUtau.Core.DiffSinger.Phonemizer","voice_color":"default","vocal_gain":1.0,
             "runtime_core":common,"terms":common,"singer_bundle":singer,"vocoder_bundle":vocoder});
-        let (ustx, models) = bind(&preparation, &profile, &cache).unwrap();
+        let (ustx, models) = bind(&preparation, &profile, &cache, None).unwrap();
         assert_eq!(ustx["tracks"][0]["singer"], "singer1");
         assert_eq!(models["singer_model_id"], "test-singer");
         let mut bad = profile.clone();
         bad["voice_kind"] = json!("human");
-        assert!(bind(&preparation, &bad, &cache).is_err());
+        assert!(bind(&preparation, &bad, &cache, None).is_err());
         bad = profile.clone();
         bad["language"] = json!("en");
-        assert!(bind(&preparation, &bad, &cache).is_err());
-        let two = cached(&cache, b"tracks:\n  - singer: ''\n    phonemizer: ''\n  - singer: ''\n    phonemizer: ''\nvoice_parts:\n  - track_no: 0\n    notes: []\n  - track_no: 1\n    notes: []\n");
+        assert!(bind(&preparation, &bad, &cache, None).is_err());
+        bad = profile.clone();
+        bad["role"] = json!("female");
+        assert!(bind(&preparation, &bad, &cache, None).is_err());
+        let two = cached(&cache, "tracks:\n  - singer: ''\n    phonemizer: ''\n    track_name: 'male · es · unselected'\n  - singer: ''\n    phonemizer: ''\n    track_name: 'female · es · unselected'\nvoice_parts:\n  - track_no: 0\n    notes:\n      - lyric: sol\n        tone: 55\n  - track_no: 1\n    notes:\n      - lyric: luz\n        tone: 62\n".as_bytes());
         let mut two_lanes = preparation;
         two_lanes["singer_free_ustx"] = two;
-        assert!(bind(&two_lanes, &profile, &cache).is_err());
+        assert!(bind(&two_lanes, &profile, &cache, None).is_err());
+        two_lanes["effective_score"] = cached(
+            &cache,
+            serde_json::to_string(&json!({
+                "schema":"perform.performance-score.v1","notes":[
+                    {"lane":"male","lyric":"sol","pitch":55},{"lane":"female","lyric":"luz","pitch":62}]
+            }))
+            .unwrap()
+            .as_bytes(),
+        );
+        let mut female = profile.clone();
+        female["role"] = json!("female");
+        let (female_ustx, _) = bind(&two_lanes, &female, &cache, Some("female")).unwrap();
+        assert_eq!(female_ustx["tracks"].as_array().unwrap().len(), 1);
+        assert_eq!(female_ustx["voice_parts"][0]["track_no"], 0);
+        assert_eq!(female_ustx["voice_parts"][0]["notes"][0]["lyric"], "luz");
+        let mut wrong_score = two_lanes.clone();
+        wrong_score["effective_score"] = cached(&cache, serde_json::to_string(&json!({
+            "schema":"perform.performance-score.v1","notes":[
+                {"lane":"male","lyric":"sol","pitch":55},{"lane":"female","lyric":"luz","pitch":63}]
+        })).unwrap().as_bytes());
+        assert!(bind(&wrong_score, &female, &cache, Some("female")).is_err());
+        let mut wrong_role = female.clone();
+        wrong_role["role"] = json!("male");
+        assert!(bind(&two_lanes, &wrong_role, &cache, Some("female")).is_err());
+        assert!(bind(&two_lanes, &female, &cache, Some("chorus")).is_err());
+        assert!(bind(&two_lanes, &female, &cache, Some("duet")).is_err());
+        let receipt_path = root.join("score-preparation.json");
+        let profile_path = root.join("female-profile.json");
+        fs::write(&receipt_path, serde_json::to_vec(&two_lanes).unwrap()).unwrap();
+        fs::write(&profile_path, serde_json::to_vec(&female).unwrap()).unwrap();
+        cached(&cache, &fs::read(&receipt_path).unwrap());
+        cached(&cache, &fs::read(&profile_path).unwrap());
+        let output = root.join("female-output");
+        bind_role(&[
+            "bind-role".to_owned(),
+            receipt_path.display().to_string(),
+            profile_path.display().to_string(),
+            "female".to_owned(),
+            cache.display().to_string(),
+            output.display().to_string(),
+        ])
+        .unwrap();
+        let binding = read_json(&output.join("receipt.json")).unwrap();
+        assert_eq!(binding["role"], "female");
+        let job = read_json(&output.join("engine-job.json")).unwrap();
+        assert_eq!(job["language"], "es");
+        assert_eq!(job["singer_id"], "singer1");
+        assert!(
+            bind_role(&[
+                "bind-role".to_owned(),
+                receipt_path.display().to_string(),
+                profile_path.display().to_string(),
+                "female".to_owned(),
+                cache.display().to_string(),
+                output.display().to_string(),
+            ])
+            .is_err()
+        );
         fs::remove_dir_all(root).unwrap();
     }
 }

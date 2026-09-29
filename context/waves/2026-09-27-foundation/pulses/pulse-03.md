@@ -9,6 +9,13 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust `bind-role` now extracts one male or female lane from a cache-verified
+multi-lane prepared USTX, requires the profile's explicit matching role, and
+writes a single-track OpenUtau job and role-marked receipt. A synthetic
+two-lane fixture proves the female note survives extraction with track number
+reset to zero and rejects wrong-role, chorus and overwrite attempts. It does
+not choose a real singer or supply an ensemble chorus render.
+
 The browser audition path now invokes Rust `render-openutau` and `mix-passage`
 after Rust score preparation and singer binding. A retained private Guajiro
 English passage rendered an identical dry WAV digest to the previous preview;

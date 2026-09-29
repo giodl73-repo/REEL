@@ -515,6 +515,15 @@ These are checklist findings, not Giovanni's approval of the new take.
 
 These are product-role checklist findings, not Giovanni's creative approval.
 
+## 2026-09-28 explicit male and female lane binding
+
+- **Score Evidence Reviewer:** The binder selects a lane by its order in the verified effective score and singer-free USTX, retaining only that lane's notes. It does not edit the source score. The synthetic two-lane fixture checks the female note and reset track number.
+- **Voice Rights Steward:** Each role profile remains a local synthetic technical-audition profile. Its `role` must match the requested lane; the label neither proves a singer's gender nor authorizes an identifiable person's voice.
+- **Reproducibility Reviewer:** The role and exact preparation/profile hashes appear in the binding receipt. Wrong-role and output-overwrite attempts fail before a second output is accepted.
+- **Musician Workflow Advocate:** Separate male and female jobs can now be prepared from one multi-lane score. The browser still accepts one profile at a time, and chorus needs a real ensemble contract before it can be heard as chorus.
+
+These are checklist findings, not casting or performance approval.
+
 ## 2026-09-28 browser audition invokes Rust render and mix
 
 - **Score Evidence Reviewer:** The browser still uses the saved candidate and exact prepared score, and Rust mix validates the score and USTX links against the rendered dry vocal. No imported score or lyric changed.
