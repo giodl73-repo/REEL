@@ -17,6 +17,20 @@ fn median(mut values: Vec<f64>) -> f64 {
     }
 }
 
+fn word_durations(word: &Value, method: &str) -> Result<Vec<f64>> {
+    let key = if method == "research-notation-beat-clock" {
+        "syllable_quarter_beats"
+    } else {
+        "syllable_seconds"
+    };
+    word[key]
+        .as_array()
+        .context("missing word durations")?
+        .iter()
+        .map(|value| value.as_f64().context("non-numeric word duration"))
+        .collect()
+}
+
 fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
     let path = asset_path(cache, &source["set"]).context("verify word clock set")?;
     let set = read_json(&path)?;
@@ -34,6 +48,7 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
                 | "vocal-phone-clock"
                 | "recording-alignment-clock"
                 | "selected-notation-clock"
+                | "research-notation-beat-clock"
         ),
         "unsupported timing method"
     );
@@ -43,7 +58,14 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             "invalid word identity status"
         );
     }
-    asset_path(cache, &set["source_audio"]).context("verify source audio")?;
+    if method == "research-notation-beat-clock" {
+        ensure!(
+            set["source_audio"].is_null(),
+            "research score has no source recording"
+        );
+    } else {
+        asset_path(cache, &set["source_audio"]).context("verify source audio")?;
+    }
     let evidence_path =
         asset_path(cache, &set["timing_evidence"]).context("verify timing evidence")?;
     let evidence = read_json(&evidence_path)?;
@@ -70,14 +92,17 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
         );
     }
     let mut notation_positions = HashMap::new();
-    if method == "selected-notation-clock" {
+    if matches!(
+        method,
+        "selected-notation-clock" | "research-notation-beat-clock"
+    ) {
         let binding = &set["notation_binding"];
-        let report_path = asset_path(cache, &binding["analysis_report"])
-            .context("verify selected notation analysis")?;
+        let report_path =
+            asset_path(cache, &binding["analysis_report"]).context("verify notation analysis")?;
         let analysis = read_json(&report_path)?;
         ensure!(
             field(&analysis, "schema")? == "perform.rhythm-corpus-report.v1",
-            "wrong selected notation analysis schema"
+            "wrong notation analysis schema"
         );
         let source_id = field(binding, "source_id")?;
         let matches = analysis["sources"]
@@ -86,30 +111,62 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             .iter()
             .filter(|entry| entry["id"] == source_id)
             .collect::<Vec<_>>();
-        ensure!(
-            matches.len() == 1,
-            "selected notation source missing or duplicated"
-        );
+        ensure!(matches.len() == 1, "notation source missing or duplicated");
         let selected = matches[0];
+        let expected_state = if method == "selected-notation-clock" {
+            "owner-selected"
+        } else {
+            "research-reference"
+        };
         ensure!(
-            field(selected, "selection_state")? == "owner-selected",
-            "notation source is not owner selected"
+            field(selected, "selection_state")? == expected_state,
+            "notation selection state differs from clock method"
         );
-        asset_path(cache, &selected["score"]).context("verify selected notation score")?;
-        asset_path(cache, &selected["selection_receipt"])
-            .context("verify selected notation receipt")?;
+        asset_path(cache, &selected["score"]).context("verify notation score")?;
         ensure!(
-            evidence["source_score"] == selected["score"]
-                && evidence["selection_receipt"] == selected["selection_receipt"],
-            "notation evidence differs from selected score or receipt"
+            evidence["source_score"] == selected["score"],
+            "notation evidence differs from score"
         );
-        let qpm = selected["quarter_qpm"]
-            .as_f64()
-            .context("selected notation has no tempo")?;
-        ensure!(
-            qpm.is_finite() && qpm > 0.0,
-            "invalid selected notation tempo"
-        );
+        let qpm = if method == "selected-notation-clock" {
+            asset_path(cache, &selected["selection_receipt"])
+                .context("verify selected notation receipt")?;
+            ensure!(
+                evidence["selection_receipt"] == selected["selection_receipt"],
+                "notation evidence differs from selected receipt"
+            );
+            let tempo = selected["quarter_qpm"]
+                .as_f64()
+                .context("selected notation has no tempo")?;
+            ensure!(
+                tempo.is_finite() && tempo > 0.0,
+                "invalid selected notation tempo"
+            );
+            Some(tempo)
+        } else {
+            let record_path = asset_path(cache, &selected["source_record"])
+                .context("verify research source record")?;
+            let record = read_json(&record_path)?;
+            ensure!(
+                field(&record, "schema")? == "perform.external-score-source.v1"
+                    && field(&record, "license")? == "CC0-1.0"
+                    && field(&record, "processing_scope")? == "local-score-analysis"
+                    && field(&record, "score_sha256")? == field(&selected["score"], "sha256")?
+                    && field(&record, "title")? == song,
+                "research score rights, title, or hash differ"
+            );
+            ensure!(
+                field(&record, "source_url")?.starts_with("https://"),
+                "research source URL must use HTTPS"
+            );
+            asset_path(cache, &record["rights_evidence"])
+                .context("verify research rights evidence")?;
+            ensure!(
+                evidence["source_record"] == selected["source_record"]
+                    && evidence["clock_unit"] == "quarter-beats",
+                "research notation evidence differs from source record or beat unit"
+            );
+            None
+        };
         let rows = selected["syllable_rows"]
             .as_array()
             .context("selected notation has no lyric rows")?;
@@ -127,9 +184,10 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             let quarters = row["span_quarter_beats"]
                 .as_f64()
                 .context("notation row has no span duration")?;
+            let expected = qpm.map_or(quarters, |tempo| quarters * 60.0 / tempo);
             ensure!(
-                (duration - quarters * 60.0 / qpm).abs() <= 0.0011,
-                "notation event duration differs from selected score analysis"
+                (duration - expected).abs() <= 0.0011,
+                "notation event duration differs from score analysis"
             );
             ensure!(
                 field(event, "text")? == field(row, "lyric")?,
@@ -145,7 +203,7 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
     } else {
         ensure!(
             set["notation_binding"].is_null(),
-            "notation binding applies only to selected notation clock"
+            "notation binding applies only to notation clocks"
         );
     }
     let words = set["words"]
@@ -178,9 +236,22 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
         let ids = word["event_ids"]
             .as_array()
             .context("missing word event IDs")?;
-        let seconds = word["syllable_seconds"]
+        let duration_key = if method == "research-notation-beat-clock" {
+            ensure!(
+                word["syllable_seconds"].is_null(),
+                "research beat word cannot claim seconds"
+            );
+            "syllable_quarter_beats"
+        } else {
+            ensure!(
+                word["syllable_quarter_beats"].is_null(),
+                "non-beat word cannot claim beat durations"
+            );
+            "syllable_seconds"
+        };
+        let seconds = word[duration_key]
             .as_array()
-            .context("missing syllable seconds")?;
+            .context("missing syllable durations")?;
         ensure!(
             ids.len() == count && seconds.len() == count,
             "word syllable coverage differs"
@@ -189,7 +260,10 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
         let mut previous_position = None;
         for (index, (id, duration)) in ids.iter().zip(seconds).enumerate() {
             let id = id.as_str().context("non-string word event id")?;
-            if method == "selected-notation-clock" {
+            if matches!(
+                method,
+                "selected-notation-clock" | "research-notation-beat-clock"
+            ) {
                 let position = *notation_positions
                     .get(id)
                     .context("word event absent from notation")?;
@@ -286,14 +360,10 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
     let mut reference_methods = HashMap::new();
     for set in &references {
         let song = field(set, "song")?.to_owned();
-        reference_methods.insert(song.clone(), field(set, "timing_method")?.to_owned());
+        let method = field(set, "timing_method")?;
+        reference_methods.insert(song.clone(), method.to_owned());
         for word in set["words"].as_array().unwrap() {
-            let durations = word["syllable_seconds"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|v| v.as_f64().unwrap())
-                .collect::<Vec<_>>();
+            let durations = word_durations(word, method)?;
             let stress = word["stress_index"].as_u64().unwrap() as usize;
             let share = durations[stress] / durations.iter().sum::<f64>();
             index
@@ -310,12 +380,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
     }
     let mut rows = Vec::new();
     for word in target["words"].as_array().unwrap() {
-        let durations = word["syllable_seconds"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|v| v.as_f64().unwrap())
-            .collect::<Vec<_>>();
+        let durations = word_durations(word, field(&target, "timing_method")?)?;
         let stress = word["stress_index"].as_u64().unwrap() as usize;
         let key = (
             field(word, "lexical_key")?.to_owned(),
@@ -516,6 +581,73 @@ mod tests {
         set["words"][0]["event_ids"] = json!(["note:1", "note:2"]);
         set["timing_evidence"] = fixture(&cache, &serde_json::to_vec(&changed).unwrap());
         let source = json!({"set":fixture(&cache, &serde_json::to_vec(&set).unwrap())});
+        assert!(clock_set(&source, &cache).is_err());
+    }
+
+    #[test]
+    fn research_beat_clock_checks_rights_and_compares_dimensionless_share() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let cache = std::env::temp_dir().join(format!(
+            "perform-research-beat-{}-{nonce}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&cache).unwrap();
+        let score = fixture(&cache, b"synthetic public score");
+        let rights = fixture(&cache, b"synthetic CC0 declaration");
+        let record = json!({"schema":"perform.external-score-source.v1","title":"research",
+            "source_url":"https://example.org/score.xml","license":"CC0-1.0",
+            "processing_scope":"local-score-analysis","score_sha256":score["sha256"],
+            "rights_evidence":rights});
+        let record_ref = fixture(&cache, &serde_json::to_vec(&record).unwrap());
+        let analysis = json!({"schema":"perform.rhythm-corpus-report.v1","sources":[{
+            "id":"public","selection_state":"research-reference","score":score,
+            "source_record":record_ref,"quarter_qpm":null,"syllable_rows":[
+                {"location":"note:1","lyric":"o","span_quarter_beats":1.0},
+                {"location":"note:2","lyric":"ro","span_quarter_beats":3.0}]}]});
+        let analysis_ref = fixture(&cache, &serde_json::to_vec(&analysis).unwrap());
+        let evidence = json!({"source_score":score,"source_record":record_ref,
+            "clock_unit":"quarter-beats","events":[
+                {"id":"note:1","source_location":"note:1","text":"o","start":0.0,"end":1.0},
+                {"id":"note:2","source_location":"note:2","text":"ro","start":1.0,"end":4.0}]});
+        let set = json!({"schema":"perform.word-clock-set.v1","song":"research",
+            "timing_method":"research-notation-beat-clock","word_identity_status":"candidate",
+            "timing_evidence":fixture(&cache, &serde_json::to_vec(&evidence).unwrap()),
+            "notation_binding":{"analysis_report":analysis_ref,"source_id":"public"},
+            "words":[{"id":"w1","lexical_key":"oro","syllable_count":2,
+                "stress_index":0,"syllable_quarter_beats":[1.0,3.0],
+                "event_ids":["note:1","note:2"]}]});
+        let research = fixture(&cache, &serde_json::to_vec(&set).unwrap());
+        let target = word_set(&cache, "target", "candidate-score-clock", [0.8, 0.2]);
+        let other = word_set(&cache, "other", "candidate-score-clock", [0.4, 0.6]);
+        let job = json!({"schema":"perform.word-clock-comparison-job.v1",
+            "minimum_reference_songs":2,"review_share_difference":0.2,"sources":[
+                {"id":"target","role":"target","set":target},
+                {"id":"public","role":"reference","set":research},
+                {"id":"other","role":"reference","set":other}]});
+        let comparison = report(&job, &cache, "synthetic").unwrap();
+        assert_eq!(comparison["comparison_count"], 1);
+        assert_eq!(comparison["review_prompt_count"], 1);
+        assert_eq!(
+            comparison["comparisons"][0]["reference_song_medians"]["research"],
+            0.25
+        );
+        assert_eq!(comparison["comparisons"][0]["mixed_timing_methods"], true);
+        let mut changed = record;
+        changed["license"] = json!("CC-BY-NC");
+        let changed_ref = fixture(&cache, &serde_json::to_vec(&changed).unwrap());
+        let mut changed_analysis = analysis;
+        changed_analysis["sources"][0]["source_record"] = changed_ref.clone();
+        let mut changed_evidence = evidence;
+        changed_evidence["source_record"] = changed_ref;
+        let mut changed_set = set;
+        changed_set["notation_binding"]["analysis_report"] =
+            fixture(&cache, &serde_json::to_vec(&changed_analysis).unwrap());
+        changed_set["timing_evidence"] =
+            fixture(&cache, &serde_json::to_vec(&changed_evidence).unwrap());
+        let source = json!({"set":fixture(&cache, &serde_json::to_vec(&changed_set).unwrap())});
         assert!(clock_set(&source, &cache).is_err());
     }
 }

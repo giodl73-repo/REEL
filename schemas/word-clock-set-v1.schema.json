@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "PERFORM cache-bound word clock set v1",
   "type": "object",
-  "required": ["schema", "song", "timing_method", "source_audio", "timing_evidence", "words"],
+  "required": ["schema", "song", "timing_method", "timing_evidence", "words"],
   "properties": {
     "schema": {"const": "perform.word-clock-set.v1"},
     "song": {"type": "string", "minLength": 1},
-    "timing_method": {"enum": ["candidate-score-clock", "vocal-phone-clock", "recording-alignment-clock", "selected-notation-clock"]},
+    "timing_method": {"enum": ["candidate-score-clock", "vocal-phone-clock", "recording-alignment-clock", "selected-notation-clock", "research-notation-beat-clock"]},
     "notation_binding": {
       "type": "object",
       "required": ["analysis_report", "source_id"],
@@ -24,7 +24,7 @@
       "type": "array", "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "lexical_key", "syllable_count", "stress_index", "syllable_seconds", "event_ids"],
+        "required": ["id", "lexical_key", "syllable_count", "stress_index", "event_ids"],
         "properties": {
           "id": {"type": "string", "minLength": 1},
           "lexical_key": {"type": "string", "minLength": 1},
@@ -32,6 +32,7 @@
           "stress_index": {"type": "integer", "minimum": 0, "maximum": 2},
           "stress_basis": {"type": "string", "minLength": 1},
           "syllable_seconds": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number", "exclusiveMinimum": 0}},
+          "syllable_quarter_beats": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number", "exclusiveMinimum": 0}},
           "event_ids": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "string", "minLength": 1}}
         },
         "additionalProperties": false
@@ -49,10 +50,24 @@
       }
     }
   },
-  "allOf": [{
-    "if": {"properties": {"timing_method": {"const": "selected-notation-clock"}}},
-    "then": {"required": ["notation_binding"]},
-    "else": {"not": {"required": ["notation_binding"]}}
-  }],
+  "allOf": [
+    {
+      "if": {"properties": {"timing_method": {"const": "research-notation-beat-clock"}}},
+      "then": {
+        "required": ["notation_binding"],
+        "not": {"required": ["source_audio"]},
+        "properties": {"words": {"items": {"required": ["syllable_quarter_beats"], "not": {"required": ["syllable_seconds"]}}}}
+      },
+      "else": {
+        "required": ["source_audio"],
+        "properties": {"words": {"items": {"required": ["syllable_seconds"], "not": {"required": ["syllable_quarter_beats"]}}}}
+      }
+    },
+    {
+      "if": {"properties": {"timing_method": {"enum": ["selected-notation-clock", "research-notation-beat-clock"]}}},
+      "then": {"required": ["notation_binding"]},
+      "else": {"not": {"required": ["notation_binding"]}}
+    }
+  ],
   "additionalProperties": false
 }

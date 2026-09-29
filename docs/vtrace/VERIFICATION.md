@@ -225,3 +225,11 @@ The owning project ran a pinned OpenScore Spanish research reference through
 the Rust command against selected Cantaré; the output inventories 62 external
 lyric events at 55 quarter beats/minute and remains research-only. Its source
 audit excluded a catalogue row whose downloaded score names another work.
+
+The `research-notation-beat-clock` fixture verifies an unmarked-tempo score,
+source record and CC0 rights snapshot before comparing a 1:3 quarter-beat word
+with second-clock references through the dimensionless stressed share. It
+rejects a substituted non-CC0 record. The owning project's real *La Cucaracha*
+pilot retains every score lyric event, 12 conservative two- or three-syllable
+candidate words and cross-song reports; those reports are review evidence, not
+absolute timing or vocal-quality measurements.

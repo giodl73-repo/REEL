@@ -540,3 +540,12 @@ These are checklist findings, not composer approval of any word join or score ch
 - **Musician Workflow Advocate:** The external report supplies 62 lyric events and 32 engraved word candidates for research. It is too slow for the requested similar-BPM reference comparison, and it cannot validate performed stress or natural singing without listening.
 
 These are checklist findings, not a composer decision or legal opinion about every underlying work.
+
+## 2026-09-28 external beat-share word comparison
+
+- **Score Evidence Reviewer:** The new research method binds every lyric-event beat duration to a pinned rhythm report and requires consecutive score syllables within a word. It compares only the fraction of the word occupied by the candidate stressed syllable. Tempo, score meter, style, performed stress and sung seconds remain separate observations.
+- **Voice Rights Steward:** The research set has no source audio or singer identity. Its score source record, CC0 license declaration, scope and rights snapshot are verified before use. Nothing in this path permits voice modeling, training, upload or publication of a performance.
+- **Reproducibility Reviewer:** Synthetic Rust coverage accepts a tempo-unmarked CC0 beat set, compares its dimensionless share with project-style second clocks, and rejects a substituted non-CC0 rights record. The owning project pins the real *La Cucaracha* score, dataset metadata, analysis, word set and jobs in its cache manifest.
+- **Musician Workflow Advocate:** External matches appear as mixed-method context in the private song table. A numerical prompt cannot identify the intended phrase or choose a note edit; listening remains required.
+
+These are checklist findings, not a principal's score or performance approval.
