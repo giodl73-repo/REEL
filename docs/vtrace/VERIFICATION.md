@@ -137,7 +137,7 @@ energy for each linked performance note. Its synthetic fixture has an actual
 silent middle note between louder neighbors; the audit flags that note and
 rejects a changed dry-vocal asset before writing a report. The private Guajiro
 audits cover 61, 64 and 62 notes. They prompt review of two quiet continuations
-and four short word onsets. The 60 ms “to” itself has substantial signal;
+and four short note slots (historical V1 reports called them word onsets). The 60 ms “to” itself has substantial signal;
 only its following continuation is quiet. This is signal evidence, not a
 phonetic explanation or performance-quality verdict.
 

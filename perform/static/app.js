@@ -71,7 +71,7 @@
     const list = $('review-list'); list.replaceChildren();
     for (const prompt of reviewPrompts) {
       const button = element('button', {type:'button'}, list);
-      const kind = prompt.code === 'short-word-onset-review' ? 'Short word onset' : 'Quiet continuation';
+      const kind = ['short-word-onset-review', 'short-note-slot-review'].includes(prompt.code) ? 'Short note slot' : 'Quiet continuation';
       label(button, `${fmt(prompt.start)} · ${kind} · “${prompt.lyric}”`);
       label(button, `Source ${prompt.source_event_ids.map(id => id.split('-').at(-1)).join(' + ')} · ${(prompt.end - prompt.start).toFixed(3)} s · RMS ${prompt.rms.toFixed(3)}`, 'small');
       button.addEventListener('click', () => {

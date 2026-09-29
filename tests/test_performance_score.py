@@ -165,6 +165,19 @@ class PerformanceScoreTest(unittest.TestCase):
                                    "dry_vocal": dummy_asset}]}
         prompts = load_dry_audit_prompts([report_path], cache, score, audition)
         self.assertEqual([prompt["note_id"] for prompt in prompts], [score["notes"][1]["id"]])
+        report_v2 = {**report, "schema": "perform.dry-render-audit.v2",
+                     "notes": [{**row, "prompts": ["short-note-slot-review"] if index == 1 else []}
+                               for index, row in enumerate(report["notes"])]}
+        report_v2_path = self.root / "dry-audit-v2.json"
+        report_v2_path.write_text(json.dumps(report_v2), encoding="utf-8")
+        cached(report_v2_path, "fixture-audit-v2")
+        prompts_v2 = load_dry_audit_prompts([report_v2_path], cache, score, audition)
+        self.assertEqual([prompt["code"] for prompt in prompts_v2], ["short-note-slot-review"])
+        report_v2["notes"][1]["prompts"] = ["short-word-onset-review"]
+        report_v2_path.write_text(json.dumps(report_v2), encoding="utf-8")
+        cached(report_v2_path, "fixture-audit-v2-invalid")
+        with self.assertRaises(SessionError):
+            load_dry_audit_prompts([report_v2_path], cache, score, audition)
         with self.assertRaises(SessionError):
             load_dry_audit_prompts([report_path, report_path], cache, score, audition)
         wrong_audition = {"passages": [{**audition["passages"][0], "dry_vocal": {"sha256": "3" * 64}}]}

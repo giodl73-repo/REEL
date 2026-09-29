@@ -8,7 +8,10 @@ from pathlib import Path
 
 from .session import SessionError, read_json, verify_asset
 
-PROMPTS = {"short-word-onset-review", "isolated-low-energy-slot-review"}
+SCHEMA_PROMPTS = {
+    "perform.dry-render-audit.v1": {"short-word-onset-review", "isolated-low-energy-slot-review"},
+    "perform.dry-render-audit.v2": {"short-note-slot-review", "isolated-low-energy-slot-review"},
+}
 
 
 def load_dry_audit_prompts(paths: list[Path], cache_root: Path, full_score: dict,
@@ -24,7 +27,8 @@ def load_dry_audit_prompts(paths: list[Path], cache_root: Path, full_score: dict
         verify_asset(cache_root, {"logical_id": f"dry-audit-{digest[:12]}",
                                   "sha256": digest, "bytes": len(raw)})
         report = read_json(path)
-        if report.get("schema") != "perform.dry-render-audit.v1" or report.get("selection_state") != "unselected-audition":
+        allowed_prompts = SCHEMA_PROMPTS.get(report.get("schema"))
+        if allowed_prompts is None or report.get("selection_state") != "unselected-audition":
             raise SessionError("unsupported or selected dry-render audit")
         matching_passage = audition_passages.get(report.get("mix_job_sha256"))
         if (matching_passage is None
@@ -51,7 +55,7 @@ def load_dry_audit_prompts(paths: list[Path], cache_root: Path, full_score: dict
                     raise SessionError(f"dry audit note differs from score: {note_id} {key}")
             covered.add(note_id)
             for code in row["prompts"]:
-                if code not in PROMPTS:
+                if code not in allowed_prompts:
                     raise SessionError(f"unknown dry audit prompt: {code}")
                 result.append({"note_id": note_id, "source_event_ids": row["source_event_ids"],
                                "lyric": row["lyric"], "start": row["start"], "end": row["end"],

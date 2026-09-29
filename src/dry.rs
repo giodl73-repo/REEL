@@ -323,7 +323,7 @@ fn apply_prompts(rows: &mut [Value], reference: f64) -> Result<(usize, usize)> {
             rows[index]["prompts"]
                 .as_array_mut()
                 .context("prompts missing")?
-                .push(json!("short-word-onset-review"));
+                .push(json!("short-note-slot-review"));
             short += 1;
         }
         if index == 0 || index + 1 == rows.len() || duration < 0.06 {
@@ -417,15 +417,15 @@ fn make_report(
     );
     let (short, quiet) = apply_prompts(&mut rows, reference)?;
     Ok(
-        json!({"schema":"perform.dry-render-audit.v1", "session_id":session["session_id"],
+        json!({"schema":"perform.dry-render-audit.v2", "session_id":session["session_id"],
         "mix_job_id":job["job_id"], "language":job["language"], "selection_state":"unselected-audition",
         "session_sha256":session_sha, "candidate_sha256":candidate_sha, "mix_job_sha256":job_sha,
         "performance_score":job["performance_score"], "dry_vocal":job["dry_vocal"], "engine":job["engine"],
         "sample_rate":wave.rate, "frames":wave.energy.len(), "channels":wave.channels,
         "reference_note_rms":round9(reference),
-        "thresholds":{"short_word_onset_seconds":0.12,"isolated_low_energy_ratio_to_quieter_neighbor":0.15,
+        "thresholds":{"short_note_slot_seconds":0.12,"isolated_low_energy_ratio_to_quieter_neighbor":0.15,
             "maximum_neighbor_gap_seconds":0.02,"minimum_neighbor_rms_ratio_to_reference":0.25},
-        "summary":{"notes":rows.len(),"short_word_onsets":short,"isolated_low_energy_slots":quiet},
+        "summary":{"notes":rows.len(),"short_note_slots":short,"isolated_low_energy_slots":quiet},
         "notes":rows,"claim_boundary":"Signal and slot-length prompts only. Quiet consonants, rests and phrasing may be intentional. No note, word, score or take is corrected or selected."}),
     )
 }
@@ -467,7 +467,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn prompts_distinguish_silent_slot_and_short_word_onset() {
+    fn prompts_distinguish_silent_slot_and_short_note_slot() {
         let mut rows = vec![
             json!({"lyric":"one","start":1.0,"end":1.2,"duration_seconds":0.2,"rms":0.2,"prompts":[]}),
             json!({"lyric":"two","start":1.2,"end":1.4,"duration_seconds":0.2,"rms":0.0,"prompts":[]}),
@@ -480,7 +480,7 @@ mod tests {
             rows[1]["prompts"],
             json!(["isolated-low-energy-slot-review"])
         );
-        assert_eq!(rows[3]["prompts"], json!(["short-word-onset-review"]));
+        assert_eq!(rows[3]["prompts"], json!(["short-note-slot-review"]));
     }
 
     #[test]

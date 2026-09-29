@@ -76,7 +76,8 @@ class DryRenderAuditTest(unittest.TestCase):
     def test_flags_exact_quiet_slot_without_rewriting_notes(self):
         result = audit_dry_render(self.session_path, self.candidate_path, self.job_path,
                                   self.cache, self.root / "audit.json")
-        self.assertEqual(result["summary"], {"notes": 3, "short_word_onsets": 0,
+        self.assertEqual(result["schema"], "perform.dry-render-audit.v2")
+        self.assertEqual(result["summary"], {"notes": 3, "short_note_slots": 0,
                                              "isolated_low_energy_slots": 1})
         self.assertEqual(result["notes"][1]["source_event_ids"], ["event-2"])
         self.assertEqual(result["notes"][1]["prompts"], ["isolated-low-energy-slot-review"])

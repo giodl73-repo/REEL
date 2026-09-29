@@ -10,7 +10,7 @@ from .mix import _verify_openutau_chain, sha256, validate_mix_job
 from .performance_score import validate_performance_score
 from .session import SessionError, read_json, validate_candidate, validate_session, verify_asset
 
-SCHEMA = "perform.dry-render-audit.v1"
+SCHEMA = "perform.dry-render-audit.v2"
 
 
 def audit_dry_render(session_path: Path, candidate_path: Path, mix_job_path: Path,
@@ -64,7 +64,7 @@ def audit_dry_render(session_path: Path, candidate_path: Path, mix_job_path: Pat
         raise SessionError("dry vocal has no measurable reference note signal")
     for index, row in enumerate(rows):
         if row["lyric"] != "+" and row["duration_seconds"] < .12:
-            row["prompts"].append("short-word-onset-review")
+            row["prompts"].append("short-note-slot-review")
         if not 0 < index < len(rows) - 1 or row["duration_seconds"] < .06:
             continue
         before, after = rows[index - 1], rows[index + 1]
@@ -74,7 +74,7 @@ def audit_dry_render(session_path: Path, candidate_path: Path, mix_job_path: Pat
         if touching and neighbor_floor >= reference / 4 and row["rms"] <= .15 * neighbor_floor:
             row["prompts"].append("isolated-low-energy-slot-review")
     summary = {"notes": len(rows),
-               "short_word_onsets": sum("short-word-onset-review" in row["prompts"] for row in rows),
+               "short_note_slots": sum("short-note-slot-review" in row["prompts"] for row in rows),
                "isolated_low_energy_slots": sum("isolated-low-energy-slot-review" in row["prompts"] for row in rows)}
     report = {"schema": SCHEMA, "session_id": session["session_id"], "mix_job_id": job["job_id"],
               "language": job["language"], "selection_state": "unselected-audition",
@@ -84,7 +84,7 @@ def audit_dry_render(session_path: Path, candidate_path: Path, mix_job_path: Pat
               "dry_vocal": job["dry_vocal"], "engine": job["engine"],
               "sample_rate": rate, "frames": len(vocal), "channels": vocal.shape[1],
               "reference_note_rms": round(reference, 9),
-              "thresholds": {"short_word_onset_seconds": .12,
+              "thresholds": {"short_note_slot_seconds": .12,
                              "isolated_low_energy_ratio_to_quieter_neighbor": .15,
                              "maximum_neighbor_gap_seconds": .02,
                              "minimum_neighbor_rms_ratio_to_reference": .25},

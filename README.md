@@ -281,12 +281,14 @@ For a score-bound passage that already has a cached dry vocal, run:
 py -m perform audit-dry <session.json> <mix-job.json> --candidate <candidate.json> --cache-root <project-cache> --out <new-audit.json>
 ```
 
-The versioned [audit report](schemas/dry-render-audit-v1.schema.json) names
+The versioned [V2 audit report](schemas/dry-render-audit-v2.schema.json) names
 every performance note and its source events, measures note-level RMS and peak,
-and flags word onsets under 120 ms or a quiet slot between adjacent louder
+and flags lyric-bearing note slots under 120 ms or a quiet slot between adjacent louder
 notes. The command verifies the score, model, render receipt and dry WAV chain
 before measuring. A prompt asks for listening; it does not classify a phoneme
-as defective or repair the score.
+as defective or repair the score. The workbench also opens historical
+[V1 audits](schemas/dry-render-audit-v1.schema.json), displaying their short
+prompts as note slots because a note need not begin a word.
 
 ## Versioned score-candidate preview
 

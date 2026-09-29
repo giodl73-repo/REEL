@@ -2,9 +2,11 @@
 
 `cargo run --locked -- audit-dry SESSION CANDIDATE MIX_JOB CACHE OUTPUT`
 measures each performance note's RMS and peak in the exact cached dry WAV.
-It reports a short word onset below 120 ms and an unusually quiet interior
+V2 reports a short lyric-bearing note slot below 120 ms and an unusually quiet interior
 slot only when its neighboring notes are both sufficiently energetic and
-touch its edges. These are listening prompts, not missing-word or score
+touch its edges. A note may hold a whole word or one syllable inside a word;
+this screen does not know the word boundary. V1's historical “short word onset”
+label remains readable in the workbench as “Short note slot.” These are listening prompts, not missing-word or score
 corrections.
 
 The command verifies the session, source assets, candidate hash, backing,
