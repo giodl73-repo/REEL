@@ -210,9 +210,10 @@ backing before writing output. This fixture uses generated tones and a synthetic
 fixture engine. No real-engine V2 duet, browser playback or human listening
 result exists yet.
 
-The selected-notation word-clock fixture binds two lyric events to an
+The selected-notation word-clock fixture binds three lyric events to an
 owner-selected rhythm report, score and receipt. The matching set passes;
-changed event duration and changed source location fail. The owning CAIMITOS
+changed event duration, changed source location and a word that skips an
+intervening lyric event fail. The owning CAIMITOS
 project holds the private score-based Cantaré and Pregón cubano word sets and
 the cross-song reports. These are notation-relative review features, not
 recording-alignment evidence or accepted score edits.

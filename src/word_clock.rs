@@ -69,6 +69,7 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             "duplicate timing event id"
         );
     }
+    let mut notation_positions = HashMap::new();
     if method == "selected-notation-clock" {
         let binding = &set["notation_binding"];
         let report_path = asset_path(cache, &binding["analysis_report"])
@@ -97,6 +98,11 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
         asset_path(cache, &selected["score"]).context("verify selected notation score")?;
         asset_path(cache, &selected["selection_receipt"])
             .context("verify selected notation receipt")?;
+        ensure!(
+            evidence["source_score"] == selected["score"]
+                && evidence["selection_receipt"] == selected["selection_receipt"],
+            "notation evidence differs from selected score or receipt"
+        );
         let qpm = selected["quarter_qpm"]
             .as_f64()
             .context("selected notation has no tempo")?;
@@ -111,7 +117,7 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             rows.len() == events.len(),
             "notation-derived event coverage differs"
         );
-        for (event, row) in events.iter().zip(rows) {
+        for (position, (event, row)) in events.iter().zip(rows).enumerate() {
             let location = field(row, "location")?;
             ensure!(
                 field(event, "source_location")? == location && field(event, "id")? == location,
@@ -128,6 +134,12 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             ensure!(
                 field(event, "text")? == field(row, "lyric")?,
                 "notation event lyric differs from selected score analysis"
+            );
+            ensure!(
+                notation_positions
+                    .insert(location.to_owned(), position)
+                    .is_none(),
+                "duplicate notation location"
             );
         }
     } else {
@@ -174,8 +186,21 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             "word syllable coverage differs"
         );
         let mut previous_end = 0.0_f64;
+        let mut previous_position = None;
         for (index, (id, duration)) in ids.iter().zip(seconds).enumerate() {
             let id = id.as_str().context("non-string word event id")?;
+            if method == "selected-notation-clock" {
+                let position = *notation_positions
+                    .get(id)
+                    .context("word event absent from notation")?;
+                if let Some(previous) = previous_position {
+                    ensure!(
+                        position == previous + 1,
+                        "notation word skips a lyric event"
+                    );
+                }
+                previous_position = Some(position);
+            }
             ensure!(
                 used_events.insert(id),
                 "timing event reused by multiple words"
@@ -461,11 +486,13 @@ mod tests {
             "id":"sample","selection_state":"owner-selected","score":score,
             "selection_receipt":receipt,"quarter_qpm":60.0,"syllable_rows":[
                 {"location":"note:1","lyric":"o","span_quarter_beats":1.0},
-                {"location":"note:2","lyric":"ro","span_quarter_beats":1.0}]}]});
+                {"location":"note:2","lyric":"ro","span_quarter_beats":1.0},
+                {"location":"note:3","lyric":"la","span_quarter_beats":1.0}]}]});
         let analysis_ref = fixture(&cache, &serde_json::to_vec(&analysis).unwrap());
-        let evidence = json!({"events":[
+        let evidence = json!({"source_score":score,"selection_receipt":receipt,"events":[
             {"id":"note:1","source_location":"note:1","text":"o","start":0.0,"end":1.0},
-            {"id":"note:2","source_location":"note:2","text":"ro","start":1.0,"end":2.0}]});
+            {"id":"note:2","source_location":"note:2","text":"ro","start":1.0,"end":2.0},
+            {"id":"note:3","source_location":"note:3","text":"la","start":2.0,"end":3.0}]});
         let audio = fixture(&cache, b"synthetic audio");
         let mut set = json!({"schema":"perform.word-clock-set.v1","song":"sample",
             "timing_method":"selected-notation-clock","source_audio":audio,
@@ -480,8 +507,13 @@ mod tests {
         set["timing_evidence"] = fixture(&cache, &serde_json::to_vec(&changed).unwrap());
         let source = json!({"set":fixture(&cache, &serde_json::to_vec(&set).unwrap())});
         assert!(clock_set(&source, &cache).is_err());
+        set["timing_evidence"] = fixture(&cache, &serde_json::to_vec(&evidence).unwrap());
+        set["words"][0]["event_ids"] = json!(["note:1", "note:3"]);
+        let source = json!({"set":fixture(&cache, &serde_json::to_vec(&set).unwrap())});
+        assert!(clock_set(&source, &cache).is_err());
         let mut changed = evidence;
         changed["events"][1]["source_location"] = json!("note:1");
+        set["words"][0]["event_ids"] = json!(["note:1", "note:2"]);
         set["timing_evidence"] = fixture(&cache, &serde_json::to_vec(&changed).unwrap());
         let source = json!({"set":fixture(&cache, &serde_json::to_vec(&set).unwrap())});
         assert!(clock_set(&source, &cache).is_err());
