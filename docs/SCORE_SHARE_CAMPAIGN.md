@@ -15,6 +15,11 @@ prompts, and common words grouped by spelling, syllable count, and stress
 position. The common-word statistic is a median of each song's median, so
 repeated words in one song do not dominate it.
 
+`prompt_evidence_counts` distinguishes prompts with no retained second clock
+from prompts that survive or disappear under a second clock, and carries the
+alternate join-quality status. The ranked list includes score locations and
+that evidence class for each prompt.
+
 Timing methods and candidate word joins may differ across songs. These
 statistics direct human listening; they do not infer a corrected score,
 approve a source take, or establish natural singing.

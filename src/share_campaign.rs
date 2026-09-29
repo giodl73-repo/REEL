@@ -44,6 +44,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
     let mut ids = HashSet::new();
     let mut songs = Vec::new();
     let mut numeric_prompts = Vec::new();
+    let mut prompt_evidence_counts: BTreeMap<String, u64> = BTreeMap::new();
     let mut common: BTreeMap<(String, usize, usize), HashMap<String, Vec<f64>>> = BTreeMap::new();
     let (mut numerical, mut events, mut words, mut prompts) = (0_u64, 0_u64, 0_u64, 0_u64);
     for entry in entries {
@@ -173,8 +174,25 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
                 .context("prompt flag missing")?
             {
                 observed += 1;
+                let sensitivity = row
+                    .get("clock_sensitivity")
+                    .filter(|value| !value.is_null());
+                let evidence_class = if let Some(value) = sensitivity {
+                    format!(
+                        "{}:{}",
+                        field(value, "prompt_stability")?,
+                        field(value, "alternate_join_quality")?
+                    )
+                } else {
+                    "no-second-clock".to_owned()
+                };
+                *prompt_evidence_counts
+                    .entry(evidence_class.clone())
+                    .or_default() += 1;
                 numeric_prompts.push(json!({"song_id":song_id,"word_id":word_id,
                     "lexical_key":row["lexical_key"],"absolute_share_difference":difference,
+                    "score_locations":row.get("score_locations"),
+                    "prompt_evidence_class":evidence_class,
                     "recording_timing_method":share["recording_timing_method"],
                     "clock_sensitivity":row.get("clock_sensitivity")}));
             }
@@ -232,6 +250,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         "expected_song_count":expected,"numerically_compared_song_count":numerical,
         "needs_human_review_song_count":expected-numerical,"total_lyric_events":events,
         "total_compared_words":words,"total_listening_prompts":prompts,
+        "prompt_evidence_counts":prompt_evidence_counts,
         "songs":songs,"common_words":common_words,"top_numeric_prompts":numeric_prompts,
         "claim_boundary":"Cache-bound numerical inventory. Word shares mix timing methods and candidate joins. Cross-song medians and prompt ranks are listening leads, not score corrections or approvals."}),
     )
