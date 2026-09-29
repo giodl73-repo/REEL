@@ -9,6 +9,14 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust `bind-singer` now consumes a cached `prepare-score` receipt and a scoped
+local synthetic profile, then writes a singer-specific USTX and engine job with
+cache locators. It refuses a language mismatch, human-voice profile and multiple
+score lanes. The retained Guajiro English Leif profile produced all 61 notes
+unchanged from the earlier Python preview, with the same singer and phonemizer.
+This is job preparation parity; the editor's Python preview planner and audible
+take selection are still open.
+
 Rust `compare-word-clock-methods` now recomputes two cached word-clock jobs
 for the same target word and requires unchanged selected recordings and exact
 reference occurrence identities plus overlapping recording-time word spans.

@@ -515,6 +515,15 @@ These are checklist findings, not Giovanni's approval of the new take.
 
 These are product-role checklist findings, not Giovanni's creative approval.
 
+## 2026-09-28 Rust synthetic singer binding
+
+- **Score Evidence Reviewer:** The binding uses the cache-verified score preparation receipt and leaves all source-linked notes and lyrics intact. A multi-lane USTX is refused until each role has an explicit singer assignment.
+- **Voice Rights Steward:** The profile must declare a local synthetic voice, technical audition state and private technical license scope. Human-voice and language-mismatched profiles fail before output. This does not grant consent for any person’s voice.
+- **Reproducibility Reviewer:** The output receipt pins the score preparation, profile, singer USTX and engine job by full digest and byte count. The retained Guajiro English profile yielded 61 unchanged notes with the same singer and phonemizer; a fresh audible render was not run.
+- **Musician Workflow Advocate:** This removes one Python planning step from the path to a job. The editor still calls its Python preview planner, and multi-role score passages need explicit separate singer jobs before a complete A/B workflow exists.
+
+These are checklist findings, not a composer or singer selection.
+
 ## 2026-09-28 Rust same-backing passage mix
 
 - **Score Evidence Reviewer:** The Rust mix validates the source-linked performance score and USTX notes against the cached render before reading audio. It writes a separate unselected mix receipt and never edits the score.

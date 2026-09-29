@@ -285,6 +285,19 @@ as defective or repair the score.
 
 ## Versioned score-candidate preview
 
+Rust can now bind a cache-verified `prepare-score` receipt to one registered
+local synthetic singer and emit a singer-specific USTX, OpenUtau engine job, and
+[binding receipt](schemas/singer-binding-receipt-v1.schema.json):
+
+```powershell
+cargo run --locked -- bind-singer <score-preparation/receipt.json> <synthetic-profile.json> <project-cache> <new-output-directory>
+```
+
+The command requires one score lane and matching Spanish or English language.
+Multiple roles need separate passage jobs and the existing role-aware assembly
+contract. This command prepares an engine job; it does not render or select a
+take. The Python preview planner has not yet been routed through this command.
+
 A project can test a saved performance-note candidate through the local
 synthetic OpenUtau engine without replacing the imported score or an earlier
 audition. A project-owned
