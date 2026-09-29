@@ -11,7 +11,7 @@
     "source_report": {"$ref": "#/$defs/asset"},
     "readiness_report": {"$ref": "#/$defs/asset"},
     "songs": {"type": "array", "minItems": 3, "items": {"type": "object",
-      "required": ["song_id", "title", "source_binding", "clock_basis", "source_audio", "source_score", "quarter_qpm", "words"],
+      "required": ["song_id", "title", "source_binding", "clock_basis", "source_audio", "source_score", "timing_evidence", "quarter_qpm", "words"],
       "properties": {
         "song_id": {"type": "string", "minLength": 1},
         "title": {"type": "string", "minLength": 1},
@@ -19,6 +19,7 @@
         "clock_basis": {"const": "candidate-ledger-clock"},
         "source_audio": {"$ref": "#/$defs/asset"},
         "source_score": {"$ref": "#/$defs/asset"},
+        "timing_evidence": {"$ref": "#/$defs/asset"},
         "quarter_qpm": {"type": "number", "exclusiveMinimum": 20, "exclusiveMaximum": 360},
         "words": {"type": "array", "minItems": 1, "items": {"type": "object",
           "required": ["word_id", "lexical_key", "syllable_count", "event_ids", "syllable_quarter_beats", "identity_status"],

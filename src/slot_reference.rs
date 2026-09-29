@@ -3,7 +3,7 @@
 use crate::{asset_path, cache_output, digest, dry, field, read_json};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -66,6 +66,23 @@ fn verify_corpus(corpus: &Value, cache: &Path) -> Result<()> {
         ensure!(qpm > 20.0 && qpm < 360.0, "invalid quarter BPM");
         asset_path(cache, &song["source_audio"])?;
         asset_path(cache, &song["source_score"])?;
+        let evidence = read_json(&asset_path(cache, &song["timing_evidence"])?)?;
+        let events = evidence["events"]
+            .as_array()
+            .context("missing timing evidence events")?;
+        let mut clocks = HashMap::new();
+        for event in events {
+            let id = event["id"]
+                .as_str()
+                .or_else(|| event["event_id"].as_str())
+                .context("timing event has no ID")?;
+            let start = number(event, "start")?;
+            let end = number(event, "end")?;
+            ensure!(
+                start >= 0.0 && end > start && clocks.insert(id, (start, end)).is_none(),
+                "invalid or duplicate timing event"
+            );
+        }
         let words = song["words"].as_array().context("missing song words")?;
         ensure!(!words.is_empty(), "empty song word list");
         let mut word_ids = HashSet::new();
@@ -104,9 +121,17 @@ fn verify_corpus(corpus: &Value, cache: &Path) -> Result<()> {
                     !event.is_empty() && event_ids.insert(event),
                     "reused/empty word event ID"
                 );
+                let duration = duration.as_f64().context("missing word slot duration")?;
                 ensure!(
-                    duration.as_f64().is_some_and(|v| v.is_finite() && v > 0.0),
+                    duration.is_finite() && duration > 0.0,
                     "invalid word slot duration"
+                );
+                let (start, end) = clocks
+                    .get(event)
+                    .context("word event absent from timing evidence")?;
+                ensure!(
+                    (duration - (end - start) * qpm / 60.0).abs() <= 0.002,
+                    "word slot differs from timing evidence"
                 );
             }
         }
