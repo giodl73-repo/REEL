@@ -515,6 +515,15 @@ These are checklist findings, not Giovanni's approval of the new take.
 
 These are product-role checklist findings, not Giovanni's creative approval.
 
+## 2026-09-28 versioned singer ID and Olas role preparation
+
+- **Score Evidence Reviewer:** The private Olas preparation retains all 28 source-linked candidate events, with eight female and twenty male-response notes. P011 pitches remain unapproved composer candidates with a known source-voice contamination warning; no note edit or render approval followed.
+- **Voice Rights Steward:** The female job uses the registered local synthetic Kasori profile under private technical scope. A male Spanish model was not substituted with an English or mismatched voice. The original response's historical chorus label remains an audible-layering question.
+- **Reproducibility Reviewer:** The installed Kasori ID contains dots. Rust binding and rendering now share a component-safe validation rule that accepts it and rejects traversal and separator forms. The private preparation and female job have exact cache receipts.
+- **Musician Workflow Advocate:** One real multi-lane score reaches singer-job preparation. A suitable Spanish male engine route, source listening, and approved P011 melody are still required before a faithful two-role audition.
+
+These are product-role checklist findings, not creative or casting approval.
+
 ## 2026-09-28 explicit male and female lane binding
 
 - **Score Evidence Reviewer:** The binder selects a lane by its order in the verified effective score and singer-free USTX, retaining only that lane's notes. It does not edit the source score. The synthetic two-lane fixture checks the female note and reset track number.

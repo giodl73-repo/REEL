@@ -315,6 +315,8 @@ the binding receipt. It rejects a missing lane, mismatched profile role, or
 reuse of the output directory. A role label is a technical assignment, not an
 acoustic or casting judgment. Chorus requires an ensemble contract and remains
 outside this solo-lane command.
+Installed singer IDs may contain version dots, as in the registered Kasori
+bank, but must remain a single safe path component.
 
 A project can test a saved performance-note candidate through the local
 synthetic OpenUtau engine without replacing the imported score or an earlier

@@ -52,6 +52,16 @@ fn field<'a>(value: &'a Value, name: &str) -> Result<&'a str> {
         .with_context(|| format!("missing {name}"))
 }
 
+fn valid_singer_id(value: &str) -> bool {
+    value
+        .as_bytes()
+        .first()
+        .is_some_and(u8::is_ascii_alphanumeric)
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+}
+
 fn asset_path(root: &Path, asset: &Value) -> Result<PathBuf> {
     let sha = field(asset, "sha256")?;
     ensure!(
@@ -235,10 +245,7 @@ fn render_openutau(args: &[String]) -> Result<()> {
     );
     let singer_id = field(&job, "singer_id")?;
     ensure!(
-        singer_id == field(&profile, "singer_id")?
-            && singer_id
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'),
+        singer_id == field(&profile, "singer_id")? && valid_singer_id(singer_id),
         "singer mismatch"
     );
     ensure!(
@@ -401,5 +408,12 @@ mod tests {
                 .components()
                 .all(|part| matches!(part, Component::Normal(_)))
         );
+    }
+    #[test]
+    fn installed_singer_id_allows_version_dots_without_path_components() {
+        assert!(valid_singer_id("Kuroki-Kasori-nJ-0.2.1"));
+        for invalid in ["..", ".hidden", "", "../outside", "a/b", "a\\b"] {
+            assert!(!valid_singer_id(invalid));
+        }
     }
 }

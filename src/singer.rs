@@ -1,6 +1,6 @@
 //! Bind a prepared score to one registered local synthetic singer.
 
-use crate::{asset_path, cache_output, digest, field, read_json};
+use crate::{asset_path, cache_output, digest, field, read_json, valid_singer_id};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::fs;
@@ -49,11 +49,7 @@ fn bind(
     );
     let singer_id = field(profile, "singer_id")?;
     ensure!(
-        !singer_id.is_empty()
-            && singer_id
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-            && checked_id(field(profile, "profile_id")?),
+        valid_singer_id(singer_id) && checked_id(field(profile, "profile_id")?),
         "invalid singer/profile ID"
     );
     let phonemizer = field(profile, "phonemizer")?;

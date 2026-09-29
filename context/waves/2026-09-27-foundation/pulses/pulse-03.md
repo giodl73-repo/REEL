@@ -9,6 +9,18 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+The private *Olas perdidas* 28-note Spanish passage exercised `prepare-score`
+with 8 female and 20 male-response notes and `bind-role` with the registered
+Kasori synthetic female profile. The bound USTX retains the eight female
+notes unchanged. This found a Rust singer-ID restriction that rejected the
+installed ID `Kuroki-Kasori-nJ-0.2.1`; binding and rendering now accept a
+versioned ID that starts with an alphanumeric character and contains only
+alphanumerics, dots, underscores or hyphens. Path components remain refused.
+No vocal render followed: the female P011 pitch evidence has a separate
+source-contamination warning, and no registered local Spanish male synthetic
+profile was found for the response. The human response role is recorded, while
+audible ensemble layering remains open.
+
 Rust `bind-role` now extracts one male or female lane from a cache-verified
 multi-lane prepared USTX, requires the profile's explicit matching role, and
 writes a single-track OpenUtau job and role-marked receipt. A synthetic
