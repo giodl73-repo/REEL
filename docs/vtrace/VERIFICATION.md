@@ -12,6 +12,13 @@ to the existing Python previews for both the 62-note Spanish passage and the
 parity for those inputs; engine render, audible phrasing and composer selection
 remain separate evidence.
 
+The local saved-candidate preview now calls the Rust preparer and records its
+cache-verified receipt in the plan. A synthetic editor-preview test checks the
+receipt and reruns after a saved pitch edit. The private Guajiro English
+prepare-only run produced a 61-note, one-edit plan with effective-score JSON and
+parsed singer-free USTX equal to its earlier Python preview. No new audio was
+rendered for this integration check.
+
 ## Word identity and omission verification — 2026-09-28
 
 The word-clock set contract now allows explicit `reviewed`, `candidate`, or `unspecified` wording status and a list of excluded timing events. Rust rejects excluded IDs that are absent, duplicated or used by a compared word; the existing exact duration checks remain. Private CAIMITOS proofs accepted a 110-of-120-event *¿Por qué vuelan?* reviewed-form subset with ten excluded candidate repeat events, and an 85-event *De colores* candidate exact-text join. This verifies bounded input handling, not sung form or wording approval.

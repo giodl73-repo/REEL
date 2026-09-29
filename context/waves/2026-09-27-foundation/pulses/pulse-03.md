@@ -9,6 +9,13 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+The editor's saved-candidate preview now invokes Rust `prepare-score` and
+retains its cache-verified receipt in the versioned plan. The Rust executable
+hash contributes to preview identity. Synthetic preview tests pass with a
+saved pitch edit; a private Guajiro English prepare-only plan matched the
+previous 61-note effective score and parsed USTX. No new vocal render or
+listening judgment followed this integration check.
+
 The Rust `prepare-score` command now verifies cached song-session, imported
 score, candidate and source assets; applies saved edits without changing the
 import; exports singer-free USTX; and caches the outputs with a technical-only

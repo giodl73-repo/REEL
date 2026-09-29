@@ -90,6 +90,10 @@ class PreviewTest(unittest.TestCase):
     def test_score_edit_creates_new_hash_bound_preview_without_changing_import(self):
         source_bytes, score_bytes = self.source.read_bytes(), self.score.read_bytes()
         first, first_dir = self.prepare()
+        preparation = json.loads((first_dir / "score-preparation" / "receipt.json").read_text())
+        self.assertEqual(preparation["schema"], "perform.score-preparation-receipt.v1")
+        self.assertEqual(first["score_preparation_receipt"]["sha256"],
+                         hashlib.sha256((first_dir / "score-preparation" / "receipt.json").read_bytes()).hexdigest())
         again, again_dir = self.prepare()
         self.assertEqual((first["preview_id"], first_dir), (again["preview_id"], again_dir))
         candidate = json.loads(self.score_candidate.read_text())

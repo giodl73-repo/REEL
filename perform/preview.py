@@ -4,17 +4,34 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 from typing import Any
 
 from .mix import _cache_output, mix_passage, sha256, validate_mix_job
 from .openutau_engine import render_openutau, validate_job
-from .performance_score import apply_score_candidate, export_ustx, validate_performance_score
+from .performance_score import validate_performance_score
 from .session import ID, SessionError, read_json, validate_candidate, validate_session, verify_asset
 
 PROFILE_SCHEMA = "perform.openutau-preview-profile.v1"
 PLAN_SCHEMA = "perform.openutau-preview-plan.v1"
 RECEIPT_SCHEMA = "perform.openutau-preview-receipt.v1"
+
+
+def _rust_binary() -> Path:
+    root = Path(__file__).resolve().parent.parent
+    binary = Path(os.environ["PERFORM_RUST_BIN"]) if "PERFORM_RUST_BIN" in os.environ else root / "target" / "debug" / ("perform.exe" if os.name == "nt" else "perform")
+    if "PERFORM_RUST_BIN" not in os.environ:
+        try:
+            subprocess.run(["cargo", "build", "--locked", "--bin", "perform"], cwd=root,
+                           check=True, capture_output=True, text=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise SessionError(f"cannot build PERFORM Rust score preparer: {exc}") from exc
+    if not binary.is_file():
+        raise SessionError(f"PERFORM Rust executable missing: {binary}")
+    return binary
 
 
 def _asset(cache_root: Path, path: Path, logical_id: str) -> dict[str, Any]:
@@ -64,7 +81,7 @@ def _profile(path: Path, cache_root: Path) -> dict[str, Any]:
 def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_path: Path,
                               score_candidate_path: Path, profile_path: Path,
                               cache_root: Path, output_root: Path) -> tuple[dict, Path]:
-    session, score, score_candidate = map(read_json, (session_path, score_path, score_candidate_path))
+    session, score = map(read_json, (session_path, score_path))
     validate_session(session)
     for source in session["sources"].values():
         verify_asset(cache_root, source)
@@ -74,18 +91,14 @@ def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_pat
     profile = _profile(profile_path, cache_root)
     if score["language"] != profile["language"]:
         raise SessionError("preview singer language differs from score")
-    effective = apply_score_candidate(session, score, score_candidate, sha256(score_path))
-    if len({note["lane"] for note in effective["notes"]}) != 1:
-        raise SessionError("this OpenUtau preview supports one singer lane")
-    if any("phonetic_hint" in fields for fields in score_candidate["edits"].values()):
-        raise SessionError("phonetic hints need a singer-specific export; preview refuses to drop them")
+    rust_binary = _rust_binary()
     inputs = {name: sha256(path) for name, path in (
         ("session", session_path), ("candidate", candidate_path),
         ("score", score_path), ("score_candidate", score_candidate_path),
         ("profile", profile_path))}
     package = Path(__file__).resolve().parent
     inputs["implementation"] = sha256(Path(__file__))
-    inputs["score_export"] = sha256(package / "performance_score.py")
+    inputs["score_preparer"] = sha256(rust_binary)
     inputs["engine_adapter"] = sha256(package / "openutau_engine.py")
     inputs["mixer"] = sha256(package / "mix.py")
     inputs["engine_host"] = sha256(package.parent / "engines" / "openutau-host.ps1")
@@ -96,18 +109,39 @@ def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_pat
         plan = read_json(plan_path)
         if plan.get("schema") != PLAN_SCHEMA or plan.get("input_hashes") != inputs:
             raise SessionError("preview plan differs from current inputs")
-        for name in ("effective_score", "singer_free_ustx", "singer_ustx", "engine_job"):
+        for name in ("effective_score", "singer_free_ustx", "score_preparation_receipt", "singer_ustx", "engine_job"):
             verify_asset(cache_root, plan[name])
         return plan, output_dir
     if output_dir.exists() and any(output_dir.iterdir()):
         raise SessionError("preview directory contains unregistered files")
+    for name, path in (("session", session_path), ("source-score", score_path),
+                       ("score-candidate", score_candidate_path)):
+        _asset(cache_root, path, f"preview-{identity}-{name}")
     output_dir.mkdir(parents=True, exist_ok=True)
+    preparation_dir = output_dir / "score-preparation"
+    try:
+        subprocess.run([str(rust_binary), "prepare-score", str(session_path), str(score_path),
+                        str(score_candidate_path), str(cache_root), str(preparation_dir)],
+                       check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        raise SessionError(f"Rust score preparation failed: {detail}") from exc
+    preparation_path = preparation_dir / "receipt.json"
+    preparation = read_json(preparation_path)
+    if (preparation.get("schema") != "perform.score-preparation-receipt.v1"
+            or preparation.get("session", {}).get("sha256") != inputs["session"]
+            or preparation.get("imported_score", {}).get("sha256") != inputs["score"]
+            or preparation.get("score_candidate", {}).get("sha256") != inputs["score_candidate"]):
+        raise SessionError("Rust score preparation receipt differs from preview inputs")
     effective_path = output_dir / "effective-score.json"
-    _write_new(effective_path, effective)
+    shutil.copyfile(preparation_dir / "effective-score.json", effective_path)
     effective_asset = _asset(cache_root, effective_path, f"preview-{identity}-score")
     free_path = output_dir / "singer-free.ustx"
-    export_ustx(session, effective, free_path)
+    shutil.copyfile(preparation_dir / "singer-free.ustx", free_path)
     free_asset = _asset(cache_root, free_path, f"preview-{identity}-singer-free-ustx")
+    if (preparation["effective_score"]["sha256"] != effective_asset["sha256"]
+            or preparation["singer_free_ustx"]["sha256"] != free_asset["sha256"]):
+        raise SessionError("Rust score preparation output differs from receipt")
     try:
         import yaml
     except ImportError as exc:
@@ -115,6 +149,7 @@ def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_pat
     project = yaml.safe_load(free_path.read_text(encoding="utf-8"))
     if len(project["tracks"]) != 1 or len(project["voice_parts"]) != 1:
         raise SessionError("preview export did not produce one singer part")
+    preparation_asset = _asset(cache_root, preparation_path, f"preview-{identity}-score-preparation-receipt")
     project["tracks"][0]["singer"] = profile["singer_id"]
     project["tracks"][0]["phonemizer"] = profile["phonemizer"]
     project["tracks"][0]["track_name"] = f"{profile['singer_id']} · preview {identity}"
@@ -144,6 +179,7 @@ def prepare_openutau_preview(session_path: Path, candidate_path: Path, score_pat
             "score_candidate": _asset(cache_root, score_candidate_path, f"preview-{identity}-score-candidate"),
             "profile": _asset(cache_root, profile_path, f"preview-{identity}-profile"),
             "effective_score": effective_asset, "singer_free_ustx": free_asset,
+            "score_preparation_receipt": preparation_asset,
             "singer_ustx": singer_asset, "engine_job": engine_asset,
             "claim_boundary": "Private synthetic singer audition plan; no score, lyric, singer or release approval."}
     _write_new(plan_path, plan)

@@ -304,6 +304,12 @@ singer lane; a saved phonetic hint fails explicitly because singer-specific
 phoneme export is still open. The owning project retains private bytes and
 human decisions.
 
+Score candidate application and singer-free USTX export in this route now run
+through Rust `prepare-score`. The plan retains its cache-verified preparation
+receipt and binds its identity to the Rust executable hash. Set
+`PERFORM_RUST_BIN` to an exact prebuilt binary, or let the local command build
+the repository's debug binary with `cargo build --locked` before previewing.
+
 The local workbench can render and play a saved candidate when `serve` is
 given `--preview-profile`, `--preview-out-root`, `--preview-runtime-root`,
 `--preview-singer-root`, and `--preview-vocoder-root` alongside its performance

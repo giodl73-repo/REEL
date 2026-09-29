@@ -3,7 +3,7 @@
   "$id": "https://github.com/giodl73-repo/PERFORM/schemas/openutau-preview-plan-v1.schema.json",
   "title": "PERFORM candidate preview plan V1",
   "type": "object",
-  "required": ["schema", "preview_id", "selection_state", "input_hashes", "session", "candidate", "source_score", "score_candidate", "profile", "effective_score", "singer_free_ustx", "singer_ustx", "engine_job", "claim_boundary"],
+  "required": ["schema", "preview_id", "selection_state", "input_hashes", "session", "candidate", "source_score", "score_candidate", "profile", "effective_score", "singer_free_ustx", "score_preparation_receipt", "singer_ustx", "engine_job", "claim_boundary"],
   "properties": {
     "schema": {"const": "perform.openutau-preview-plan.v1"},
     "preview_id": {"type": "string", "pattern": "^[0-9a-f]{20}$"},
@@ -13,7 +13,7 @@
     "session": {"$ref": "#/$defs/asset"}, "candidate": {"$ref": "#/$defs/asset"},
     "source_score": {"$ref": "#/$defs/asset"}, "score_candidate": {"$ref": "#/$defs/asset"},
     "profile": {"$ref": "#/$defs/asset"}, "effective_score": {"$ref": "#/$defs/asset"},
-    "singer_free_ustx": {"$ref": "#/$defs/asset"}, "singer_ustx": {"$ref": "#/$defs/asset"},
+    "singer_free_ustx": {"$ref": "#/$defs/asset"}, "score_preparation_receipt": {"$ref": "#/$defs/asset"}, "singer_ustx": {"$ref": "#/$defs/asset"},
     "engine_job": {"$ref": "#/$defs/asset"}
   },
   "$defs": {"asset": {"type": "object", "required": ["logical_id", "cache_uri", "sha256", "bytes"],
