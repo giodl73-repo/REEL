@@ -29,6 +29,7 @@ struct SyllableRow {
     first_quarters: f64,
     total_quarters: f64,
     note_count: usize,
+    verse_gap_before: bool,
 }
 
 fn child_text<'a>(node: Node<'a, 'a>, name: &str) -> Option<&'a str> {
@@ -45,6 +46,7 @@ fn child(node: Node<'_, '_>, name: &str) -> bool {
 fn score_xml(
     bytes: &str,
     part_id: Option<&str>,
+    lyric_verse: Option<&str>,
 ) -> Result<(Inventory, String, Option<f64>, Option<String>)> {
     // Engravers commonly include a MusicXML PUBLIC DTD. roxmltree does not fetch it.
     let doc = Document::parse_with_options(
@@ -97,6 +99,10 @@ fn score_xml(
     let mut qpm: Option<f64> = None;
     let mut inventory = Inventory::default();
     let mut active_span: Option<usize> = None;
+    let mut verse_gap = false;
+    if let Some(verse) = lyric_verse {
+        ensure!(!verse.trim().is_empty(), "empty lyric verse selector");
+    }
     for measure in part.children().filter(|n| n.has_tag_name("measure")) {
         let mut cursor_shift = 0.0_f64;
         for item in measure.children().filter(|n| n.is_element()) {
@@ -177,10 +183,25 @@ fn score_xml(
             if child(item, "tie") {
                 inventory.ties += 1;
             }
-            let lyric_node = item
+            let lyric_nodes = item
                 .children()
                 .filter(|n| n.has_tag_name("lyric"))
-                .find(|n| child_text(*n, "text").is_some_and(|s| !s.trim().is_empty()));
+                .filter(|n| child_text(*n, "text").is_some_and(|s| !s.trim().is_empty()))
+                .collect::<Vec<_>>();
+            let lyric_node = if let Some(verse) = lyric_verse {
+                let matches = lyric_nodes
+                    .iter()
+                    .filter(|n| n.attribute("number") == Some(verse))
+                    .collect::<Vec<_>>();
+                ensure!(matches.len() <= 1, "duplicate selected lyric verse on note");
+                matches.first().copied().copied()
+            } else {
+                ensure!(
+                    lyric_nodes.len() <= 1,
+                    "multiple lyric verses need an explicit lyric_verse selector"
+                );
+                lyric_nodes.first().copied()
+            };
             if let Some(lyric_node) = lyric_node {
                 let lyric = child_text(lyric_node, "text").unwrap().trim();
                 inventory.lyric_events += 1;
@@ -198,8 +219,13 @@ fn score_xml(
                     first_quarters: quarters,
                     total_quarters: quarters,
                     note_count: 1,
+                    verse_gap_before: std::mem::take(&mut verse_gap),
                 });
                 active_span = Some(inventory.spans.len() - 1);
+            } else if !lyric_nodes.is_empty() {
+                // A different verse's word is not a melisma in the selected verse.
+                active_span = None;
+                verse_gap = true;
             } else if let Some(index) = active_span {
                 inventory.spans[index] += 1;
                 inventory.continuations += 1;
@@ -259,6 +285,7 @@ fn score_json(
                 first_quarters: quarters,
                 total_quarters: quarters,
                 note_count: 1,
+                verse_gap_before: false,
             });
         }
         if let Some(word) = note["source_word_id"].as_str().filter(|s| !s.is_empty()) {
@@ -281,7 +308,7 @@ fn quantiles(values: &[f64]) -> Value {
 fn pulse_quarters(meter: &str, pulse: &str) -> Result<f64> {
     let valid = match (meter, pulse) {
         ("6/8", "dotted-quarter") => 1.5,
-        ("6/8", "quarter") | ("3/4", "quarter") | ("4/4", "quarter") => 1.0,
+        ("6/8", "quarter") | ("2/4", "quarter") | ("3/4", "quarter") | ("4/4", "quarter") => 1.0,
         _ => anyhow::bail!("unsupported meter/pulse pair {meter}/{pulse}"),
     };
     Ok(valid)
@@ -320,6 +347,10 @@ fn word_candidates(rows: &[SyllableRow], pulse_quarters: f64) -> Value {
         group.clear();
     };
     for row in rows {
+        if row.verse_gap_before {
+            pending.clear();
+            pending_id = None;
+        }
         if let Some(id) = row.source_word_id.as_deref() {
             if pending_id != Some(id) {
                 emit(&mut pending, &mut candidates, "draft-word-id");
@@ -427,11 +458,19 @@ fn summarize(source: &Value, cache: &Path) -> Result<Value> {
         ensure!(qpm.is_finite() && qpm > 0.0, "invalid quarter_qpm");
     }
     let (inv, actual_meter, actual_qpm, score_title) = match format {
-        "musicxml" => score_xml(&fs::read_to_string(path)?, source["part_id"].as_str())?,
+        "musicxml" => score_xml(
+            &fs::read_to_string(path)?,
+            source["part_id"].as_str(),
+            source["lyric_verse"].as_str(),
+        )?,
         "perform-json" => {
             ensure!(
                 source["part_id"].is_null(),
                 "part_id applies only to MusicXML"
+            );
+            ensure!(
+                source["lyric_verse"].is_null(),
+                "lyric_verse applies only to MusicXML"
             );
             let qpm = declared_qpm.context("timed JSON score needs quarter_qpm")?;
             let (inventory, meter, qpm) = score_json(&read_json(&path)?, qpm, declared_meter)?;
@@ -480,6 +519,7 @@ fn summarize(source: &Value, cache: &Path) -> Result<Value> {
             json!({
                 "location":row.location,"lyric":row.lyric,"source_word_id":row.source_word_id,
                 "syllabic":row.syllabic,
+                "verse_gap_before":row.verse_gap_before,
                 "note_count":row.note_count,
                 "first_note_quarter_beats":row.first_quarters,
                 "first_note_pulses":row.first_quarters / quarters_per_pulse,
@@ -573,7 +613,8 @@ fn summarize(source: &Value, cache: &Path) -> Result<Value> {
         "id":id,"role":role,"selection_state":selection,
         "score":source["score"],"selection_receipt":source.get("selection_receipt"),
         "source_record":source.get("source_record"),
-        "format":format,"part_id":source.get("part_id"),"meter":actual_meter,"quarter_qpm":actual_qpm,
+        "format":format,"part_id":source.get("part_id"),"lyric_verse":source.get("lyric_verse"),
+        "meter":actual_meter,"quarter_qpm":actual_qpm,
         "pulse":pulse,"pulse_qpm":actual_qpm.map(|qpm|qpm / quarters_per_pulse),
         "lyric_bearing_note_events":inv.lyric_events,
         "continuation_events":inv.continuations,"tied_events":inv.ties,
@@ -690,7 +731,7 @@ mod tests {
     #[test]
     fn musicxml_counts_lyric_spans_and_pulse() {
         let xml = r#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes><direction><sound tempo="90"/></direction><note><duration>2</duration><lyric><text>la</text></lyric></note><note><duration>4</duration><tie type="start"/></note><note><rest/><duration>2</duration></note></measure></part></score-partwise>"#;
-        let (inv, meter, qpm, _) = score_xml(xml, None).unwrap();
+        let (inv, meter, qpm, _) = score_xml(xml, None, None).unwrap();
         assert_eq!((meter.as_str(), qpm), ("6/8", Some(90.0)));
         assert_eq!((inv.lyric_events, inv.continuations, inv.ties), (1, 1, 1));
         assert_eq!(inv.spans, vec![2]);
@@ -703,22 +744,22 @@ mod tests {
     #[test]
     fn balanced_layout_cursor_does_not_create_a_second_vocal_line() {
         let xml = r#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes><direction><sound tempo="55"/></direction><note><duration>2</duration><lyric><text>del</text></lyric></note><backup><duration>2</duration></backup><direction/><forward><duration>2</duration></forward><note><duration>2</duration><lyric><text>ca</text></lyric></note></measure></part></score-partwise>"#;
-        let (inv, meter, tempo, _) = score_xml(xml, None).unwrap();
+        let (inv, meter, tempo, _) = score_xml(xml, None, None).unwrap();
         assert_eq!(
             (meter.as_str(), tempo, inv.lyric_events),
             ("6/8", Some(55.0), 2)
         );
         let displaced = xml.replace("<forward><duration>2</duration></forward>", "");
-        assert!(score_xml(&displaced, None).is_err());
+        assert!(score_xml(&displaced, None, None).is_err());
         let overlapping = xml.replace("<direction/><forward><duration>2</duration></forward>",
                                       "<note><duration>2</duration><lyric><text>otro</text></lyric></note><forward><duration>2</duration></forward>");
-        assert!(score_xml(&overlapping, None).is_err());
+        assert!(score_xml(&overlapping, None, None).is_err());
     }
 
     #[test]
     fn rejects_tempo_changes_and_unordered_draft() {
         let xml = r#"<score-partwise><part><measure><attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><direction><sound tempo="90"/></direction><direction><sound tempo="100"/></direction><note><duration>4</duration><lyric><text>a</text></lyric></note></measure></part></score-partwise>"#;
-        assert!(score_xml(xml, None).is_err());
+        assert!(score_xml(xml, None, None).is_err());
         let draft = json!({"schema":"perform.performance-score.v1","notes":[{"start":1.0,"end":2.0,"lyric":"a"},{"start":0.0,"end":0.5,"lyric":"b"}]});
         assert!(score_json(&draft, 90.0, "4/4").is_err());
     }
@@ -726,10 +767,56 @@ mod tests {
     #[test]
     fn selects_vocal_part_and_preserves_unmarked_tempo() {
         let xml = r#"<score-partwise><part id="voice"><measure><attributes><divisions>4</divisions><time><beats>3</beats><beat-type>4</beat-type></time></attributes><note><duration>2</duration><lyric><text>la</text></lyric></note></measure></part><part id="piano"><measure><note><duration>4</duration></note></measure></part></score-partwise>"#;
-        assert!(score_xml(xml, None).is_err());
-        let (inv, meter, qpm, _) = score_xml(xml, Some("voice")).unwrap();
+        assert!(score_xml(xml, None, None).is_err());
+        let (inv, meter, qpm, _) = score_xml(xml, Some("voice"), None).unwrap();
         assert_eq!((meter.as_str(), qpm, inv.lyric_events), ("3/4", None, 1));
-        assert!(score_xml(xml, Some("missing")).is_err());
+        assert!(score_xml(xml, Some("missing"), None).is_err());
+    }
+
+    #[test]
+    fn multiverse_musicxml_requires_selection_and_breaks_skipped_words() {
+        let xml = r#"<score-partwise><part id="P1"><measure number="1"><attributes><divisions>4</divisions><time><beats>2</beats><beat-type>4</beat-type></time></attributes><note><duration>2</duration><lyric number="v1"><syllabic>begin</syllabic><text>ca</text></lyric><lyric number="v2"><syllabic>begin</syllabic><text>la</text></lyric></note><note><duration>2</duration><lyric number="v1"><syllabic>end</syllabic><text>sa</text></lyric></note><note><duration>2</duration><lyric number="v2"><syllabic>end</syllabic><text>to</text></lyric></note></measure></part></score-partwise>"#;
+        assert!(score_xml(xml, Some("P1"), None).is_err());
+        let (first, meter, qpm, _) = score_xml(xml, Some("P1"), Some("v1")).unwrap();
+        assert_eq!((meter.as_str(), qpm), ("2/4", None));
+        assert_eq!(pulse_quarters(&meter, "quarter").unwrap(), 1.0);
+        assert_eq!(first.lyric_events, 2);
+        assert_eq!(
+            first
+                .rows
+                .iter()
+                .map(|r| r.lyric.as_str())
+                .collect::<Vec<_>>(),
+            vec!["ca", "sa"]
+        );
+        assert_eq!(
+            word_candidates(&first.rows, 1.0)["candidates"][0]["word"],
+            "casa"
+        );
+        let (second, _, _, _) = score_xml(xml, Some("P1"), Some("v2")).unwrap();
+        assert_eq!(
+            second
+                .rows
+                .iter()
+                .map(|r| r.lyric.as_str())
+                .collect::<Vec<_>>(),
+            vec!["la", "to"]
+        );
+        assert!(second.rows[1].verse_gap_before);
+        assert_eq!(
+            word_candidates(&second.rows, 1.0)["candidates"]
+                .as_array()
+                .unwrap()
+                .len(),
+            0
+        );
+        assert!(score_xml(xml, Some("P1"), Some("missing")).is_err());
+        let duplicated = xml.replace(
+            "<lyric number=\"v2\"><syllabic>begin</syllabic><text>la</text></lyric>",
+            "<lyric number=\"v2\"><syllabic>begin</syllabic><text>la</text></lyric><lyric number=\"v2\"><syllabic>single</syllabic><text>otra</text></lyric>",
+        );
+        assert!(score_xml(&duplicated, Some("P1"), Some("v2")).is_err());
+        assert!(score_xml(&duplicated, Some("P1"), Some("v1")).is_ok());
     }
 
     #[test]
@@ -743,6 +830,7 @@ mod tests {
                 first_quarters: 0.5,
                 total_quarters: 0.5,
                 note_count: 1,
+                verse_gap_before: false,
             },
             SyllableRow {
                 location: "n2".into(),
@@ -752,6 +840,7 @@ mod tests {
                 first_quarters: 0.5,
                 total_quarters: 0.5,
                 note_count: 1,
+                verse_gap_before: false,
             },
             SyllableRow {
                 location: "n3".into(),
@@ -761,6 +850,7 @@ mod tests {
                 first_quarters: 1.0,
                 total_quarters: 1.5,
                 note_count: 2,
+                verse_gap_before: false,
             },
         ];
         let words = word_candidates(&rows, 1.0);

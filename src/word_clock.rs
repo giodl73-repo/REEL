@@ -113,6 +113,10 @@ fn clock_set(source: &Value, cache: &Path) -> Result<Value> {
             .collect::<Vec<_>>();
         ensure!(matches.len() == 1, "notation source missing or duplicated");
         let selected = matches[0];
+        ensure!(
+            binding["lyric_verse"] == selected["lyric_verse"],
+            "notation binding lyric verse differs from score analysis"
+        );
         let expected_state = if method == "selected-notation-clock" {
             "owner-selected"
         } else {
@@ -604,7 +608,7 @@ mod tests {
         let record_ref = fixture(&cache, &serde_json::to_vec(&record).unwrap());
         let analysis = json!({"schema":"perform.rhythm-corpus-report.v1","sources":[{
             "id":"public","selection_state":"research-reference","score":score,
-            "source_record":record_ref,"quarter_qpm":null,"syllable_rows":[
+            "source_record":record_ref,"lyric_verse":"v1","quarter_qpm":null,"syllable_rows":[
                 {"location":"note:1","lyric":"o","span_quarter_beats":1.0},
                 {"location":"note:2","lyric":"ro","span_quarter_beats":3.0}]}]});
         let analysis_ref = fixture(&cache, &serde_json::to_vec(&analysis).unwrap());
@@ -615,7 +619,7 @@ mod tests {
         let set = json!({"schema":"perform.word-clock-set.v1","song":"research",
             "timing_method":"research-notation-beat-clock","word_identity_status":"candidate",
             "timing_evidence":fixture(&cache, &serde_json::to_vec(&evidence).unwrap()),
-            "notation_binding":{"analysis_report":analysis_ref,"source_id":"public"},
+            "notation_binding":{"analysis_report":analysis_ref,"source_id":"public","lyric_verse":"v1"},
             "words":[{"id":"w1","lexical_key":"oro","syllable_count":2,
                 "stress_index":0,"syllable_quarter_beats":[1.0,3.0],
                 "event_ids":["note:1","note:2"]}]});
@@ -635,6 +639,11 @@ mod tests {
             0.25
         );
         assert_eq!(comparison["comparisons"][0]["mixed_timing_methods"], true);
+        let mut wrong_verse = set.clone();
+        wrong_verse["notation_binding"]["lyric_verse"] = json!("v2");
+        let wrong_source =
+            json!({"set":fixture(&cache, &serde_json::to_vec(&wrong_verse).unwrap())});
+        assert!(clock_set(&wrong_source, &cache).is_err());
         let mut changed = record;
         changed["license"] = json!("CC-BY-NC");
         let changed_ref = fixture(&cache, &serde_json::to_vec(&changed).unwrap());

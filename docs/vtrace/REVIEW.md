@@ -549,3 +549,11 @@ These are checklist findings, not a composer decision or legal opinion about eve
 - **Musician Workflow Advocate:** External matches appear as mixed-method context in the private song table. A numerical prompt cannot identify the intended phrase or choose a note edit; listening remains required.
 
 These are checklist findings, not a principal's score or performance approval.
+
+## 2026-09-28 multi-verse Spanish notation
+
+- **Score Evidence Reviewer:** The 2/4 quarter-pulse parser requires an explicit lyric verse when multiple layers occupy a note. It rejects duplicate selected-verse syllables on one note and separates word candidates across gaps in the chosen layer. A research verse remains notation evidence, not a performed recording or a second independent song.
+- **Reproducibility Reviewer:** A synthetic fixture checks both verse choices, absent selection, verse gaps and duplicate lyric labels. The word-clock binder rejects a verse choice that differs from its cache-pinned rhythm analysis. The owning project pins the exact public score and records its ambiguous verse-two notes separately.
+- **Musician Workflow Advocate:** A readable first verse may supply beat-relative common-word context after spelling and underlay review. The ambiguous second verse needs a source-level editorial decision before a singing score or word-clock set is built from it.
+
+These are AI checklist findings, not a principal score or lyric ruling.

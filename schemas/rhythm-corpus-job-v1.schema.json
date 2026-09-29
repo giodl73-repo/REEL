@@ -16,11 +16,12 @@
           "selection_state": {"enum": ["owner-selected", "research-reference", "unselected-draft"]},
           "format": {"enum": ["musicxml", "perform-json"]},
           "part_id": {"type": "string", "minLength": 1},
+          "lyric_verse": {"type": "string", "minLength": 1},
           "score": {"$ref": "#/$defs/asset"},
           "selection_receipt": {"$ref": "#/$defs/asset"},
           "source_record": {"$ref": "#/$defs/asset"},
           "annotations": {"$ref": "#/$defs/asset"},
-          "meter": {"enum": ["6/8", "3/4", "4/4"]},
+          "meter": {"enum": ["6/8", "2/4", "3/4", "4/4"]},
           "quarter_qpm": {"type": "number", "exclusiveMinimum": 0},
           "pulse": {"enum": ["quarter", "dotted-quarter"]}
         },

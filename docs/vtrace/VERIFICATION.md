@@ -233,3 +233,12 @@ rejects a substituted non-CC0 record. The owning project's real *La Cucaracha*
 pilot retains every score lyric event, 12 conservative two- or three-syllable
 candidate words and cross-song reports; those reports are review evidence, not
 absolute timing or vocal-quality measurements.
+
+The MusicXML corpus fixture now proves an explicit 2/4 verse selector, separate
+word streams, a gap that breaks an unfinished word, rejection of an ambiguous
+unselected layer, and rejection of duplicate syllables under one verse number.
+The research word-clock fixture rejects a verse binding that differs from the
+source rhythm report. The owning project's *La Paloma* score exercises the
+first verse from pinned public bytes and preserves verse two as rejected source
+evidence where two notes each repeat its verse number. This tests safe layer
+selection, not lyric authority, vocal naturalness or score approval.

@@ -29,6 +29,12 @@ cursor moves used to position a direction are allowed only when they return to
 the original note stream before another note. Displaced notes, unbalanced
 cursor moves, meter or tempo changes, and unsupported meter/pulse pairs are
 rejected instead of guessed.
+When a vocal note has more than one lyric layer, the MusicXML source must name
+the exact `lyric_verse` number. The parser rejects duplicate text entries for
+that verse on one note, resets word grouping across notes carrying only another
+verse, and records the selected layer and gaps in the report. The 2/4 meter now
+supports a quarter-note pulse. Each lyric layer is one reading of a score, not
+an independent song for reference counting.
 MusicXML tempo and meter are checked against the job. When a MusicXML score
 has no numeric tempo, `quarter_qpm` is omitted and the report leaves BPM and
 seconds unavailable while retaining note lengths in beats. JSON score tempo
