@@ -9,6 +9,7 @@
     "source_id": {"type": "string", "minLength": 1},
     "score_binding": {"$ref": "#/$defs/asset"},
     "recording_set": {"$ref": "#/$defs/asset"},
+    "alternate_recording_set": {"$ref": "#/$defs/asset"},
     "review_share_difference": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}
   },
   "$defs": {

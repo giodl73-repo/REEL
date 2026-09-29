@@ -177,8 +177,7 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         .iter()
         .filter(|row| row["listening_prompt"] == true)
         .count();
-    Ok(
-        json!({"schema":"perform.score-recording-share-report.v1","job_sha256":job_sha,
+    let mut result = json!({"schema":"perform.score-recording-share-report.v1","job_sha256":job_sha,
         "song":set["song"],"source_audio":set["source_audio"],
         "score":score["score"],"score_selection_state":score["selection_state"],
         "recording_timing_method":set["timing_method"],
@@ -187,8 +186,122 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
         "recording_set":job["recording_set"],"lyric_event_count":rows.len(),
         "compared_word_count":comparisons.len(),"listening_prompt_count":prompts,
         "review_share_difference":threshold,"comparisons":comparisons,
-        "claim_boundary":"Score beat shares and recording second shares are dimensionless contrasts. Candidate score notation may be provisional or derived from recording evidence. Prompts request source listening and score review; no note edit, poem change, singer selection or approval is implied."}),
-    )
+        "claim_boundary":"Score beat shares and recording second shares are dimensionless contrasts. Candidate score notation may be provisional or derived from recording evidence. Prompts request source listening and score review; no note edit, poem change, singer selection or approval is implied."});
+    if !job["alternate_recording_set"].is_null() {
+        ensure!(
+            job["alternate_recording_set"] != job["recording_set"],
+            "alternate recording set must differ"
+        );
+        let mut alternate_job = job.clone();
+        alternate_job["recording_set"] = job["alternate_recording_set"].clone();
+        alternate_job
+            .as_object_mut()
+            .context("share job must be an object")?
+            .remove("alternate_recording_set");
+        let alternate = report(&alternate_job, cache, job_sha)?;
+        ensure!(
+            alternate["song"] == result["song"]
+                && alternate["source_audio"] == result["source_audio"]
+                && alternate["score"] == result["score"]
+                && alternate["compared_word_count"] == result["compared_word_count"],
+            "alternate recording set changes song, source, score, or word coverage"
+        );
+        let alternate_rows = alternate["comparisons"]
+            .as_array()
+            .context("alternate report has no comparisons")?
+            .iter()
+            .map(|row| Ok((field(row, "word_id")?.to_owned(), row)))
+            .collect::<Result<HashMap<_, _>>>()?;
+        ensure!(
+            alternate_rows.len() == comparisons.len(),
+            "alternate word IDs differ"
+        );
+        let primary_evidence = &evidence;
+        let alternate_set =
+            word_clock::clock_set(&json!({"set":job["alternate_recording_set"]}), cache)?;
+        let alternate_evidence = read_json(&asset_path(cache, &alternate_set["timing_evidence"])?)?;
+        let mut stable = 0;
+        let mut lost = 0;
+        let mut gained = 0;
+        let mut incompatible = 0;
+        for row in result["comparisons"]
+            .as_array_mut()
+            .context("report has no comparisons")?
+        {
+            let other = alternate_rows
+                .get(field(row, "word_id")?)
+                .context("alternate word ID missing")?;
+            ensure!(
+                row["event_ids"] == other["event_ids"]
+                    && row["lexical_key"] == other["lexical_key"]
+                    && row["stress_index"] == other["stress_index"]
+                    && row["score_quarter_beats"] == other["score_quarter_beats"]
+                    && row["score_locations"] == other["score_locations"],
+                "alternate word identity or notation differs"
+            );
+            let ids = row["event_ids"]
+                .as_array()
+                .context("word has no event IDs")?;
+            let span = |source: &Value| -> Result<(f64, f64)> {
+                let events = source["events"]
+                    .as_array()
+                    .context("timing evidence has no events")?;
+                let mut start = f64::INFINITY;
+                let mut end = f64::NEG_INFINITY;
+                for id in ids {
+                    let matches = events
+                        .iter()
+                        .filter(|event| event["id"] == *id || event["event_id"] == *id)
+                        .collect::<Vec<_>>();
+                    ensure!(
+                        matches.len() == 1,
+                        "word event missing or duplicated in timing evidence"
+                    );
+                    let event = matches[0];
+                    start = start.min(event["start"].as_f64().context("event has no start")?);
+                    end = end.max(event["end"].as_f64().context("event has no end")?);
+                }
+                Ok((start, end))
+            };
+            let (primary_start, primary_end) = span(primary_evidence)?;
+            let (alternate_start, alternate_end) = span(&alternate_evidence)?;
+            let overlap = primary_end.min(alternate_end) - primary_start.max(alternate_start);
+            let shorter = (primary_end - primary_start).min(alternate_end - alternate_start);
+            ensure!(shorter > 0.0, "invalid word span in timing evidence");
+            let compatible = overlap >= shorter * 0.25;
+            let was_prompt = row["listening_prompt"] == true;
+            let now_prompt = other["listening_prompt"] == true;
+            let status = if !compatible {
+                incompatible += 1;
+                "incompatible-occurrence-span"
+            } else if was_prompt && now_prompt {
+                stable += 1;
+                "survives"
+            } else if was_prompt {
+                lost += 1;
+                "disappears"
+            } else if now_prompt {
+                gained += 1;
+                "appears"
+            } else {
+                "neither"
+            };
+            row["clock_sensitivity"] = json!({
+                "alternate_recording_seconds":other["recording_seconds"],
+                "alternate_recording_stress_share":other["recording_stress_share"],
+                "alternate_signed_share_difference":other["signed_share_difference"],
+                "alternate_listening_prompt":now_prompt,
+                "primary_word_span_seconds":[primary_start,primary_end],
+                "alternate_word_span_seconds":[alternate_start,alternate_end],
+                "occurrence_span_compatible":compatible,
+                "prompt_stability":status
+            });
+        }
+        result["alternate_recording_set"] = job["alternate_recording_set"].clone();
+        result["clock_sensitivity_summary"] = json!({"survives":stable,"disappears":lost,
+            "appears":gained,"incompatible_occurrence_span":incompatible});
+    }
+    Ok(result)
 }
 
 pub fn compare_score_recording_shares(args: &[String]) -> Result<()> {
@@ -267,6 +380,39 @@ mod tests {
         assert_eq!(result["lyric_event_count"], 2);
         assert_eq!(result["listening_prompt_count"], 1);
         assert_eq!(result["comparisons"][0]["score_stress_share"], 0.5);
+        let alternate_evidence = json!({"events":[{"id":"e1","text":"u","start":0.0,"end":0.5},
+            {"id":"e2","text":"na","start":0.5,"end":1.0}]});
+        let mut alternate_set = set.clone();
+        alternate_set["timing_evidence"] = cached(&cache, &alternate_evidence);
+        alternate_set["words"][0]["syllable_seconds"] = json!([0.5, 0.5]);
+        let mut two_clock_job = job.clone();
+        two_clock_job["alternate_recording_set"] = cached(&cache, &alternate_set);
+        let two_clock = report(&two_clock_job, &cache, "synthetic").unwrap();
+        assert_eq!(two_clock["clock_sensitivity_summary"]["disappears"], 1);
+        assert_eq!(
+            two_clock["comparisons"][0]["clock_sensitivity"]["prompt_stability"],
+            "disappears"
+        );
+        assert_eq!(
+            two_clock["comparisons"][0]["clock_sensitivity"]["alternate_recording_stress_share"],
+            0.5
+        );
+        let moved_evidence = json!({"events":[{"id":"e1","text":"u","start":4.0,"end":4.5},
+            {"id":"e2","text":"na","start":4.5,"end":5.0}]});
+        alternate_set["timing_evidence"] = cached(&cache, &moved_evidence);
+        two_clock_job["alternate_recording_set"] = cached(&cache, &alternate_set);
+        let moved = report(&two_clock_job, &cache, "synthetic").unwrap();
+        assert_eq!(
+            moved["clock_sensitivity_summary"]["incompatible_occurrence_span"],
+            1
+        );
+        assert_eq!(
+            moved["comparisons"][0]["clock_sensitivity"]["prompt_stability"],
+            "incompatible-occurrence-span"
+        );
+        alternate_set["words"][0]["event_ids"] = json!(["e2", "e1"]);
+        two_clock_job["alternate_recording_set"] = cached(&cache, &alternate_set);
+        assert!(report(&two_clock_job, &cache, "synthetic").is_err());
         let mut bad_rhythm = rhythm;
         bad_rhythm["sources"][0]["syllable_rows"][1]["lyric"] = json!("no");
         let mut bad_job = job.clone();

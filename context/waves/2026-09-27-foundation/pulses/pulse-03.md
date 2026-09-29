@@ -9,6 +9,15 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust score/recording share jobs now accept an optional second cache-pinned
+recording set. The command recomputes both score comparisons against the same
+score and source audio, verifies exact word/event/notation identities and
+recording-time occurrence overlap, and labels each prompt's clock sensitivity.
+This responds to a private four-song CAIMITOS audit in which seven of 44
+original prompts disappeared and five appeared under another candidate vocal
+alignment. Join confidence still needs a separate review; prompt survival is
+not score approval.
+
 Rust `compare-score-recording-shares` now verifies a cached notation rhythm
 report, exact score/source-audio binding, and full ordered recording event
 clock before comparing stressed-syllable shares. A synthetic fixture rejects

@@ -1,5 +1,13 @@
 # Foundation review record
 
+## Two-clock score-share sensitivity — 2026-09-29
+
+- **Score Evidence Reviewer:** Exact word and event IDs, score locations, stress positions, and source audio must match across clocks. Prompt survival records arithmetic stability only. A 25% shorter-span overlap gate labels a displaced occurrence incompatible instead of calling it stable. Disputed phoneme joins remain a separate unresolved review item.
+- **Reproducibility Reviewer:** Both jobs are recomputed from cache-pinned sets and timing evidence in one command. The synthetic fixture checks a disappearing prompt, a displaced occurrence, and changed event order. No real recording enters PERFORM.
+- **Musician Workflow Advocate:** The report now names prompts that survive, appear or disappear under an alternate clock. A musician still needs source phrase playback and a displayed join-confidence reason before changing the score.
+
+These are AI checklist findings, not composer approval.
+
 ## Score/recording stressed-share comparison — 2026-09-29
 
 - **Score Evidence Reviewer:** The command requires the full score lyric event order to match the recording evidence before comparing a word. Beat-relative score shares and second-relative recording shares remain separately labeled. The private five-song pass has 168 words and 46 listening prompts, including three repeated *Olas perdidas* `viento` words. Uniform note values and source-aligned singing differ, but no score edit is selected.

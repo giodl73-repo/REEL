@@ -22,6 +22,16 @@ been informed by the recording. A matching label or different share cannot
 prove independent score accuracy or justify an automatic edit. Review the
 source phrase and alignment confidence before changing notes.
 
+An optional `alternate_recording_set` in the same job compares a second
+cache-pinned acoustic word clock against the same score and source audio.
+PERFORM recomputes both reports, requires matching song, source, score, word
+IDs, event IDs, stress and score locations, and requires word spans to overlap
+by at least a quarter of the shorter span in recording time. Every word then reports whether its prompt
+survives, disappears, appears, or has an incompatible occurrence span. The
+summary counts these cases. A surviving prompt is an arithmetic result, not an
+alignment-confidence verdict: event join status still requires separate
+evidence and source listening.
+
 A synthetic two-syllable fixture checks a large difference and rejects changed
 lyric order and source audio. The private CAIMITOS pilot compares 33 words in
 the current *Palabras y más palabras* singer score; a five-song continuation
