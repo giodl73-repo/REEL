@@ -338,3 +338,7 @@ their review flags, including a timing ledger without its own source-audio
 field. The clock set still binds the exact source and song. The private 32-song
 campaign audit covers 27 transport-compatible current scores; candidate timing
 boundaries and selected score edits remain unverified by this fixture.
+The fixture now also preserves each timing ledger's schema and status in the
+transport report. The owning project's Olas case demonstrates why this is
+needed: a performance-score ledger can carry unflagged events yet cannot serve
+as independent acoustic timing evidence.

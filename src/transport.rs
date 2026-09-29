@@ -155,6 +155,12 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
             "recording clock differs from source"
         );
         let evidence = read_json(&asset_path(cache, &set["timing_evidence"])?)?;
+        let evidence_schema = field(&evidence, "schema")?;
+        let evidence_status = field(&evidence, "status")?;
+        ensure!(
+            !evidence_schema.trim().is_empty() && !evidence_status.trim().is_empty(),
+            "recording evidence lacks provenance classification"
+        );
         ensure!(
             evidence["song"] == set["song"],
             "recording evidence song differs"
@@ -209,6 +215,8 @@ fn report(job: &Value, cache: &Path, job_sha: &str) -> Result<Value> {
             durations.push(seconds);
         }
         recording_comparison = json!({"recording_set":job["recording_set"],
+            "timing_evidence":set["timing_evidence"],
+            "timing_evidence_schema":evidence_schema,"timing_evidence_status":evidence_status,
             "timing_method":set["timing_method"],"event_count":durations.len(),
             "review_required_event_count":review_required,
             "duration_seconds":quantiles(durations),
@@ -318,7 +326,7 @@ mod tests {
         assert_eq!(result["lyric_event_count"], 2);
         let evidence = data(
             &cache,
-            &json!({"song":"Song","source_audio":audio,"events":[
+            &json!({"schema":"fixture.acoustic-clock.v1","status":"synthetic","song":"Song","source_audio":audio,"events":[
             {"id":"e1","text":"u","start":0.0,"end":0.5,"review_required":true},
             {"id":"e2","text":"na","start":0.5,"end":0.7,"review_required":false}]}),
         );
@@ -330,6 +338,10 @@ mod tests {
         );
         let compared = report(&job, &cache, "job").unwrap();
         assert_eq!(compared["recording_comparison"]["event_count"], 2);
+        assert_eq!(
+            compared["recording_comparison"]["timing_evidence_schema"],
+            "fixture.acoustic-clock.v1"
+        );
         assert_eq!(
             compared["recording_comparison"]["review_required_event_count"],
             1
@@ -344,7 +356,7 @@ mod tests {
         );
         let ledger_without_audio = data(
             &cache,
-            &json!({"song":"Song","events":[
+            &json!({"schema":"fixture.score-ledger.v1","status":"synthetic","song":"Song","events":[
             {"id":"e1","text":"u","start":0.0,"end":0.5,"review_required":true},
             {"id":"e2","text":"na","start":0.5,"end":0.7,"review_required":false}]}),
         );

@@ -23,6 +23,10 @@ so candidate timing uncertainty can be separated from stronger listening leads.
 The clock set must bind the exact source recording and song. A timing ledger
 may omit a redundant source-audio field, but any source-audio field it does
 carry must match that binding.
+The report preserves the timing ledger's exact schema, status and cache hash.
+A clock labeled `recording-alignment-clock` may still draw its event durations
+from a score-derived ledger; callers must inspect provenance before treating
+unflagged differences as acoustic evidence or preparing an edit proposal.
 
 The source MusicXML and composer decision files remain unchanged. This
 contract does not assert that a named reviewer actually approved a supplied
