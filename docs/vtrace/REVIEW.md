@@ -1,5 +1,30 @@
 # Foundation review record
 
+## 2026-09-29 four-role finding disposition after Guajiro route review
+
+The [2026-09-27 product review](../reviews/2026-09-27-product-role-review.md)
+is a frozen finding on an older revision. Current status at `0b05cd7` is:
+
+| Role | Engineering progress | Remaining acceptance finding |
+|---|---|---|
+| Score Evidence Reviewer | Source/candidate identity, repeat dispositions, cache-bound note and word prompts, and score-to-engine note-clock checks exist. | No composer adjudication flow has accepted a corrected Guajiro score. Candidate clocks, joins, note gaps, phrase tails and underlay remain open. |
+| Voice Rights Steward | Scope gates for local synthetic models, evidence-bound role defaults, separate male/female binder jobs and synthetic two-role assembly exist. | No selected Golden-voice singing model, reviewed real multi-singer audition, chorus route or rights-cleared human-voice adaptation is established. |
+| Reproducibility Reviewer | Rust prepares scores, binds singers, hosts the local engine, audits dry renders, mixes exact backing and assembles V1/V2 jobs with hash receipts and negative substitution tests. | The browser server/editor and some orchestration remain Python; a complete all-Rust studio and real V2 duet parity are unproved. |
+| Musician Workflow Advocate | Source-clock audition, candidate edits, note prompts, role suggestions, and an unselected full-song guide can be opened. | Direct phoneme/syllable/phrase controls, retained A/B of a V2 duet, natural bilingual singing and a musician's hands-on acceptance walkthrough remain open. |
+
+Giovanni subsequently set aside the suggested ElevenMusic Voice-to-Song
+Guajiro proof as a red herring: its English guide has a different voice and
+the tool may regenerate the backing. No CAIMITOS audio was uploaded to
+ElevenLabs. The candidate recommendation in the next section is historical,
+not an active engine selection. The project's exact owner disposition is
+recorded in CAIMITOS
+`docs/decisions/2026-09-29-guajiro-elevenmusic-golden-voice-proof.md`.
+
+The open product gate remains an expressive English performance on the exact
+original backing, source-bound score and role review, and a separate evidence
+test of Golden-voice similarity. No code, voice, song, or score selection
+changed in this documentation review.
+
 ## 2026-09-29 current progress and ElevenLabs route
 
 Reviewed PERFORM `main` at `95252e8` after a fast-forward pull, the active foundation pulse, the trace matrix, and the private CAIMITOS 32-song candidate campaign at `d7899f131`. This was a repository and documentation review; it was not a fresh hands-on musician walkthrough or an ElevenLabs audition.

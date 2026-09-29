@@ -1,5 +1,9 @@
 # PERFORM product role review — 2026-09-27
 
+This is a historical review of `883d9b5`. For disposition of these findings
+after subsequent Rust work and Giovanni's Guajiro route decision, see the
+2026-09-29 four-role status in `docs/vtrace/REVIEW.md`.
+
 **Artifact reviewed:** PERFORM `883d9b5` plus the live local Guajiro workbenches
 at ports 8778 and 8780. The worktree also contains an **uncommitted** Python
 phonetic-hint experiment (`perform/phonetics.py` and related edits). Its behavior
