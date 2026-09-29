@@ -31,7 +31,7 @@ fn same_asset(left: &Value, right: &Value) -> bool {
         && left["cache_uri"] == right["cache_uri"]
 }
 
-fn verify_corpus(corpus: &Value, cache: &Path) -> Result<()> {
+pub(crate) fn verify_corpus(corpus: &Value, cache: &Path) -> Result<()> {
     ensure!(
         field(corpus, "schema")? == "perform.word-slot-corpus.v1"
             && field(corpus, "selection_state")? == "candidate-research-only",

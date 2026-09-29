@@ -1,5 +1,13 @@
 # Foundation review record
 
+## Whole-corpus word slots — 2026-09-28
+
+- **Score Evidence Reviewer:** Every target event remains identified. The comparison uses the same spelling, syllable count and position and gives each other song one median. This is a duration contrast, not a score error; phrase stress and clock method can explain an outlier.
+- **Reproducibility Reviewer:** Rust reruns the existing source-audio, score, and all 1,738 timing-ledger slot checks before screening. The synthetic repeated-word fixture verifies that two examples in one reference song yield one median vote. The private 25-song run produced 925 comparable slots and remains in CAIMITOS.
+- **Musician Workflow Advocate:** The output is a review queue with event IDs, ratios and per-song medians. Phrase audio and edit controls are not attached to each row yet, so a musician still needs source listening before changing a score.
+
+These are AI checklist findings, not a composer or poet decision.
+
 ## Word-clock method sensitivity — 2026-09-28
 
 - **Score Evidence Reviewer, correction:** Exact event IDs and recording hashes did not prevent *El rey de los gitanos* `una` from joining spans about four seconds apart. Rust now requires each target and reference word span to overlap by at least 25% of the shorter span before reporting method sensitivity. The earlier eight-case project screen is historical and needs a corrected rerun.
