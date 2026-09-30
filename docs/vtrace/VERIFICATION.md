@@ -1,5 +1,15 @@
 # Foundation verification plan
 
+## Adjacent phrase boundary candidate — 2026-09-29
+
+Rust `shift-boundary` applies an exact-cache score candidate, verifies adjacent
+notes belong to one performed phrase and singer lane, and moves their shared
+boundary without changing the phrase span. Its synthetic fixture lengthens a
+110 ms onset by 120 ms, checks the next note starts at the new boundary, and
+rejects a sub-80 ms note, a cross-phrase shift and a wrong score digest. This
+is a reproducible timing proposal, not a pronunciation or score verdict. The
+owning project's Guajiro audition and human listening remain separate.
+
 ## Selected reference score/recording shares — 2026-09-29
 
 The score-share command now accepts an owner-selected rhythm-corpus reference

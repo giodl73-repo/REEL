@@ -83,6 +83,8 @@
             </div>
             <label>Review note<textarea id="performance-review-note" rows="3"></textarea></label>
             <div class="form-actions"><button type="button" id="performance-hear">Hear source window</button><button type="submit">Save note candidate</button></div>
+            <div class="form-actions"><label>Move boundary after this note (ms)<input id="performance-boundary-ms" type="number" min="-500" max="500" step="10" value="120"></label><button type="button" id="performance-boundary-save">Save adjacent timing candidate</button></div>
+            <p class="notice">This moves time between this note and the next note in the same phrase and singer lane. Rust keeps their combined span fixed and refuses gaps, overlap, and short notes. Render again to hear the new candidate.</p>
             <p id="performance-message" role="status"></p>
           </form>
           <div class="export"><a href="/api/score-candidate" download>Download performance-score candidate</a><p>The exported USTX uses saved candidate edits only when passed explicitly to the export command.</p></div>

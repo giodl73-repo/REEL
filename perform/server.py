@@ -6,6 +6,8 @@ import copy
 import hashlib
 import json
 import mimetypes
+import subprocess
+import tempfile
 import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,8 +17,9 @@ from urllib.parse import urlsplit
 from .analysis import analyze
 from .assembly import open_audition_receipt
 from .musicxml import read_score
+from .mix import _cache_output
 from .performance_score import LANES, apply_score_candidate, new_score_candidate, validate_performance_score
-from .preview import prepare_openutau_preview, render_openutau_preview, RECEIPT_SCHEMA
+from .preview import _rust_binary, prepare_openutau_preview, render_openutau_preview, RECEIPT_SCHEMA
 from .review_prompts import load_dry_audit_prompts, load_source_pitch_prompts
 from .session import (
     SessionError, new_candidate, read_json, resolve_asset, validate_candidate,
@@ -236,6 +239,47 @@ class Workbench:
         self.score_candidate = trial
         return trial
 
+    def shift_score_boundary(self, change: dict) -> dict:
+        """Ask Rust to move one phrase-internal shared boundary atomically."""
+        if self.performance_score is None:
+            raise SessionError("no performance score is open")
+        note_id, delta_ms = change.get("left_note_id"), change.get("delta_ms")
+        if (not isinstance(note_id, str) or not note_id
+                or not isinstance(delta_ms, int) or isinstance(delta_ms, bool)
+                or delta_ms == 0 or not -500 <= delta_ms <= 500):
+            raise SessionError("invalid adjacent boundary request")
+        if self.score_candidate_path.exists() and read_json(self.score_candidate_path) != self.score_candidate:
+            raise SessionError("candidate changed outside this workbench; reopen before boundary edit")
+        _cache_output(self.cache_root, self.session_path)
+        parent = self.score_candidate_path.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="perform-boundary-", dir=parent) as temp_name:
+            temp = Path(temp_name)
+            current = temp / "current.json"
+            current.write_text(json.dumps(self.score_candidate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            _cache_output(self.cache_root, current)
+            output = temp / "output"
+            try:
+                subprocess.run([str(_rust_binary()), "shift-boundary", str(self.session_path),
+                                str(self.performance_score_path), str(current), note_id,
+                                str(delta_ms), str(self.cache_root), str(output)],
+                               check=True, capture_output=True, text=True)
+            except (OSError, subprocess.CalledProcessError) as exc:
+                detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+                raise SessionError(f"Rust boundary candidate failed: {detail}") from exc
+            trial = read_json(output / "candidate.json")
+            apply_score_candidate(self.session, self.performance_score, trial,
+                                  self.performance_score_sha256)
+            receipt_path = output / "receipt.json"
+            receipt = read_json(receipt_path)
+            receipt_asset = _cache_output(self.cache_root, receipt_path)
+            tmp = self.score_candidate_path.with_suffix(self.score_candidate_path.suffix + ".tmp")
+            tmp.write_bytes((output / "candidate.json").read_bytes())
+            tmp.replace(self.score_candidate_path)
+            self.score_candidate = trial
+            return {"candidate": trial, "boundary": receipt["boundary"],
+                    "receipt": receipt_asset}
+
 
 def make_handler(workbench: Workbench):
     class Handler(BaseHTTPRequestHandler):
@@ -274,7 +318,7 @@ def make_handler(workbench: Workbench):
 
         def do_POST(self):
             endpoint = urlsplit(self.path).path
-            if endpoint not in ("/api/edit", "/api/score-edit", "/api/score-phrase-lane", "/api/preview"):
+            if endpoint not in ("/api/edit", "/api/score-edit", "/api/score-phrase-lane", "/api/score-boundary", "/api/preview"):
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
             try:
@@ -298,6 +342,8 @@ def make_handler(workbench: Workbench):
                         result = workbench.edit_score(change)
                     elif endpoint == "/api/score-phrase-lane":
                         result = workbench.edit_score_phrase_lane(change)
+                    elif endpoint == "/api/score-boundary":
+                        result = workbench.shift_score_boundary(change)
                     else:
                         result = workbench.edit(change)
                     self._json(result)

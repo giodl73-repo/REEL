@@ -85,6 +85,47 @@ class PerformanceScoreTest(unittest.TestCase):
         with self.assertRaises(SessionError):
             export_ustx(self.session, score, self.root / "incomplete.ustx")
 
+    def test_browser_boundary_edit_uses_rust_receipt_and_preserves_import(self):
+        for event in self.session["events"]:
+            event["phrase_id"] = "line-1"
+            event["occurrence"] = 1
+        score = import_ustx(self.session, "english_underlay", self.source, "en")
+        score_path = self.root / "score.json"
+        score_path.write_text(json.dumps(score), encoding="utf-8")
+        session_path = self.root / "session.json"
+        session_path.write_text(json.dumps(self.session), encoding="utf-8")
+        cache = self.root / "cache"
+        for path in (self.source, score_path):
+            data = path.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
+            target = cache / "objects" / "sha256" / digest[:2] / digest
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        original_score = score_path.read_bytes()
+        workbench = Workbench(session_path, self.root / "event-candidate.json", cache,
+                              score_path, self.root / "score-candidate.json")
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(workbench))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            body = json.dumps({"left_note_id": score["notes"][0]["id"], "delta_ms": 80}).encode()
+            with urlopen(Request(base + "/api/score-boundary", data=body,
+                                 headers={"Content-Type": "application/json", "Origin": base})) as response:
+                result = json.load(response)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+        self.assertEqual(result["boundary"]["delta_ms"], 80)
+        self.assertEqual(result["boundary"]["phrase_id"], "line-1")
+        self.assertEqual(score_path.read_bytes(), original_score)
+        saved = (self.root / "score-candidate.json").read_bytes()
+        self.assertEqual(json.loads(saved), result["candidate"])
+        self.assertEqual(result["receipt"]["sha256"], hashlib.sha256(
+            (cache / "objects" / "sha256" / result["receipt"]["sha256"][:2] /
+             result["receipt"]["sha256"]).read_bytes()).hexdigest())
+
     def test_browser_candidate_edits_performance_note_without_changing_import(self):
         score = import_ustx(self.session, "english_underlay", self.source, "en")
         score_path = self.root / "score.json"

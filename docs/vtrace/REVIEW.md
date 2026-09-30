@@ -1,5 +1,32 @@
 # Foundation review record
 
+## 2026-09-29 adjacent-boundary product review
+
+- **Score Evidence Reviewer:** Rust can create a versioned two-note timing
+  candidate for one performed phrase while keeping source event links, note
+  order, phrase span and imported score unchanged. A changed boundary is a
+  hypothesis, not an accepted correction. The Guajiro `chance` onset is the
+  private first case; Giovanni preferred B's longer onset, then raised a
+  translation question about orange blossom. Neither wording is accepted.
+- **Voice Rights Steward:** The boundary operation reads metadata only. The
+  private render uses the previously registered Leif synthetic singer under
+  technical-audition scope, not the anonymous Golden singer. It grants no
+  human-voice, training, commercial or release permission.
+- **Reproducibility Reviewer:** The command verifies exact cached session,
+  score and candidate before producing a new cached candidate and receipt.
+  It rejects cross-phrase, cross-lane, rest/overlap and sub-80 ms edits. The
+  legacy singer bundle compatibility repair still verifies its complete
+  declared nested-vocoder inventory and a separate vocoder bundle.
+- **Musician Workflow Advocate:** The browser now exposes the bounded
+  adjacent-boundary control and asks for a new render. It still has no retained
+  two-take selector. The Guajiro review page supplies that comparison, but the
+  lexical challenge means neither take should become an English score. The
+  synthetic carrier cannot establish natural English singing or the selected
+  Golden voice.
+
+These are product role checklist findings, not Giovanni's score or take
+approval. See [the command contract](../BOUNDARY_EDIT.md).
+
 ## 2026-09-29 four-role finding disposition after Guajiro route review
 
 The [2026-09-27 product review](../reviews/2026-09-27-product-role-review.md)

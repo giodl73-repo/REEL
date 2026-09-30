@@ -270,6 +270,155 @@ fn singer_free_ustx(session: &Value, score: &Value, candidate: &Value) -> Result
     )
 }
 
+fn note_phrase(session: &Value, note: &Value) -> Result<(String, i64)> {
+    let links = note["source_event_ids"]
+        .as_array()
+        .context("missing note source links")?;
+    ensure!(!links.is_empty(), "boundary note has no source event");
+    let mut phrase = None;
+    for link in links {
+        let id = link.as_str().context("invalid source link")?;
+        let event = session["events"]
+            .as_array()
+            .context("missing source events")?
+            .iter()
+            .find(|event| event["id"] == id)
+            .context("boundary note links an absent source event")?;
+        let key = (
+            field(event, "phrase_id")?.to_owned(),
+            event["occurrence"].as_i64().context("missing occurrence")?,
+        );
+        ensure!(!key.0.is_empty(), "missing performed phrase");
+        if let Some(previous) = &phrase {
+            ensure!(previous == &key, "note crosses performed phrases");
+        }
+        phrase = Some(key);
+    }
+    phrase.context("missing note phrase")
+}
+
+fn shift_boundary_candidate(
+    session: &Value,
+    score: &Value,
+    candidate: &Value,
+    score_sha: &str,
+    left_id: &str,
+    delta_ms: i64,
+    cache: &Path,
+) -> Result<(Value, Value)> {
+    ensure!(
+        delta_ms != 0 && (-500..=500).contains(&delta_ms),
+        "boundary shift must be 1–500 ms"
+    );
+    validate(session, score, cache)?;
+    let effective = apply_candidate(score, candidate, score_sha)?;
+    validate(session, &effective, cache)?;
+    let notes = effective["notes"]
+        .as_array()
+        .context("missing effective notes")?;
+    let left_index = notes
+        .iter()
+        .position(|note| note["id"] == left_id)
+        .context("left note absent from effective score")?;
+    let right = notes
+        .get(left_index + 1)
+        .context("left note has no successor")?;
+    let left = &notes[left_index];
+    ensure!(
+        left["lane"] == right["lane"],
+        "boundary crosses singer lanes"
+    );
+    ensure!(
+        note_phrase(session, left)? == note_phrase(session, right)?,
+        "boundary crosses performed phrases"
+    );
+    let old_boundary = number(left, "end")?;
+    ensure!(
+        (old_boundary - number(right, "start")?).abs() <= 0.002,
+        "boundary has a rest or overlap; edit notes individually"
+    );
+    let shifted = ((old_boundary + delta_ms as f64 / 1000.0) * 1_000_000.0).round() / 1_000_000.0;
+    ensure!(
+        shifted - number(left, "start")? >= 0.08 && number(right, "end")? - shifted >= 0.08,
+        "boundary shift makes a note shorter than 80 ms"
+    );
+    let right_id = field(right, "id")?.to_owned();
+    let mut updated = candidate.clone();
+    let edits = updated["edits"]
+        .as_object_mut()
+        .context("missing candidate edits")?;
+    for (id, field_name) in [(left_id, "end"), (right_id.as_str(), "start")] {
+        let entry = edits.entry(id).or_insert_with(|| json!({}));
+        entry
+            .as_object_mut()
+            .context("note edit is not an object")?
+            .insert(field_name.to_owned(), json!(shifted));
+    }
+    let after = apply_candidate(score, &updated, score_sha)?;
+    validate(session, &after, cache)?;
+    singer_free_ustx(session, &after, &updated)?;
+    let detail = json!({"left_note_id":left_id,"right_note_id":right_id,
+        "phrase_id":note_phrase(session,left)?.0,"occurrence":note_phrase(session,left)?.1,
+        "old_boundary":old_boundary,"new_boundary":shifted,"delta_ms":delta_ms,
+        "left_source_event_ids":left["source_event_ids"],
+        "right_source_event_ids":right["source_event_ids"]});
+    Ok((updated, detail))
+}
+
+pub fn shift_boundary(args: &[String]) -> Result<()> {
+    ensure!(
+        args.len() == 8,
+        "usage: perform shift-boundary SESSION SCORE CANDIDATE LEFT_NOTE_ID DELTA_MS CACHE OUTPUT_DIR"
+    );
+    let session_path = Path::new(&args[1]);
+    let score_path = Path::new(&args[2]);
+    let candidate_path = Path::new(&args[3]);
+    let cache = Path::new(&args[6]);
+    let output = Path::new(&args[7]);
+    ensure!(
+        !output.exists(),
+        "refusing to overwrite boundary candidate output"
+    );
+    let session_ref = cached_local(session_path, cache)?;
+    let score_ref = cached_local(score_path, cache)?;
+    let candidate_ref = cached_local(candidate_path, cache)?;
+    let session = read_json(session_path)?;
+    let score = read_json(score_path)?;
+    let candidate = read_json(candidate_path)?;
+    let delta_ms = args[5]
+        .parse::<i64>()
+        .context("invalid boundary delta ms")?;
+    let (updated, detail) = shift_boundary_candidate(
+        &session,
+        &score,
+        &candidate,
+        field(&score_ref, "sha256")?,
+        &args[4],
+        delta_ms,
+        cache,
+    )?;
+    fs::create_dir_all(output)?;
+    let candidate_output = output.join("candidate.json");
+    fs::write(
+        &candidate_output,
+        format!("{}\n", serde_json::to_string_pretty(&updated)?),
+    )?;
+    let updated_ref = cache_output(cache, &candidate_output)?;
+    let receipt = json!({"schema":"perform.boundary-candidate-receipt.v1",
+        "selection_state":"unselected-audition", "session":session_ref,
+        "imported_score":score_ref,"input_candidate":candidate_ref,
+        "output_candidate":updated_ref,"boundary":detail,
+        "claim_boundary":"Timing candidate only; no lyric, score, singer or performance approval."});
+    let receipt_output = output.join("receipt.json");
+    fs::write(
+        &receipt_output,
+        format!("{}\n", serde_json::to_string_pretty(&receipt)?),
+    )?;
+    cache_output(cache, &receipt_output)?;
+    println!("{}", receipt_output.display());
+    Ok(())
+}
+
 pub fn prepare_score(args: &[String]) -> Result<()> {
     ensure!(
         args.len() == 6,
@@ -423,6 +572,65 @@ mod tests {
         let mut wrong_hash = candidate;
         wrong_hash["score_sha256"] = json!("0".repeat(64));
         assert!(apply_candidate(&score, &wrong_hash, &score_sha).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn boundary_shift_keeps_phrase_span_and_rejects_crossing_or_short_notes() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root =
+            std::env::temp_dir().join(format!("perform-boundary-{}-{nonce}", std::process::id()));
+        let cache = root.join("cache");
+        let original = cache_fixture(&cache, b"original");
+        let vocal = cache_fixture(&cache, b"vocal");
+        let backing = cache_fixture(&cache, b"backing");
+        let source_score = cache_fixture(&cache, b"score");
+        let session = json!({"schema":"perform.song-session.v1","session_id":"boundary-fixture",
+            "title":"Boundary fixture","passage":{"start":0.0,"end":2.0},
+            "sources":{"score":source_score,"original":original,"vocal":vocal,"backing":backing},
+            "events":[{"id":"e1","phrase_id":"line-1","occurrence":1},
+                      {"id":"e2","phrase_id":"line-1","occurrence":1},
+                      {"id":"e3","phrase_id":"line-2","occurrence":1}]});
+        let score = json!({"schema":"perform.performance-score.v1","score_id":"boundary-score",
+            "session_id":"boundary-fixture","source_score_sha256":source_score["sha256"],
+            "import_source":source_score,"language":"en","selection_state":"unselected-draft",
+            "passage":session["passage"],"notes":[
+                {"id":"n1","start":0.0,"end":0.11,"pitch":60,"lyric":"chance",
+                 "source_event_ids":["e1"],"lane":"male","review_state":"unreviewed"},
+                {"id":"n2","start":0.11,"end":0.6,"pitch":60,"lyric":"+",
+                 "source_event_ids":["e2"],"lane":"male","review_state":"unreviewed"},
+                {"id":"n3","start":0.6,"end":1.0,"pitch":62,"lyric":"of",
+                 "source_event_ids":["e3"],"lane":"male","review_state":"unreviewed"}],
+            "unmapped_source_event_ids":[]});
+        let score_sha = cache_fixture(&cache, &serde_json::to_vec(&score).unwrap())["sha256"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let candidate = json!({"schema":"perform.performance-score-candidate.v1",
+            "score_id":"boundary-score","score_sha256":score_sha,"edits":{}});
+        let (shifted, detail) =
+            shift_boundary_candidate(&session, &score, &candidate, &score_sha, "n1", 120, &cache)
+                .unwrap();
+        assert_eq!(shifted["edits"]["n1"]["end"], 0.23);
+        assert_eq!(shifted["edits"]["n2"]["start"], 0.23);
+        assert_eq!(detail["right_note_id"], "n2");
+        let effective = apply_candidate(&score, &shifted, &score_sha).unwrap();
+        assert_eq!(effective["notes"][1]["end"], 0.6);
+        assert!(
+            shift_boundary_candidate(&session, &score, &candidate, &score_sha, "n1", -40, &cache)
+                .is_err()
+        );
+        assert!(
+            shift_boundary_candidate(&session, &score, &candidate, &score_sha, "n2", 100, &cache)
+                .is_err()
+        );
+        assert!(
+            shift_boundary_candidate(&session, &score, &candidate, "wrong", "n1", 120, &cache)
+                .is_err()
+        );
         fs::remove_dir_all(root).unwrap();
     }
 }

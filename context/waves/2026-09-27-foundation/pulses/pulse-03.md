@@ -9,6 +9,17 @@ audition on the same clock without implying the current edits are rendered.
 
 ## Current evidence
 
+Rust `shift-boundary` now creates an exact-cache, unselected timing candidate
+by moving one shared note boundary within a performed phrase and singer lane.
+It preserves the phrase span, imported score, source links, notes, words and
+pitches and refuses cross-phrase, cross-lane, noncontiguous and sub-80 ms edits.
+The synthetic fixture checks a 110-to-230 ms onset proposal and refusal cases.
+An older Leif singer bundle that inventories its nested vocoder is now accepted
+only when that complete declared file set matches the installation; newer
+separate-vocoder bundles retain the same exact check. The private Guajiro
+“chance” A/B in CAIMITOS uses two local synthetic renders on one original
+backing clock. Human phrase judgment and natural singer quality remain open.
+
 Rust score-share jobs now permit an owner-selected rhythm-corpus reference as
 the score source, while checking its exact selection receipt and reporting its
 role. The synthetic test refuses a missing receipt and a research reference.

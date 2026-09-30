@@ -317,6 +317,22 @@
     }catch(error){$('performance-message').textContent=`Could not save: ${error.message}`;}
   }
 
+  async function movePerformanceBoundary() {
+    if (!selectedPerformance) return;
+    const delta=Number($('performance-boundary-ms').value);
+    if (!Number.isInteger(delta) || delta===0 || Math.abs(delta)>500) {
+      $('performance-message').textContent='Choose a nonzero shift from -500 to 500 ms.';return;
+    }
+    try {
+      const response=await fetch('/api/score-boundary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({left_note_id:selectedPerformance,delta_ms:delta})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error || 'Boundary edit failed');
+      scoreCandidate=result.candidate;
+      selectPerformance(selectedPerformance);
+      $('performance-message').textContent=`Adjacent timing candidate saved: ${fmt(result.boundary.old_boundary)} → ${fmt(result.boundary.new_boundary)}. No score accepted.`;
+      if (!$('preview-controls').hidden) $('preview-status').textContent='Candidate changed. Render again to hear this timing.';
+    }catch(error){$('performance-message').textContent=`Could not move boundary: ${error.message}`;}
+  }
+
   function select(id) {
     selected=id;
     const e=eventById(id), change=edits(e);
@@ -373,7 +389,7 @@
       $('audition-note').textContent = `Pinned ${audition.language.toUpperCase()} guide ${audition.output_sha256.slice(0, 12)}… on this song clock. Saved candidate edits do not change this audio until a new render and assembly is produced.`;
     }
     if(writtenScore){$('written-card').hidden=false;writtenScore.measures.forEach((m,i)=>m.notes.forEach(n=>{if(n.event_id)scoreLookup.set(n.event_id,i);}));scorePage=scoreLookup.get(session.events[0].id)||0;drawWritten();}
-    if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();renderReviewPrompts();renderSourcePitchPrompts();renderRoleReview();$('performance-form').onsubmit=savePerformance;
+    if(performanceScore){$('performance-card').hidden=false;$('performance-title').textContent=`${performanceScore.language==='en'?'English':'Spanish'} performance notes`;renderPerformanceRows();renderReviewPrompts();renderSourcePitchPrompts();renderRoleReview();$('performance-form').onsubmit=savePerformance;$('performance-boundary-save').onclick=movePerformanceBoundary;
       $('performance-hear').onclick=()=>{const n=performanceScore.notes.find(item=>item.id===selectedPerformance);play(effectivePerformance(n,'start'),Math.min(effectivePerformance(n,'end')+.3,session.passage.end));};}
     audio.src='/media/original';$('clock').textContent=fmt(session.passage.start);renderFacts();drawStaff();renderRows();
     audio.addEventListener('loadedmetadata',()=>{if(audio.currentTime===0)seek(session.passage.start);},{once:true});
