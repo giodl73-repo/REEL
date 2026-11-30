@@ -117,14 +117,20 @@ separate PR401 integration and consumer qualification.
    bilingual downstream assembly. Preserve the existing producer and frozen jobs.
 3. Qualify D01–D10 with isolated fixtures and package those exact tested tools.
 
-The smallest subsequent implementation slice is D01/D02: a reusable synthetic
+The first implementation slice is D01/D02: a reusable synthetic
 ES/EN baseline fixture with unequal cue clocks, exact original retained packets,
 two shared cels and an unaffected control scene. Reuse
 `crates/reel-workflow-native/tests/support/protected_film_repair.rs` and the
 portable film inspection/rebuild fixtures. Record actual parent-closure limits
 before extending dispatch or rebinding downstream outputs. D03–D10 stay open
 until separately exercised; baseline success must not be reported as a complete
-repair loop. This is a proposed code slice, outside this documentation pass.
+repair loop. Its implementation is separate from the original documentation pass.
+
+The separately authorized [baseline fixture](synthetic-bilingual-baseline.md)
+now implements generated ES/EN/control inputs, portable planning checks and an
+explicit Windows retained-scene test over that existing harness. This is source
+availability; D01/D02 acceptance remains open pending Windows/native evidence,
+captions and downstream baseline assembly. Original SDK imports are unchanged.
 
 This pass changes documentation only. SDK updates, runtime adoption, private
 media, storage removal, provider calls, releases and external messages remain
