@@ -4,6 +4,8 @@ REEL is a Rust workspace with a main CLI and several separate executables.
 Choose the interface described by your [use case](../use-cases.md). Build from
 one explicit source revision and record the actual tool identity in production.
 Source on `main`, a tagged release and an installed project tool can differ.
+The [review baseline](../review-readiness.md) records the current SDK/lockfile
+matrix and platform requirements for the synthetic bilingual revision demo.
 
 ## Main CLI
 
@@ -37,6 +39,10 @@ without media tools, providers or cache setup.
 | Native albums | `cargo build --locked --bin reel-album --bin reel-album-video` |
 | Cel editor and explicit local host | `cargo build --locked -p reel-assets --bin reel-cel-sorter --bin reel-editor-host` |
 | Note and lyric-underlay editor | `cargo build --locked -p reel-music --bin reel-music-editor` |
+| Portable workflow packets and repair planning | `cargo build --locked -p reel-workflow` |
+| Native protected film workflow | `cargo build --manifest-path crates/reel-workflow-native/Cargo.toml --features film --locked` |
+| Explicit API/proxy workflow | `cargo build --manifest-path crates/reel-workflow-http/Cargo.toml --locked` |
+| Read-only workflow board | `cargo build --manifest-path crates/reel-workflow-ui/Cargo.toml --locked` |
 
 The `song-provider` feature enables the contained original-song provider host;
 its [provider contract](../original-song-repair-provider.md) requires separately

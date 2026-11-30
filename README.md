@@ -35,10 +35,10 @@ editions and a finished programme to its source and review evidence.
 | [Production engineering](docs/guides/assets-and-revisions.md) | Exact input/runtime pins, dependency-aware change planning, bounded managed jobs, retained recovery, independent frame/sample checks and git-asset integration |
 
 The [capability guide](docs/capabilities.md) connects each area to its contracts
-and tools, including optional runtime requirements. The separate
-[workflow orchestration development](docs/development-status.md) extends the
-task, review and handoff lifecycle; its active branch is not part of this main
-checkout's support claim.
+and tools, including optional runtime requirements. The landed
+[workflow orchestration components](docs/workflow-entry.md) extend the task,
+review and handoff lifecycle. Their component evidence and remaining integrated
+demo gates are separated in the [review baseline](docs/review-readiness.md).
 
 ## An episode: scenes, cues, cels and effects
 
@@ -226,8 +226,8 @@ drive layout or cloud provider.
 This is an evolving tooling repository. Use a guide's schema and feature flags,
 and pin the actual producer/checker runtime for a project. Source on `main`, a
 tagged binary and an installed project tool can represent different revisions.
-[Development status](docs/development-status.md) separates the main checkout
-from active branch work; the [roadmap](docs/tooling-roadmap.md) preserves its
+[Development status](docs/development-status.md) separates landed source from
+open integration and adoption work; the [roadmap](docs/tooling-roadmap.md) preserves its
 dated source/adoption checkpoint.
 [CI](https://github.com/giodl73-repo/REEL/actions/workflows/ci.yml)
 qualifies source with synthetic fixtures; creative acceptance remains a project
