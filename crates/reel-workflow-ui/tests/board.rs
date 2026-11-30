@@ -11,6 +11,11 @@ use std::{
 };
 fn board() -> (tempfile::TempDir, std::path::PathBuf, Value) {
     let temp = tempfile::tempdir().unwrap();
+    // macOS temporary roots can include /var or /tmp aliases. Resolve our
+    // owned fixture parent before the journal checks its ordinary ancestors.
+    #[cfg(unix)]
+    let root = temp.path().canonicalize().unwrap().join("sample");
+    #[cfg(not(unix))]
     let root = temp.path().join("sample");
     let value = support::create(&root);
     (temp, root, value)
