@@ -9,6 +9,11 @@ are separate states.
 The dated [review baseline](review-readiness.md) records current source/PR state,
 exact SDK/runtime combinations and the open synthetic bilingual revision checks.
 
+The [cross-platform local workflow](cross-platform.md) adds an actual bilingual
+render/check rehearsal and portable board metadata checks. Windows-native
+retention/hosting remain separate routes; the new macOS CI matrix requires its
+own hosted results before claiming cross-platform qualification there.
+
 ## Media format expansion plan
 
 Authors can reuse modules with independently selected language scripts and

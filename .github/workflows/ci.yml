@@ -24,7 +24,7 @@ jobs:
   # classifier or failed qualification cannot turn into a successful skipped job.
   rust:
     if: always()
-    needs: [changes, rust-tests, workflow-http-tests, workflow-ui-tests]
+    needs: [changes, rust-tests, workflow-http-tests, workflow-ui-tests, portable-workflow-tests]
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -37,18 +37,21 @@ jobs:
           QUALIFICATION: ${{ needs.rust-tests.result }}
           HTTP_QUALIFICATION: ${{ needs.workflow-http-tests.result }}
           UI_QUALIFICATION: ${{ needs.workflow-ui-tests.result }}
+          PORTABLE_QUALIFICATION: ${{ needs.portable-workflow-tests.result }}
         run: |
           test "$CLASSIFICATION" = success
           if [ "$DOCS_ONLY" = true ]; then
             test "$QUALIFICATION" = skipped
             test "$HTTP_QUALIFICATION" = skipped
             test "$UI_QUALIFICATION" = skipped
+            test "$PORTABLE_QUALIFICATION" = skipped
             echo 'Documentation-only change: Rust compilation and media tests skipped.'
           else
             test "$DOCS_ONLY" = false
             test "$QUALIFICATION" = success
             test "$HTTP_QUALIFICATION" = success
             test "$UI_QUALIFICATION" = success
+            test "$PORTABLE_QUALIFICATION" = success
           fi
 
   ffmpeg-linux:
@@ -597,7 +600,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     env:
@@ -611,9 +614,49 @@ jobs:
         with:
           prefix-key: workflow-ui-v1
           workspaces: crates/reel-workflow-ui -> ../../target/workflow-ui
-      - name: Check read-only board contracts and qualified Windows host
+      - name: Check portable board metadata and qualified Windows host
         run: |
           cargo fmt --manifest-path crates/reel-workflow-ui/Cargo.toml -- --check
           cargo clippy --manifest-path crates/reel-workflow-ui/Cargo.toml --all-targets --locked -- -D warnings
           cargo test --manifest-path crates/reel-workflow-ui/Cargo.toml --all-targets --locked
           node --check crates/reel-workflow-ui/src/board.js
+
+  portable-workflow-tests:
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            ffmpeg: '8.1'
+          - os: windows-latest
+            ffmpeg: '8.1'
+          - os: macos-latest
+            ffmpeg: '9.1'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CARGO_TARGET_DIR: target/portable-workflow
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: portable-workflow-v1
+          workspaces: crates/reel-workflow-native -> ../../target/portable-workflow
+      - name: Install explicit platform media runtimes
+        uses: AnimMouse/setup-ffmpeg@178e0b4a408f06ce40d896c3cd79f50fa6f8b0c3 # v1.2.5
+        with:
+          # OSXExperts ARM archives use 91; Evermeet Intel archives use 9.1.
+          version: ${{ runner.os == 'macOS' && runner.arch == 'ARM64' && '91' || matrix.ffmpeg }}
+          token: ${{ github.token }}
+      - name: Check portable synthetic baseline contracts
+        run: cargo test --manifest-path crates/reel-workflow-native/Cargo.toml --features film --test bilingual_baseline --locked
+      - name: Render and independently verify local bilingual media
+        shell: pwsh
+        run: |
+          $env:REEL_TEST_FFMPEG = (Get-Command ffmpeg -ErrorAction Stop).Source
+          $env:REEL_TEST_FFPROBE = (Get-Command ffprobe -ErrorAction Stop).Source
+          cargo test --manifest-path crates/reel-workflow-native/Cargo.toml --features film --test bilingual_baseline --locked local_render_checks_actual_bilingual_pixels_pcm_and_independent_clocks -- --ignored --exact --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

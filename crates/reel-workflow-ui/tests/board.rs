@@ -16,6 +16,82 @@ fn board() -> (tempfile::TempDir, std::path::PathBuf, Value) {
     (temp, root, value)
 }
 #[test]
+fn portable_cli_checks_exact_metadata_without_opening_previews_or_journals() {
+    let (_temp, root, mut value) = board();
+    for (name, media) in value["media"].as_object_mut().unwrap() {
+        media["path"] = json!(root.join(format!("missing-{name}")));
+    }
+    for watch in value["tasks"].as_object_mut().unwrap().values_mut() {
+        watch["journal"] = json!(root.join("unavailable-journal"));
+    }
+    let raw = serde_json::to_vec(&value).unwrap();
+    let path = root.join("metadata-only.json");
+    std::fs::write(&path, &raw).unwrap();
+    let cli = |pin: &str| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_reel-workflow-ui"))
+            .arg("check")
+            .arg(&path)
+            .arg(pin)
+            .output()
+            .unwrap()
+    };
+    let output = cli(&reel_workflow::digest(&raw));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["metadata_checked"], true);
+    assert_eq!(result["preview_bytes_read"], false);
+    let wrong = cli(&"a".repeat(64));
+    assert!(!wrong.status.success());
+    let result: Value = serde_json::from_slice(&wrong.stderr).unwrap();
+    assert_eq!(result["error"]["code"], "board-profile-pin");
+    assert_eq!(std::fs::read(path).unwrap(), raw);
+}
+
+#[test]
+fn portable_control_refuses_oversized_and_invalid_metadata() {
+    let (_temp, root, mut value) = board();
+    let path = root.join("oversized.json");
+    let file = std::fs::File::create(&path).unwrap();
+    file.set_len(reel_workflow_ui::MAX_CONTROL_BYTES + 1)
+        .unwrap();
+    assert_eq!(
+        reel_workflow_ui::control::check(&path, &"a".repeat(64))
+            .unwrap_err()
+            .code,
+        "board-file-bytes"
+    );
+    value["schema"] = json!("unsupported");
+    let raw = serde_json::to_vec(&value).unwrap();
+    std::fs::write(&path, &raw).unwrap();
+    assert_eq!(
+        reel_workflow_ui::control::check(&path, &reel_workflow::digest(&raw))
+            .unwrap_err()
+            .code,
+        "board-shape"
+    );
+    assert!(reel_workflow_ui::control::check(&root, &"a".repeat(64)).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn portable_control_refuses_symbolic_links() {
+    let (_temp, root, _value) = board();
+    let path = root.join("board.json");
+    let pin = reel_workflow::digest(&std::fs::read(&path).unwrap());
+    let alias = root.join("alias.json");
+    std::os::unix::fs::symlink(path, &alias).unwrap();
+    assert_eq!(
+        reel_workflow_ui::control::check(&alias, &pin)
+            .unwrap_err()
+            .code,
+        "board-ordinary-file"
+    );
+}
+#[test]
 fn clock_identity_and_candidate_target_are_checked_before_media_reads() {
     let (_temp, _root, value) = board();
     let parsed: reel_workflow_ui::Board = serde_json::from_value(value.clone()).unwrap();

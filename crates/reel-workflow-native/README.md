@@ -1,7 +1,8 @@
 # Protected native workflow and bounded film dispatch
 
 The [synthetic bilingual baseline](../../docs/synthetic-bilingual-baseline.md)
-provides a portable input generator and explicit Windows retained-scene
+provides a portable input generator, an explicit local render/check rehearsal
+for Windows/macOS/Linux, and explicit Windows retained-scene
 qualification using this route's unchanged SDK imports.
 
 This isolated adapter binds exact Git records to explicit annex leaves, admits

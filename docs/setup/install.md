@@ -6,6 +6,8 @@ one explicit source revision and record the actual tool identity in production.
 Source on `main`, a tagged release and an installed project tool can differ.
 The [review baseline](../review-readiness.md) records the current SDK/lockfile
 matrix and platform requirements for the synthetic bilingual revision demo.
+For a complete local rendering rehearsal on Windows, macOS or Linux, follow
+[cross-platform workflows](../cross-platform.md).
 
 ## Main CLI
 
@@ -57,6 +59,7 @@ come from the producing project.
 
 | Route | Requirements |
 | --- | --- |
+| Local bilingual baseline render/check | Windows, macOS or Linux with explicit compatible FFmpeg/FFprobe paths; no native store or WSL setup. See [the rehearsal](../cross-platform.md). |
 | Legacy `reel` animatic/preview transport | FFmpeg/FFprobe; the legacy Windows adapter uses WSL, while Linux runs native programs. Use `reel render-doctor --output json` for that adapter. |
 | Native scene, album and episode operations | Explicit native FFmpeg/FFprobe paths and required capabilities, as specified by the operation/profile. The native runtime binds program identities rather than using the legacy WSL adapter. |
 | Managed native runtimes and strict Tig path guards | Windows mandatory path protection; unsupported protection fails before rendering instead of weakening the guard. |

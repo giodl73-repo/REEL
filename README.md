@@ -21,6 +21,10 @@ editions and a finished programme to its source and review evidence.
 [Getting started](docs/getting-started.md) · [Use cases](docs/use-cases.md) ·
 [Architecture](docs/architecture.md) · [Documentation](docs/README.md)
 
+**Windows, macOS and Linux:** [local render/check and portable metadata workflows](docs/cross-platform.md)
+include a generated bilingual media rehearsal with explicit FFmpeg/FFprobe.
+Managed storage and guarded hosting retain their platform-specific requirements.
+
 ## Capabilities
 
 | Production area | What REEL provides |

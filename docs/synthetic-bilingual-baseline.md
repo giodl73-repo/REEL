@@ -30,8 +30,10 @@ Each lane contains the existing production, cue-relative and scene-delivery
 contracts, two PPM cels, one WAV and `baseline.json`. That manifest pins all six
 inputs by relative name, hash and length. `baseline-inputs.json` joins the lane
 manifests and actual compiled plans; stdout reports its raw hash and length.
-The example calls the existing scene planner, with no renderer, pool, provider,
-hydration, admission or selection. Existing output directories refuse; failures
+Without `--render`, the example calls only the existing scene planner, with no
+pool, provider, hydration, admission or selection. An optional
+[cross-platform local render/check](cross-platform.md) accepts explicit media
+executables without adopting a native store. Existing output directories refuse; failures
 preserve the partial new directory for inspection.
 
 The same generated fixture is used by
@@ -89,9 +91,10 @@ do not use a new root to hide an uncertain job or repeat a provider effect.
 The implementation adds fixtures and examples, not a production command or SDK
 adapter. Windows compilation and the explicit native run must be recorded on an
 appropriate Windows host. Portable checks cannot establish native custody.
-The current macOS development run has no FFmpeg/FFprobe installation and does
-not render media. The unchanged scene producer and byte-retention contracts
-remain responsible for actual frame/sample/custody checks on Windows.
+The subsequent cross-platform slice renders/checks this generated media on
+macOS through cooperative local files. That independent pixel/PCM evidence is
+separate from Windows native custody. The unchanged byte-retention contracts
+remain responsible for the explicit Windows retained qualification above.
 
 D01/D02 remain open for final Windows evidence, captions and downstream baseline
 episode assembly. D03–D10 remain open for findings, repairs, selection, affected
@@ -105,7 +108,8 @@ checklists, not independent review or creative approval.
 
 ## Local implementation checks
 
-On macOS arm64 with Rust/Cargo 1.99.1, the isolated native workspace passed all
+At original baseline commit `05a10d88`, on macOS arm64 with Rust/Cargo 1.99.1,
+the isolated native workspace passed all
 29 ordinary tests with `--features film` (including four baseline tests) and
 25 without that feature. Strict Clippy passed for both all-target configurations;
 formatting and whitespace checks passed. SDK source-pin tests remain unchanged.

@@ -1,0 +1,119 @@
+# Cross-platform local workflows
+
+REEL's scene renderer and checker run through explicit local-file providers on
+Windows, macOS and Linux. Managed annex storage, mandatory namespace protection
+and contained production use separate platform adapters. A portable media check
+does not establish native retained custody or production adoption.
+
+## Current surface
+
+| Workflow | Windows | macOS / Linux | Evidence boundary |
+| --- | --- | --- | --- |
+| Manifest/scene planning and metadata contracts | Available | Available | Rust/source and contract checks |
+| Bilingual fixture input generation | Available | Available | Exact generated input hashes and independent clocks |
+| Local bilingual render/check | Available | Available | Explicit FFmpeg/FFprobe, decoded pictures and PCM; cooperative owned files |
+| `reel-workflow-ui check` | Existing guarded file check | Bounded pinned metadata snapshot | No preview/journal reads or custody claim |
+| Workflow board `serve` and live previews | Existing Windows host | Platform host work remains open | Native guard requirements remain in effect |
+| Managed annex jobs, retained close and contained workers | Existing qualified Windows routes | Native provider qualification remains open | No fallback from a refused native guard to cooperative files |
+
+## Render the baseline on this host
+
+Install or supply trusted FFmpeg and FFprobe executables for the current host.
+They remain external tools; the example installs nothing and never falls back
+to ambient executables when explicit tool paths fail. Choose a new absolute
+output directory outside the source checkout, and configure external Cargo
+build/temp roots as described in [installation](setup/install.md).
+
+```text
+cargo run --manifest-path crates/reel-workflow-native/Cargo.toml --features film --example bilingual-baseline --locked -- NEW_ABSOLUTE_DIRECTORY --apply --render --ffmpeg ABSOLUTE_FFMPEG --ffprobe ABSOLUTE_FFPROBE
+```
+
+The original generation-only invocation still works without `--render` or media
+tools. Rendering uses the existing `scene_delivery::render_with_inputs` and
+`check_with_inputs` operations, with the supplied executable paths. It produces
+`es/delivery/review.mp4`, `en/delivery/review.mp4`, a control scene, masters and
+D/M/E/mix stems. It checks each language's sample/frame count and semantic cut,
+decodes both cel positions, and compares decoded D/mix PCM with the original
+generated recording.
+
+`baseline-inputs.json` remains an input-only record. A separate
+`baseline-render.json` records actual output/receipt hashes, platform,
+architecture, executable hashes and version strings. Executable pins are checked
+before and after the rehearsal. They are observations of cooperative local
+files, not mandatory runtime guards or a process sandbox. No native protection,
+retained-owner, selection or publication claim is added.
+
+Existing output roots and delivery directories refuse. All declared fixture
+inputs are checked before media tools execute; a failed explicit program never
+selects another program from PATH. On an error, preserve the original root and
+its receipts for diagnosis. This command does not resume a native retained job.
+
+## Check board metadata without a Windows host
+
+```text
+cargo build --manifest-path crates/reel-workflow-ui/Cargo.toml --locked
+reel-workflow-ui capabilities
+reel-workflow-ui check BOARD.json RAW_SHA256
+```
+
+The `metadata_check` capability is available on all hosts. The command checks
+the exact bounded board bytes and validates the declared identities and language
+clocks. macOS/Linux use an in-memory snapshot after hash verification; symbolic
+link files, non-regular files, oversized inputs and invalid metadata refuse.
+Unix opens additionally use no-follow/nonblocking flags before checking the
+held file type. A Unix-only direct `libc` dependency reuses the already locked
+crate version; no vendored SDK source or SDK revision changes.
+Referenced previews and journals can be unavailable: checking metadata opens none
+of them. This grants no ongoing namespace protection. Windows keeps its original
+guarded loader. Hosting/preview capabilities continue to report their actual
+platform support, and `serve` stays Windows-only in this slice.
+
+## Qualification and CI
+
+The actual-media test is opt-in locally so ordinary builds need no FFmpeg install:
+
+```text
+cargo test --manifest-path crates/reel-workflow-native/Cargo.toml --features film --test bilingual_baseline --locked local_render_checks_actual_bilingual_pixels_pcm_and_independent_clocks -- --ignored --exact --nocapture
+```
+
+Set `REEL_TEST_FFMPEG` and `REEL_TEST_FFPROBE` to explicit absolute executable
+paths before running it. The test uses generated temporary media and performs no
+provider calls, native store enrollment, job selection or asset retirement.
+
+CI now declares the portable baseline/media job on Ubuntu, Windows and macOS,
+and runs board contract/CLI tests on all three platforms. The existing required
+Rust gates aggregate the new media job; its failure, cancellation or unexpected
+skip cannot yield success. Existing Windows-native checks remain present.
+CI uses FFmpeg 8.1 on Linux/Windows and 9.1 on macOS, with the explicit
+OSXExperts `91` archive name on ARM and Evermeet `9.1` name on Intel.
+The actual executable versions and hashes are
+recorded by the rehearsal, rather than assuming different distributions match.
+Hosted execution of the new matrix remains required after review.
+
+Local verification on macOS arm64 used Rust/Cargo 1.99.1 and temporary native
+FFmpeg/FFprobe executables reporting 6.0. All three scenes rendered; independent
+pixel and exact PCM checks passed. This qualifies the generated rehearsal on
+that host/runtime combination, not arbitrary tools, all media features or
+managed native storage. See the [baseline contract](synthetic-bilingual-baseline.md)
+and [architecture boundaries](architecture.md#execution-and-trust-boundaries).
+
+The local native suite passed 30 ordinary tests plus the explicit actual-media
+test; the UI suite passed 11 tests. Both affected workspaces passed strict
+Clippy and formatting checks. The 12 CI-script tests, workflow actionlint and
+documentation link/anchor checks passed. These local results do not replace
+the pending hosted matrix.
+
+Technical checklist review used the editor and sound-designer lenses: the
+decoded cut pictures match each independent language clock, and decoded D/mix
+samples match the generated source exactly. This fixture has no speech or
+captions and establishes no translation, accessibility or creative approval.
+The provenance/pitfall review confirmed synthetic-only inputs, separate input
+and output records, false adoption/selection fields and no vendored SDK edits.
+
+## Further platform work
+
+The next host layer is a macOS/Linux preview provider with explicit immutable
+snapshot or qualified Unix file-protection semantics and bounded serving memory.
+Native managed storage requires a separately reviewed upstream provider and
+consumer qualification. Keep those guarantees explicit; do not remove Windows
+guards or patch vendored SDK source to make an unsupported native route run.

@@ -12,7 +12,20 @@ fn run(args: &[String]) -> Result<()> {
     if args == ["capabilities"] {
         println!(
             "{}",
-            serde_json::json!({"film_metadata_projection":true,"spoken_access_projection":true,"comic_reading_projection":true,"native_film_metadata_projection":cfg!(windows),"read_only_board":cfg!(windows),"lazy_previews":cfg!(windows),"journal_observations":cfg!(windows),"native_custody_verification":false,"job_execution":false,"selection":false})
+            serde_json::json!({"metadata_check":true,"film_metadata_projection":true,"spoken_access_projection":true,"comic_reading_projection":true,"native_film_metadata_projection":cfg!(windows),"read_only_board":cfg!(windows),"lazy_previews":cfg!(windows),"journal_observations":cfg!(windows),"native_custody_verification":false,"job_execution":false,"selection":false})
+        );
+        return Ok(());
+    }
+    if let [command, path, pin] = args
+        && command == "check"
+    {
+        #[cfg(windows)]
+        let _source = reel_workflow_ui::host::load(Path::new(path), pin)?;
+        #[cfg(not(windows))]
+        reel_workflow_ui::control::check(Path::new(path), pin)?;
+        println!(
+            "{}",
+            serde_json::json!({"ok":true,"metadata_checked":true,"preview_bytes_read":false})
         );
         return Ok(());
     }
@@ -90,13 +103,6 @@ fn run(args: &[String]) -> Result<()> {
     #[cfg(windows)]
     if let [command, path, pin, options @ ..] = args {
         let source = reel_workflow_ui::host::load(std::path::Path::new(path), pin)?;
-        if command == "check" && options.is_empty() {
-            println!(
-                "{}",
-                serde_json::json!({"ok":true,"metadata_checked":true,"preview_bytes_read":false})
-            );
-            return Ok(());
-        }
         if command == "serve" {
             let mut settings = reel_workflow_ui::host::Options {
                 port: 0,
@@ -158,7 +164,7 @@ fn main() -> std::process::ExitCode {
     if args == ["--help"] {
         println!(
             "reel-workflow-ui capabilities\nreel-workflow-ui project-film REQUEST SHA256 REPOSITORY NEW_BOARD\nreel-workflow-ui project-native-film REQUEST SHA256 PACKET NATIVE_PROFILE NEW_BOARD (Windows)\nreel-workflow-ui project-comic PREPARED_BOOK REVIEW_DIRECTORY RECEIPT_SHA256 SOURCE_COMMIT NEW_BOARD
-reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N]\nWindows-owned read-only view. No job execution, selection, hydration or retirement."
+reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N]\nPortable metadata checks; Windows-owned read-only hosting. No job execution, selection, hydration or retirement."
         );
         return std::process::ExitCode::SUCCESS;
     }
