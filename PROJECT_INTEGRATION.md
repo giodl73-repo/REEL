@@ -1,0 +1,15 @@
+# Portfolio project and workbench integration
+
+Use `projects/<id>/` for a named project. Its directory contains its own source, build entry points, tests, licenses, and evidence. Register each import in [the project catalog](projects/catalog.json) using `portfolio.project-catalog.v1`.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Stable, human-recognizable project ID used in the launcher URL |
+| `label` | A short description of the project |
+| `path` | Project directory relative to the destination repository root |
+| `source` | Public destination source URL |
+| `workbench` | Verified browser entry point, or null for a source-only project |
+
+The [shared launcher](https://giodl73-repo.github.io/NETWORK/) uses the catalog to route browsers to independently built project workbenches. Keep the project's inputs, Rust/WASM module, evidence, and outputs together. A browser release needs an accessible title, a readiness or error state, and reproducible scenario or build provenance. Preserve existing workspace boundaries, source access rules, share URLs, and downloads.
+
+For a cutover, pin the source tree, exercise the original project checks from the new directory, and verify the public route and one representative interaction. For a reusable crate, also exercise an existing downstream consumer. Record exceptions before declaring the cutover complete.

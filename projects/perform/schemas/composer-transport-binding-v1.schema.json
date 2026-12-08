@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/composer-transport-binding-v1.schema.json",
+  "title": "Composer transport binding V1",
+  "type": "object",
+  "required": ["schema", "selection_state", "reviewer", "song", "score", "source_audio", "meter", "pulse", "quarter_qpm", "decision_evidence"],
+  "properties": {
+    "schema": {"const": "perform.composer-transport-binding.v1"},
+    "selection_state": {"const": "composer-selected-transport-only"},
+    "reviewer": {"type": "string", "minLength": 1},
+    "song": {"type": "string", "minLength": 1},
+    "score": {"type": "object"},
+    "source_audio": {"type": "object"},
+    "meter": {"enum": ["2/4", "3/4", "4/4", "6/8"]},
+    "pulse": {"enum": ["quarter", "dotted-quarter"]},
+    "quarter_qpm": {"type": "number", "minimum": 30, "maximum": 300},
+    "decision_evidence": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["asset", "required_excerpt"], "properties": {"asset": {"type": "object"}, "required_excerpt": {"type": "string", "minLength": 1, "maxLength": 500}}}},
+    "historical_alternatives": {"type": "array", "items": {"type": "object", "required": ["asset", "reason"], "properties": {"asset": {"type": "object"}, "reason": {"type": "string", "minLength": 1}}}}
+  }
+}

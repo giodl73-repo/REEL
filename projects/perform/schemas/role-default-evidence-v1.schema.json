@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/role-default-evidence-v1.schema.json",
+  "title": "PERFORM role default evidence V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "session_sha256", "score_sha256", "source_audio_sha256", "decision_sha256", "decision_excerpt", "default_lane", "scope"],
+  "properties": {
+    "schema": {"const": "perform.role-default-evidence.v1"},
+    "session_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "score_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "source_audio_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "decision_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "decision_excerpt": {"type": "string", "minLength": 1},
+    "default_lane": {"enum": ["male", "female", "chorus", "duet"]},
+    "scope": {"const": "whole-song-candidate"}
+  }
+}

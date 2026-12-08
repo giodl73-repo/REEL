@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/review-events-v1.schema.json",
+  "title": "PERFORM review-event screens V1",
+  "type": "object",
+  "required": ["schema", "session_id", "session_content_sha256", "rules", "summary", "findings", "claim_boundary"],
+  "properties": {
+    "schema": {"const": "perform.review-events.v1"},
+    "session_id": {"type": "string"},
+    "session_content_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "rules": {"type": "object"},
+    "summary": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "findings": {"type": "array", "items": {"type": "object", "required": ["id", "event_id", "code", "detail", "status"], "properties": {"id": {"type": "string"}, "event_id": {"type": "string"}, "code": {"type": "string"}, "detail": {"type": "string"}, "status": {"const": "review-open"}, "measured_seconds": {"type": "number", "minimum": 0}}}},
+    "claim_boundary": {"type": "string"}
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/score-transport-audit-job-v1.schema.json",
+  "title": "Score transport audit job V1",
+  "type": "object",
+  "required": ["schema", "source_id", "rhythm_report", "score_binding", "transport_binding"],
+  "properties": {
+    "schema": {"const": "perform.score-transport-audit-job.v1"},
+    "source_id": {"type": "string", "minLength": 1},
+    "rhythm_report": {"type": "object"},
+    "score_binding": {"type": "object"},
+    "transport_binding": {"type": "object"},
+    "recording_set": {"type": "object", "description": "Optional source-matched candidate acoustic clock"}
+  }
+}

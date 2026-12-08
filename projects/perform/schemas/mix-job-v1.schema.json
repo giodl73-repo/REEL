@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/mix-job-v1.schema.json",
+  "title": "PERFORM dry vocal mix job V1",
+  "type": "object",
+  "required": ["schema", "job_id", "session_id", "candidate_sha256", "backing_sha256", "language", "selection_state", "vocal_gain", "dry_vocal", "engine"],
+  "properties": {
+    "schema": {"const": "perform.mix-job.v1"},
+    "job_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+    "session_id": {"type": "string"},
+    "candidate_sha256": {"$ref": "#/$defs/hash"},
+    "backing_sha256": {"$ref": "#/$defs/hash"},
+    "language": {"enum": ["es", "en"]},
+    "selection_state": {"const": "unselected-audition"},
+    "vocal_gain": {"type": "number", "minimum": 0, "maximum": 4},
+    "dry_vocal": {"$ref": "#/$defs/asset"},
+    "performance_score": {"$ref": "#/$defs/asset"},
+    "engine": {
+      "type": "object",
+      "required": ["engine_id", "voice_kind", "model"],
+      "properties": {
+        "engine_id": {"type": "string", "minLength": 1},
+        "voice_kind": {"enum": ["synthetic", "human"]},
+        "speaker_id": {"type": "string"},
+        "model": {"$ref": "#/$defs/asset"},
+        "singer_id": {"type": "string", "minLength": 1},
+        "voice_color": {"type": "string", "minLength": 1},
+        "render_job": {"$ref": "#/$defs/asset"},
+        "render_receipt": {"$ref": "#/$defs/asset"},
+        "permission": {
+          "type": "object",
+          "required": ["speaker_id", "model_sha256", "mode", "use", "languages", "receipt"],
+          "properties": {
+            "speaker_id": {"type": "string"},
+            "model_sha256": {"$ref": "#/$defs/hash"},
+            "mode": {"const": "synthesized-singing"},
+            "use": {"const": "private-audition"},
+            "languages": {"type": "array", "items": {"enum": ["es", "en"]}, "minItems": 1},
+            "receipt": {"$ref": "#/$defs/asset"}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "asset": {"type": "object", "required": ["logical_id", "cache_uri", "sha256", "bytes"], "properties": {"logical_id": {"type": "string", "minLength": 1}, "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}, "sha256": {"$ref": "#/$defs/hash"}, "bytes": {"type": "integer", "minimum": 1}}}
+  }
+}

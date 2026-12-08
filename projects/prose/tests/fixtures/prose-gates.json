@@ -1,0 +1,24 @@
+{
+  "rubric": "PROSE v1.8",
+  "dimensionCaps": {
+    "Purpose": 15,
+    "Reader": 15,
+    "Organization": 25,
+    "Style": 25,
+    "Economy": 20
+  },
+  "cases": [
+    {
+      "id": "accepted-news-article",
+      "summary": "works/0048-original-news-gut-bacteria/SUMMARY.md",
+      "expectedTotal": 89.9,
+      "expectedGate": "PASS"
+    },
+    {
+      "id": "advisory-academic-abstract",
+      "summary": "works/0042-generic-academic-abstract/SUMMARY.md",
+      "expectedTotal": 47.6,
+      "expectedGate": "ADVISORY"
+    }
+  ]
+}

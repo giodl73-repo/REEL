@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/short-slot-comparison-job-v1.schema.json",
+  "title": "PERFORM exact short note slot comparison job V1",
+  "type": "object",
+  "required": ["schema", "job_id", "target_song_id", "minimum_reference_songs", "session", "candidate", "mix_job", "audit", "corpus"],
+  "properties": {
+    "schema": {"const": "perform.short-slot-comparison-job.v1"},
+    "job_id": {"type": "string", "minLength": 1},
+    "target_song_id": {"type": "string", "minLength": 1},
+    "minimum_reference_songs": {"type": "integer", "minimum": 2},
+    "session": {"$ref": "#/$defs/asset"},
+    "candidate": {"$ref": "#/$defs/asset"},
+    "mix_job": {"$ref": "#/$defs/asset"},
+    "audit": {"$ref": "#/$defs/asset"},
+    "corpus": {"$ref": "#/$defs/asset"}
+  },
+  "$defs": {"asset": {"type": "object", "required": ["sha256", "bytes", "cache_uri"],
+    "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+      "bytes": {"type": "integer", "minimum": 1},
+      "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}}}}
+}

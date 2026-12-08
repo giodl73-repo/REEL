@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/singer-binding-receipt-v1.schema.json",
+  "title": "PERFORM synthetic singer binding receipt V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "selection_state", "score_preparation", "profile", "singer_ustx", "engine_job", "claim_boundary"],
+  "properties": {
+    "schema": {"const": "perform.singer-binding-receipt.v1"},
+    "selection_state": {"const": "technical-audition-only"},
+    "role": {"enum": ["male", "female"]},
+    "score_preparation": {"$ref": "#/$defs/asset"},
+    "profile": {"$ref": "#/$defs/asset"},
+    "singer_ustx": {"$ref": "#/$defs/asset"},
+    "engine_job": {"$ref": "#/$defs/asset"},
+    "claim_boundary": {"type": "string", "minLength": 1}
+  },
+  "$defs": {
+    "asset": {"type": "object", "required": ["cache_uri", "sha256", "bytes"],
+      "properties": {"cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1}}}
+  }
+}

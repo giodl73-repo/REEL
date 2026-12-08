@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/voice-permission-v1.schema.json",
+  "title": "PERFORM project-owned voice permission record V1",
+  "type": "object",
+  "required": ["schema", "decision", "speaker_id", "model_sha256", "mode", "use", "languages", "recorded_by"],
+  "properties": {
+    "schema": {"const": "perform.voice-permission.v1"},
+    "decision": {"const": "approved"},
+    "speaker_id": {"type": "string", "minLength": 1},
+    "model_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "mode": {"const": "synthesized-singing"},
+    "use": {"const": "private-audition"},
+    "languages": {"type": "array", "items": {"enum": ["es", "en"]}, "minItems": 1},
+    "recorded_by": {"type": "string", "minLength": 1},
+    "recorded_at": {"type": "string"},
+    "project_decision_ref": {"type": "string"}
+  }
+}

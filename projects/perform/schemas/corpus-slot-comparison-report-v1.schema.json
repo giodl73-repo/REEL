@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/corpus-slot-comparison-report-v1.schema.json",
+  "title": "PERFORM source-verified corpus slot comparison V1",
+  "type": "object",
+  "required": ["schema", "corpus_sha256", "minimum_reference_songs", "source_song_count", "comparable_slots", "comparisons", "claim_boundary"],
+  "properties": {
+    "schema": {"const": "perform.corpus-slot-comparison-report.v1"},
+    "corpus_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "minimum_reference_songs": {"const": 3},
+    "source_song_count": {"type": "integer", "minimum": 3},
+    "comparable_slots": {"type": "integer", "minimum": 0},
+    "comparisons": {"type": "array", "items": {"type": "object",
+      "required": ["song_id", "title", "word_id", "lexical_key", "identity_status", "syllable_count", "syllable_index", "event_id", "target_quarter_beats", "reference_song_count", "reference_song_medians", "reference_median_quarter_beats", "target_to_reference_ratio", "reference_song_fraction_at_or_below_target"],
+      "properties": {
+        "song_id": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "word_id": {"type": "string", "minLength": 1},
+        "lexical_key": {"type": "string", "minLength": 1},
+        "identity_status": {"type": "string", "minLength": 1},
+        "syllable_count": {"type": "integer", "minimum": 1, "maximum": 8},
+        "syllable_index": {"type": "integer", "minimum": 0},
+        "event_id": {"type": "string", "minLength": 1},
+        "target_quarter_beats": {"type": "number", "exclusiveMinimum": 0},
+        "reference_song_count": {"type": "integer", "minimum": 3},
+        "reference_song_medians": {"type": "array", "minItems": 3, "items": {"type": "object", "required": ["song_id", "occurrences", "median_quarter_beats"], "properties": {
+          "song_id": {"type": "string", "minLength": 1}, "occurrences": {"type": "integer", "minimum": 1}, "median_quarter_beats": {"type": "number", "exclusiveMinimum": 0}}}},
+        "reference_median_quarter_beats": {"type": "number", "exclusiveMinimum": 0},
+        "target_to_reference_ratio": {"type": "number", "exclusiveMinimum": 0},
+        "reference_song_fraction_at_or_below_target": {"type": "number", "minimum": 0, "maximum": 1}
+      }}},
+    "claim_boundary": {"type": "string", "minLength": 1}
+  }
+}
