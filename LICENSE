@@ -45,6 +45,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Imported projects
+
+The existing notices within projects/ govern imported source and creative
+work. Prior grants, third-party notices, and source-specific permissions
+remain in effect. PERFORM has its own notice in projects/perform/LICENSE.md.
+This root notice does not license imported recordings, songs, lyrics, model
+weights, or data.
+
 ## Third-party material
 
 Third-party material and dependencies remain subject to their own licenses.
