@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/dry-render-audit-v2.schema.json",
+  "title": "PERFORM source-linked dry vocal signal audit V2",
+  "type": "object",
+  "required": [
+    "schema",
+    "session_id",
+    "mix_job_id",
+    "language",
+    "selection_state",
+    "session_sha256",
+    "candidate_sha256",
+    "mix_job_sha256",
+    "performance_score",
+    "dry_vocal",
+    "engine",
+    "sample_rate",
+    "frames",
+    "reference_note_rms",
+    "thresholds",
+    "summary",
+    "notes",
+    "claim_boundary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "perform.dry-render-audit.v2"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "mix_job_id": {
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "es",
+        "en"
+      ]
+    },
+    "selection_state": {
+      "const": "unselected-audition"
+    },
+    "session_sha256": {
+      "$ref": "#/$defs/hash"
+    },
+    "candidate_sha256": {
+      "$ref": "#/$defs/hash"
+    },
+    "mix_job_sha256": {
+      "$ref": "#/$defs/hash"
+    },
+    "performance_score": {
+      "$ref": "#/$defs/asset"
+    },
+    "dry_vocal": {
+      "$ref": "#/$defs/asset"
+    },
+    "engine": {
+      "type": "object"
+    },
+    "sample_rate": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "channels": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "reference_note_rms": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "thresholds": {
+      "type": "object"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "notes",
+        "short_note_slots",
+        "isolated_low_energy_slots"
+      ],
+      "properties": {
+        "notes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "isolated_low_energy_slots": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "short_note_slots": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "note_id",
+          "source_event_ids",
+          "lyric",
+          "start",
+          "end",
+          "duration_seconds",
+          "rms",
+          "peak",
+          "prompts"
+        ],
+        "properties": {
+          "note_id": {
+            "type": "string"
+          },
+          "source_event_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "lyric": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "rms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "peak": {
+            "type": "number",
+            "minimum": 0
+          },
+          "prompts": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "short-note-slot-review",
+                "isolated-low-energy-slot-review"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "claim_boundary": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "asset": {
+      "type": "object",
+      "required": [
+        "cache_uri",
+        "sha256",
+        "bytes"
+      ],
+      "properties": {
+        "logical_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cache_uri": {
+          "type": "string",
+          "pattern": "^cache://sha256/[0-9a-f]{64}$"
+        },
+        "sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "": "https://github.com/giodl73-repo/PERFORM/schemas/dry-render-audit-v2.schema.json"
+}

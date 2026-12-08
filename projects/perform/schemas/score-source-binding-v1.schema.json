@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PERFORM score source binding v1",
+  "type": "object",
+  "required": ["schema", "song", "selection_state", "score", "source_audio", "source_package"],
+  "properties": {
+    "schema": {"const": "perform.score-source-binding.v1"},
+    "song": {"type": "string", "minLength": 1},
+    "selection_state": {"enum": ["unselected-draft", "owner-selected"]},
+    "score": {"$ref": "#/$defs/asset"},
+    "source_audio": {"$ref": "#/$defs/asset"},
+    "source_package": {"$ref": "#/$defs/asset"}
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "required": ["sha256", "bytes", "cache_uri"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}
+      }
+    }
+  },
+  "additionalProperties": false
+}

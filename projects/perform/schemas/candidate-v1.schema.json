@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/candidate-v1.schema.json",
+  "title": "PERFORM candidate edits V1",
+  "type": "object",
+  "required": ["schema", "session_id", "source_sha256", "edits"],
+  "properties": {
+    "schema": {"const": "perform.candidate.v1"},
+    "session_id": {"type": "string"},
+    "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "edits": {"type": "object", "additionalProperties": {"type": "object", "minProperties": 1, "additionalProperties": false, "properties": {"pitch": {"type": ["integer", "null"], "minimum": 0, "maximum": 127}, "start": {"type": "number", "minimum": 0}, "end": {"type": "number", "minimum": 0}, "lane": {"enum": ["unknown", "male", "female", "chorus", "duet"]}, "spanish": {"type": "string"}, "english": {"type": "string"}, "note": {"type": "string"}}}}
+  }
+}

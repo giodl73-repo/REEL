@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PERFORM word clock method comparison job v1",
+  "type": "object",
+  "required": ["schema", "target_word_id", "primary_job", "alternate_job"],
+  "properties": {
+    "schema": {"const": "perform.word-clock-method-comparison-job.v1"},
+    "target_word_id": {"type": "string", "minLength": 1},
+    "primary_job": {"$ref": "#/$defs/asset"},
+    "alternate_job": {"$ref": "#/$defs/asset"}
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "required": ["sha256", "bytes", "cache_uri"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
