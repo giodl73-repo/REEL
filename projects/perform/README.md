@@ -39,7 +39,7 @@ fixtures only.
 
 ## First vertical slice
 
-The first result is a reviewable 20–30-second passage: import a recorded song
+The first result is a reviewable 20â€“30-second passage: import a recorded song
 and draft score; show note/lyric mismatches; correct a versioned performance
 score; render Spanish and English dry vocals locally; mix each over the same
 backing; and compare the three performances on one clock. The CAIMITOS pilot
@@ -370,6 +370,6 @@ before reusing an existing take. The owning project configures the profile.
 
 ## License
 
-This private incubation repository is [all rights reserved](LICENSE.md) until
-the owner approves a public licensing scope. No private project asset is
-licensed by this repository.
+PERFORM-owned software uses MIT. Owned original non-software content uses
+CC BY-NC 4.0. Recordings, lyrics, voice models, and other source material retain
+their own terms. See the [scoped license notice](LICENSE.md).
