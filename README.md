@@ -284,3 +284,5 @@ Software, scripts, tests, configuration and ordinary software documentation are
 MIT-licensed. Original non-software content is CC BY-NC 4.0; commercial use of
 that content requires separate written permission. Third-party material retains
 its own terms. See [LICENSE](LICENSE).
+
+[Consolidated project catalog](projects/README.md)

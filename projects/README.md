@@ -7,3 +7,5 @@
 | [SCORE](../projects/score/) | [5a1cb9aa48e4](https://github.com/giodl73-repo/SCORE/commit/5a1cb9aa48e4352ea066892f162294fd827a5857) |
 
 Each workspace preserves its own entry points, license, and evidence. Verify the project's original build, deployment, and downstream consumers before retiring the original repository.
+
+[Open the portfolio workbenches](https://giodl73-repo.github.io/NETWORK/?portfolio=reel) · [Project catalog data](catalog.json)
