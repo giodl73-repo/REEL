@@ -24,3 +24,5 @@ Each workspace preserves its own entry points, license, and evidence. Verify the
 | [SCENE](../projects/scene/) | Visualization | Source |
 | [SCORE](../projects/score/) | Music production | Source |
 | [PERFORM](../projects/perform/) | Singing performance and take review | Source |
+
+[Open the REEL workflow](https://giodl73-repo.github.io/NETWORK/journeys.html#reel). Start with the authored assembly graph and inspect the production dependency and report handoff.
