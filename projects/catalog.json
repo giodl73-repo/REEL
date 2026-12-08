@@ -22,6 +22,13 @@
       "path": "projects/score",
       "source": "https://github.com/giodl73-repo/REEL/tree/main/projects/score",
       "workbench": null
+    },
+    {
+      "id": "PERFORM",
+      "label": "Singing performance and take review",
+      "path": "projects/perform",
+      "source": "https://github.com/giodl73-repo/REEL/tree/main/projects/perform",
+      "workbench": null
     }
   ]
 }
