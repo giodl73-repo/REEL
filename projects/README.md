@@ -8,10 +8,19 @@
 
 Each workspace preserves its own entry points, license, and evidence. Verify the project's original build, deployment, and downstream consumers before retiring the original repository.
 
-[Open the portfolio workbenches](https://giodl73-repo.github.io/NETWORK/?portfolio=reel) · [Project catalog data](catalog.json)
+[Open the portfolio workbenches](https://giodl73-repo.github.io/NETWORK/?portfolio=reel) Â· [Project catalog data](catalog.json)
 
 ## Additional imports
 
 | Project | Source |
 | --- | --- |
 | [PERFORM](../projects/perform/) | [f487284ba0d5](https://github.com/giodl73-repo/REEL/commit/f487284ba0d5d609d610420f45a0993bc8f78f4a) |
+
+## Current project entry points
+
+| Project | Scope | Entry point |
+| --- | --- | --- |
+| [PROSE](../projects/prose/) | Writing and review | Source |
+| [SCENE](../projects/scene/) | Visualization | Source |
+| [SCORE](../projects/score/) | Music production | Source |
+| [PERFORM](../projects/perform/) | Singing performance and take review | Source |

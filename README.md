@@ -1,5 +1,9 @@
 # REEL
 
+**Project portfolio.** Media authoring, production, and verification. Projects include PROSE, SCENE, SCORE, PERFORM. Start with the [project catalog](projects/README.md) for source and workbenches.
+
+[Project integration](PROJECT_INTEGRATION.md) · [Review roles](.roles/ROLE.md) · [License and source rights](LICENSE)
+
 **A framework for authoring, producing and verifying media.** REEL brings story,
 animation, voice, sound, music and editing into versioned production workflows.
 Describe creative intent in declarative controls, compile exact production jobs,
