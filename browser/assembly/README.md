@@ -14,6 +14,8 @@ The core, root manifests/lock, native CLI and native workflows remain unchanged.
 The standalone lock retains every shared production version/source/checksum,
 including serialization and digest dependencies.
 
+Follow the [two-second scene](one-scene.md) from draft through assembly review.
+
 ## Interpret the facts separately
 
 Native structural validation checks declared IDs, references, revision histories
