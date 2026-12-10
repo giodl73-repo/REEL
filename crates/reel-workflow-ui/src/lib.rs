@@ -1,5 +1,6 @@
 //! Private read-only production views. Observations are not approval/custody.
 pub mod comic;
+pub mod control;
 pub mod film;
 #[cfg(windows)]
 pub mod host;

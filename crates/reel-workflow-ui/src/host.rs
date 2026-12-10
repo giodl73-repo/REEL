@@ -76,12 +76,7 @@ pub struct Source {
 pub fn load(path: &Path, pin: &str) -> Result<Source> {
     let (mut file, parent) = file(path)?;
     let raw = bytes(&mut file, MAX_CONTROL_BYTES)?;
-    if reel_workflow::digest(&raw) != pin {
-        return Err(error(ErrorKind::Integrity, "board-profile-pin"));
-    }
-    let board: Board = serde_json::from_slice(&raw)
-        .map_err(|_| error(ErrorKind::Invalid, "board-profile-json"))?;
-    board.check()?;
+    let board = crate::control::decode(&raw, pin)?;
     Ok(Source {
         board,
         pin: pin.into(),
