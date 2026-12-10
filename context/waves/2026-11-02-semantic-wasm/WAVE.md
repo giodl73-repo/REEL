@@ -62,3 +62,10 @@ Agent review using repository checklists, not human approval:
    qualify hosted exact head, merge, verify main/live and only then snapshot
    TRACKER. Recheck current public main before integration; other sessions may
    advance production code. Preserve all owner work/data and shared Cargo cache.
+
+## Catalog membership validation
+
+On base 6f40ec1dbfd587e3050d780441310e0097b50316, the Rust CHARTER CLI reported passing structural membership
+for all 4 projects. The host-owned records link each
+member's entry point and record representative task and recovery checks.
+Any outstanding runtime replay remains pending in the owning record.

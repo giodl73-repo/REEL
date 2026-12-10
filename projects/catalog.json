@@ -1,6 +1,7 @@
 {
   "schema": "portfolio.project-catalog.v1",
   "portfolio": "reel",
+  "membership_contract": { "schema": "charter.project-membership.v1" },
   "projects": [
     {
       "id": "PROSE",
