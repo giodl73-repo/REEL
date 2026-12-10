@@ -1,13 +1,20 @@
 # REEL
 
-**Project portfolio.** Media authoring, production, and verification. Projects include PROSE, SCENE, SCORE, PERFORM. Start with the [project catalog](projects/README.md) for source and workbenches.
+What has to change when you replace one cel in an episode? Which dialogue,
+sound, and pictures can you keep? REEL is a framework for authoring, producing,
+and checking media. It keeps the pieces of a production connected so you can
+make a revision, see what it affects, and recover an earlier edition.
 
-[Project integration](PROJECT_INTEGRATION.md) · [Review roles](.roles/ROLE.md) · [License and source rights](LICENSE)
+<a href="https://giodl73-repo.github.io/REEL/assembly/"><img src="docs/images/assembly-workbench.png" alt="REEL assembly workbench showing the calculated dependency report and lock observations for an authored episode example" width="600"></a>
 
-**A framework for authoring, producing and verifying media.** REEL brings story,
-animation, voice, sound, music and editing into versioned production workflows.
-Describe creative intent in declarative controls, compile exact production jobs,
-render through explicit tools and check the resulting pictures and sound.
+*Open the assembly workbench, load the authored example, and choose
+**Inspect graph** to see the pieces the episode depends on.*
+
+Start with the [project catalog](projects/README.md) for PROSE, SCENE, SCORE,
+and PERFORM, or follow the [episode walkthrough](docs/guides/episodes-and-languages.md)
+to see how a scene, its dialogue, and its pictures come together.
+
+[Project integration](PROJECT_INTEGRATION.md) · [Review roles](.roles/ROLE.md) · [License and source rights](LICENSE.md)
 
 The framework supports illustrated series, music videos and longer programmes,
 trailers and explainers, songs and albums, scores and bilingual print collections.
