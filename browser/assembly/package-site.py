@@ -1,5 +1,5 @@
 """Stage a clean-source release candidate. Does not deploy."""
-import hashlib, html, json, os, pathlib, shutil, subprocess, zipfile
+import gzip, hashlib, html, json, os, pathlib, shutil, subprocess, zipfile
 from git_source import read_git_blobs
 from budget import RUNTIME_BUDGET_BYTES,SITE_BUDGET_BYTES,RUNTIME_FILES,runtime_bytes
 P=pathlib.Path(__file__).resolve().parent
@@ -42,7 +42,7 @@ with zipfile.ZipFile(SITE/'source.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9)
         # The exact Git source is independent of checkout line-ending settings.
         archive.writestr('REEL-source/'+name,data)
         source_pins.append({'path':name,'sha256':digest(data),'bytes':len(data)})
-(SITE/'source-files.json').write_text(json.dumps(source_pins,separators=(',',':'))+'\n',encoding='utf-8')
+(SITE/'source-files.json.gz').write_bytes(gzip.compress((json.dumps(source_pins,separators=(',',':'))+'\n').encode('utf-8'),mtime=0))
 metadata=json.loads(run('cargo','+1.95.0','metadata','--manifest-path','browser/assembly/Cargo.toml','--locked','--format-version','1','--filter-platform','wasm32-unknown-unknown'))
 assert all(p.get('source') is None for p in metadata['packages'] if p['name'] in ['reel-assembly','reel-assembly-workbench'])
 packages=[]
@@ -82,6 +82,7 @@ for package in packages:
 (SITE/'licenses/index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REEL licenses</title><body>'+''.join(links)+'</body></html>',encoding='utf-8')
 copy(P/'BUILD.md',SITE/'BUILD.md')
 provenance={'schema':'reel-assembly-workbench-release-v1','commit':head,'foundation_source':'e4d22e0d2ee4e447dcee3f3b1ae21c7fac91462b','foundation_scope':'crates/reel-assembly','initial_production_integration':'0e34cc35f184dd7d68d47c328843c105f349bd97','repository':'https://github.com/giodl73-repo/REEL','exact_full_source':'https://github.com/giodl73-repo/REEL/archive/'+head+'.zip','rustc':run('rustc','+1.95.0','-vV').decode().strip(),'wasm_bindgen':'0.2.127','wasm_debug_name_section':'removed with wasm-bindgen --remove-name-section','source_zip_sha256':digest((SITE/'source.zip').read_bytes()),'wasm_sha256':digest((SITE/'pkg/reel_assembly_workbench_bg.wasm').read_bytes()),'legal_packages':len(packages),'rust_notice_files':len(rust_notices),'landing_index_sha256':digest(landing),'cross_directory_binary_identity':'Not established. Verify native/WASM response parity instead.','budgets':{'runtime_bytes':RUNTIME_BUDGET_BYTES,'complete_site_bytes':SITE_BUDGET_BYTES},'scope':'Existing REEL semantic dependency diagnostics. Local input-bearing reports are not privacy-safe release receipts; no media, cache bytes, rights, creative selection or production release is verified.'}
+provenance['source_files']={'path':'source-files.json.gz','encoding':'gzip-json'}
 write_json(SITE/'provenance.json',provenance)
 files=[]
 for f in sorted(SITE.rglob('*')):

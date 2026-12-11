@@ -1,5 +1,5 @@
 """Verify the complete packaged tree against its source and artifact records."""
-import argparse,hashlib,json,pathlib,zipfile,subprocess
+import argparse,gzip,hashlib,json,pathlib,zipfile,subprocess
 from git_source import read_git_blobs
 from budget import RUNTIME_BUDGET_BYTES,SITE_BUDGET_BYTES,RUNTIME_FILES,runtime_bytes
 parser=argparse.ArgumentParser();parser.add_argument('site',type=pathlib.Path);parser.add_argument('--commit',required=True);args=parser.parse_args()
@@ -24,7 +24,8 @@ for name,record in records.items():
 assert sha((site/'source.zip').read_bytes())==proof['source_zip_sha256']
 assert sha((site/'pkg/reel_assembly_workbench_bg.wasm').read_bytes())==proof['wasm_sha256']
 with zipfile.ZipFile(site/'source.zip') as archive:
- pins=read('source-files.json');expected={'REEL-source/'+p['path']:p for p in pins}
+ assert proof['source_files']=={'path':'source-files.json.gz','encoding':'gzip-json'}
+ pins=json.loads(gzip.decompress((site/'source-files.json.gz').read_bytes()).decode('utf-8'));expected={'REEL-source/'+p['path']:p for p in pins}
  assert len(expected)==len(pins) and set(archive.namelist())==set(expected)
  git_paths=[p for p in subprocess.check_output(['git','ls-tree','-rz','--name-only',args.commit],cwd=pathlib.Path(__file__).resolve().parents[2]).decode('utf-8').split('\0') if p]
  assert set(git_paths)=={p['path'] for p in pins}
