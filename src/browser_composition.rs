@@ -20,6 +20,8 @@ use crate::{adapters::ffmpeg::FfmpegAdapter, production};
 
 pub const MANIFEST_SCHEMA: &str = "reel.browser-composition.v0.1";
 pub const ARTIFACT_SCHEMA: &str = "reel.browser-composition-artifacts.v0.1";
+mod budget;
+pub use budget::RenderLimits;
 mod clock;
 pub(crate) use clock::source_clock_event;
 pub(crate) mod pcm_window;
@@ -412,7 +414,12 @@ fn cdp(
 fn file_url(path: &Path) -> String {
     let display = path.display().to_string();
     let display = display.strip_prefix(r"\\?\").unwrap_or(&display);
-    format!("file:///{}", display.replace('\\', "/").replace(' ', "%20"))
+    let path = display.replace('\\', "/").replace(' ', "%20");
+    if path.starts_with('/') {
+        format!("file://{path}")
+    } else {
+        format!("file:///{path}")
+    }
 }
 
 pub(crate) fn frame_clock_with_source(fps: u32, source_clock: Option<&Value>) -> String {
@@ -809,6 +816,13 @@ fn verify_poster(poster: &Poster, frame: &FrameLineage, root: &Path) -> Result<(
 }
 
 pub fn render(options: &RenderOptions) -> Result<BrowserCompositionReport> {
+    render_with_limits(options, RenderLimits::default())
+}
+
+pub fn render_with_limits(
+    options: &RenderOptions,
+    limits: RenderLimits,
+) -> Result<BrowserCompositionReport> {
     if options.output.exists() {
         bail!("browser composition output must be a new file");
     }
@@ -821,6 +835,11 @@ pub fn render(options: &RenderOptions) -> Result<BrowserCompositionReport> {
         bail!("exact PCM windows require the bounded native browser renderer");
     }
     validate_poster(options, manifest.frame_count)?;
+    let mut frame_storage = limits.admit(&manifest)?;
+    let mut frames = Vec::new();
+    frames
+        .try_reserve_exact(usize::try_from(manifest.frame_count)?)
+        .context("browser frame lineage allocation exceeds available capacity")?;
     let root = options.asset_root.canonicalize()?;
     let stage = TempDir::new()?;
     let mut inputs = vec![InputLineage {
@@ -987,7 +1006,6 @@ pub fn render(options: &RenderOptions) -> Result<BrowserCompositionReport> {
     }
     let frames_dir = stage.path().join("captured-frames");
     fs::create_dir(&frames_dir)?;
-    let mut frames = Vec::with_capacity(manifest.frame_count as usize);
     for frame in 0..manifest.frame_count {
         let expression = format!(
             "window.__reelSetFrame({frame});JSON.stringify({{url:location.href,frame:window.__REEL_FRAME__}})"
@@ -1018,6 +1036,7 @@ pub fn render(options: &RenderOptions) -> Result<BrowserCompositionReport> {
                 .as_str()
                 .ok_or_else(|| anyhow!("Chromium returned no screenshot"))?,
         )?;
+        frame_storage.charge(bytes.len())?;
         let path = frames_dir.join(format!("frame-{frame:08}.png"));
         fs::write(&path, &bytes)?;
         let sha256 = production::sha256_path(&path)?;
@@ -1338,6 +1357,134 @@ pub fn check(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn file_url_preserves_one_absolute_unix_path_root() {
+        assert_eq!(
+            file_url(Path::new("/tmp/reel source.html")),
+            "file:///tmp/reel%20source.html"
+        );
+    }
+
+    #[test]
+    fn file_url_preserves_windows_drive_paths_and_strips_extended_prefix() {
+        for path in [r"C:\reel source.html", r"\\?\C:\reel source.html"] {
+            assert_eq!(file_url(Path::new(path)), "file:///C:/reel%20source.html");
+        }
+    }
+
+    #[test]
+    fn render_budget_refusal_precedes_asset_staging_and_browser_startup() {
+        let dir = TempDir::new().unwrap();
+        let manifest = BrowserCompositionManifest {
+            schema: MANIFEST_SCHEMA.into(),
+            source: HashedAsset {
+                path: "missing.html".into(),
+                sha256: "0".repeat(64),
+            },
+            assets: vec![],
+            width: 200,
+            height: 100,
+            fps: 24,
+            frame_count: 2,
+            dynamic_regions: vec![],
+            audio: None,
+            source_clock: None,
+            audio_window: None,
+            lossless_master: None,
+        };
+        let manifest_path = dir.path().join("composition.json");
+        fs::write(&manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+        let output = dir.path().join("new-output/composition.mp4");
+        let options = RenderOptions {
+            manifest: manifest_path,
+            asset_root: dir.path().join("missing-assets"),
+            browser: dir.path().join("missing-browser"),
+            output: output.clone(),
+            clean_picture: false,
+            poster: None,
+        };
+        let error = render_with_limits(
+            &options,
+            RenderLimits {
+                max_frames: 1,
+                ..RenderLimits::default()
+            },
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("frame budget"));
+        assert!(!output.parent().unwrap().exists());
+    }
+
+    #[test]
+    #[ignore = "requires explicit REEL_TEST_BROWSER and FFmpeg; renders synthetic local frames"]
+    fn admitted_browser_animation_renders_and_rechecks_within_capture_limits() {
+        let browser = PathBuf::from(
+            std::env::var_os("REEL_TEST_BROWSER").expect("Set an explicit browser executable"),
+        );
+        assert!(browser.is_absolute() && browser.is_file());
+        let dir = TempDir::new().unwrap();
+        let source = dir.path().join("animation.html");
+        fs::write(
+            &source,
+            r#"<!doctype html><style>html,body{margin:0;width:100%;height:100%}</style><script>addEventListener('reelframe',e=>{document.body.style.background=['#cc2222','#22cc22','#2222cc','#cccc22'][e.detail.frame]})</script>"#,
+        )
+        .unwrap();
+        let manifest = BrowserCompositionManifest {
+            schema: MANIFEST_SCHEMA.into(),
+            source: HashedAsset {
+                path: "animation.html".into(),
+                sha256: production::sha256_path(&source).unwrap(),
+            },
+            assets: vec![],
+            width: 128,
+            height: 72,
+            fps: 24,
+            frame_count: 4,
+            dynamic_regions: vec![],
+            audio: None,
+            source_clock: None,
+            audio_window: None,
+            lossless_master: None,
+        };
+        let manifest_path = dir.path().join("composition.json");
+        fs::write(&manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+        let output = dir.path().join("composition.mp4");
+        let report = render_with_limits(
+            &RenderOptions {
+                manifest: manifest_path.clone(),
+                asset_root: dir.path().into(),
+                browser,
+                output: output.clone(),
+                clean_picture: false,
+                poster: None,
+            },
+            RenderLimits {
+                max_frames: 4,
+                max_pixels_per_frame: 128 * 72,
+                max_frame_storage_bytes: 1_000_000,
+            },
+        )
+        .unwrap();
+        assert_eq!(report.frames.len(), 4);
+        assert!(
+            report
+                .frames
+                .windows(2)
+                .all(|frames| frames[0].sha256 != frames[1].sha256)
+        );
+        assert!(
+            check(
+                &output.with_extension("browser-artifacts.json"),
+                &manifest_path,
+                dir.path(),
+                &output,
+            )
+            .unwrap()
+            .passed
+        );
+    }
 
     #[test]
     fn poster_preserves_capture_bytes_and_rejects_tampering_and_overwrite() {

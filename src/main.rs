@@ -4,6 +4,8 @@ use anyhow::{Context, Result, anyhow};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use serde::Serialize;
 
+mod cli;
+
 fn print_report(report: &impl Serialize, output: OutputFormat) -> Result<()> {
     match output {
         OutputFormat::Text | OutputFormat::Json => {
@@ -195,37 +197,9 @@ fn run_cli() -> Result<()> {
     let cli = Cli::parse();
 
     match *cli.command {
-        Command::BrowserCompositionRender {
-            manifest,
-            asset_root,
-            browser,
-            output_path,
-            clean_picture,
-            poster,
-            output,
-        } => {
-            let report =
-                reel::browser_composition::render(&reel::browser_composition::RenderOptions {
-                    manifest,
-                    asset_root,
-                    browser,
-                    output: output_path,
-                    clean_picture,
-                    poster,
-                })?;
-            print_report(&report, output)?;
-        }
-        Command::BrowserCompositionCheck {
-            report,
-            manifest,
-            asset_root,
-            video,
-            output,
-        } => {
-            let checked =
-                reel::browser_composition::check(&report, &manifest, &asset_root, &video)?;
-            print_report(&checked, output)?;
-        }
+        Command::BrowserCompositionRender(args) => args.run()?,
+        Command::BrowserCompositionCheck(args) => args.run()?,
+        Command::Capabilities { output } => print_report(&reel::capabilities::report(), output)?,
         Command::SungLyricAlign {
             request,
             output_path,
@@ -2800,37 +2774,15 @@ struct AnimaticCaptionArgs {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// Report compiled platform surfaces without opening tools or providers.
+    Capabilities {
+        #[arg(long, value_enum, default_value_t = OutputFormat::Json)]
+        output: OutputFormat,
+    },
     /// Capture an offline HTML/SVG/CSS/JS composition on an exact frame clock.
-    BrowserCompositionRender {
-        manifest: PathBuf,
-        #[arg(long)]
-        asset_root: PathBuf,
-        /// Chromium-compatible browser executable (Chrome, Edge, or Chromium).
-        #[arg(long)]
-        browser: PathBuf,
-        #[arg(long = "output")]
-        output_path: PathBuf,
-        /// Hide elements marked .reel-disclosure or data-reel-disclosure.
-        #[arg(long)]
-        clean_picture: bool,
-        /// Retain the exact captured PNG (single-frame compositions only).
-        #[arg(long)]
-        poster: Option<PathBuf>,
-        #[arg(long = "format", value_enum, default_value_t = OutputFormat::Text)]
-        output: OutputFormat,
-    },
+    BrowserCompositionRender(cli::browser::RenderArgs),
     /// Recheck browser inputs, frame lineage, and exact video duration.
-    BrowserCompositionCheck {
-        report: PathBuf,
-        #[arg(long)]
-        manifest: PathBuf,
-        #[arg(long)]
-        asset_root: PathBuf,
-        #[arg(long)]
-        video: PathBuf,
-        #[arg(long, value_enum, default_value_t = OutputFormat::Text)]
-        output: OutputFormat,
-    },
+    BrowserCompositionCheck(cli::browser::CheckArgs),
     /// Recommend readable singer notation while retaining the exact performance clock.
     SingerSheetCleanup {
         request: PathBuf,

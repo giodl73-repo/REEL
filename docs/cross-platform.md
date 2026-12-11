@@ -7,6 +7,11 @@ does not establish native retained custody or production adoption.
 
 ## Current surface
 
+`reel capabilities --output json` reports compiled platform surfaces without
+opening tools, repositories or caches. `guarded_tig_input_paths` describes
+compiled Windows support, not verified custody. External tools must still be
+supplied; `native_custody_verified` is always false for this metadata report.
+
 | Workflow | Windows | macOS / Linux | Evidence boundary |
 | --- | --- | --- | --- |
 | Manifest/scene planning and metadata contracts | Available | Available | Rust/source and contract checks |
@@ -130,3 +135,43 @@ observations and a qualified native Unix file-protection provider remain open.
 Native managed storage requires a separately reviewed upstream provider and
 consumer qualification. Keep those guarantees explicit; do not remove Windows
 guards or patch vendored SDK source to make an unsupported native route run.
+
+## Release packages
+
+The tagged release workflow now declares macOS alongside Windows and Linux.
+Each platform publishes a distinct ZIP containing `reel`, `reel-tig-scene`,
+`capabilities.json`, license notices and a README linking to platform-boundary
+documentation. macOS archive names
+include the actual runner architecture (`ARM64` or `X64`), rather than assuming
+the runner matches the local MacBook. This does not create a signed/notarized
+app, bundle FFmpeg or Chromium, or qualify native Unix custody. Hosted release
+qualification remains pending publication of these changes.
+
+## Cooperative animation revision regression
+
+With FFmpeg/FFprobe on PATH and an explicit Chromium-compatible executable:
+
+```sh
+REEL_TEST_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" \
+  cargo test --locked --features tig --test tig_inputs \
+  animation_revision::real_animation_revision_reuses_control_and_reopens_historical_tig_snapshot \
+  -- --ignored --exact
+```
+
+This synthetic test reads a small exact selected input through TIG's existing
+provider, captures moving browser actors on two independent frame clocks, and
+records owner-executed results through the changed-only planner. A revision
+rebuilds the affected lanes while preserving an unrelated control. A lost
+completion acknowledgement leaves the prior state unchanged; replay requests
+the same action identity and adopts the already rendered result without a
+second render. Archived TIG metadata reopens the historical selection without
+substituting the latest source. Browser receipts recheck each generated video.
+
+Recovery recomputes the plan in a separate CLI process and reuses the original
+result receipt. Historical metadata opens with the synthetic Git repository,
+records and definitions offline; exact historical payloads remain explicitly
+enrolled in the test-owned provider.
+
+This is a cooperative test-owned workflow, not a new cache engine, retained-job
+recovery service, bilingual speech/PCM acceptance, or a native custody claim.
+The producer SDK pin and the separate public SDK-adoption lane remain unchanged.

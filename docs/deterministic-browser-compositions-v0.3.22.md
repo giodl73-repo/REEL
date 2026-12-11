@@ -58,6 +58,40 @@ remaining RGBA pixels to have one stable hash. This catches unintended
 background or score re-rasterization while allowing the declared highlights to
 change.
 
+## Render admission limits
+
+The portable renderer checks resource limits before staging assets, allocating
+frame lineage or starting Chromium. Defaults are 18,000 frames, 8,294,400 pixels
+per frame (3840 x 2160), and 16 GiB of captured PNG storage. All limits must be
+positive. Larger jobs require an explicit operator-chosen budget:
+
+```text
+--max-frames 36000 --max-pixels-per-frame 8294400 --max-frame-storage-bytes 68719476736
+```
+
+Admission conservatively estimates the complete frame sequence using RGBA pixels,
+row filters, one percent encoding overhead and 64 KiB per frame. Actual PNG bytes
+are also checked cumulatively before each captured frame is written. Oversized
+jobs and arithmetic overflow refuse instead of attempting an unbounded allocation
+or capture. Rust callers can use `render_with_limits`; existing `render` callers
+use the defaults. The media manifest and receipt schemas are unchanged.
+
+This is a capture-storage budget, not a disk-space reservation or a bound on
+Chromium memory, staged source assets, browser profiles or encoded output. It
+does not change the separate native managed browser renderer's admission policy.
+
+The optional synthetic four-frame render/check test uses a fresh browser profile
+and temporary generated inputs. Set `REEL_TEST_BROWSER` to an explicit absolute
+Chromium-compatible executable and supply trusted FFmpeg/FFprobe on PATH:
+
+```text
+cargo test --locked --lib browser_composition::tests::admitted_browser_animation_renders_and_rechecks_within_capture_limits -- --ignored --exact
+```
+
+It exercises the portable file-URL path on macOS/Linux as well as the admitted
+capture, changing frames, encoding and receipt check. Native managed custody and
+creative acceptance remain separate.
+
 ## Render and verify
 
 ```powershell
@@ -91,8 +125,8 @@ creative selection, or publication approval.
 - CSS transitions, timers, random values, media playback, WebGL, and other
   autonomous browser behavior should not drive production state. Use the
   `reelframe` event.
-- The first implementation captures PNG frames before FFmpeg encoding; long or
-  high-resolution sequences require corresponding temporary disk capacity.
+- PNG frames are captured before FFmpeg encoding; long or high-resolution
+  sequences require an admitted capture budget and sufficient temporary space.
 
 ## Lossless single-frame assets
 
