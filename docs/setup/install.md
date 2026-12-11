@@ -59,6 +59,7 @@ come from the producing project.
 
 | Route | Requirements |
 | --- | --- |
+| Snapshot board previews | macOS/Linux, explicit pinned board and existing declared previews; no FFmpeg needed by the host. See [snapshot hosting](../board-snapshot-host.md). |
 | Local bilingual baseline render/check | Windows, macOS or Linux with explicit compatible FFmpeg/FFprobe paths; no native store or WSL setup. See [the rehearsal](../cross-platform.md). |
 | Legacy `reel` animatic/preview transport | FFmpeg/FFprobe; the legacy Windows adapter uses WSL, while Linux runs native programs. Use `reel render-doctor --output json` for that adapter. |
 | Native scene, album and episode operations | Explicit native FFmpeg/FFprobe paths and required capabilities, as specified by the operation/profile. The native runtime binds program identities rather than using the legacy WSL adapter. |

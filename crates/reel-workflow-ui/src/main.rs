@@ -12,7 +12,7 @@ fn run(args: &[String]) -> Result<()> {
     if args == ["capabilities"] {
         println!(
             "{}",
-            serde_json::json!({"metadata_check":true,"film_metadata_projection":true,"spoken_access_projection":true,"comic_reading_projection":true,"native_film_metadata_projection":cfg!(windows),"read_only_board":cfg!(windows),"lazy_previews":cfg!(windows),"journal_observations":cfg!(windows),"native_custody_verification":false,"job_execution":false,"selection":false})
+            serde_json::json!({"metadata_check":true,"snapshot_preview_hosting":cfg!(any(target_os = "macos", target_os = "linux")),"film_metadata_projection":true,"spoken_access_projection":true,"comic_reading_projection":true,"native_film_metadata_projection":cfg!(windows),"read_only_board":cfg!(windows),"lazy_previews":cfg!(windows),"journal_observations":cfg!(windows),"native_custody_verification":false,"job_execution":false,"selection":false})
         );
         return Ok(());
     }
@@ -28,6 +28,16 @@ fn run(args: &[String]) -> Result<()> {
             serde_json::json!({"ok":true,"metadata_checked":true,"preview_bytes_read":false})
         );
         return Ok(());
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    if let [command, path, pin, options @ ..] = args
+        && command == "serve-snapshot"
+    {
+        return reel_workflow_ui::snapshot_host::serve(
+            Path::new(path),
+            pin,
+            reel_workflow_ui::snapshot_host::Options::parse(options)?,
+        );
     }
     if let [command, book, review, receipt_pin, source_commit, output] = args
         && command == "project-comic"
@@ -164,7 +174,7 @@ fn main() -> std::process::ExitCode {
     if args == ["--help"] {
         println!(
             "reel-workflow-ui capabilities\nreel-workflow-ui project-film REQUEST SHA256 REPOSITORY NEW_BOARD\nreel-workflow-ui project-native-film REQUEST SHA256 PACKET NATIVE_PROFILE NEW_BOARD (Windows)\nreel-workflow-ui project-comic PREPARED_BOOK REVIEW_DIRECTORY RECEIPT_SHA256 SOURCE_COMMIT NEW_BOARD
-reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N]\nPortable metadata checks; Windows-owned read-only hosting. No job execution, selection, hydration or retirement."
+reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (Windows)\nreel-workflow-ui serve-snapshot BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (macOS/Linux)\nPortable metadata checks; Windows guarded hosting; macOS/Linux snapshot previews. No job execution, selection, hydration or retirement."
         );
         return std::process::ExitCode::SUCCESS;
     }
