@@ -61,7 +61,7 @@ tig-store = { path = "vendor/tig/crates/tig-store", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 cpal = { version = "=0.18.2", default-features = false, optional = true }
-windows = { version = "=0.62.2", optional = true, features = ["Win32_Foundation", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_System_SystemInformation", "Win32_System_Threading", "Wdk_System_SystemServices"] }
+windows = { version = "=0.62.2", optional = true, features = ["Win32_Foundation", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Performance", "Win32_System_SystemInformation", "Win32_System_Threading", "Wdk_System_SystemServices"] }
 
 [features]
 installation-native = ["dep:rtrb", "dep:cpal", "dep:windows", "dep:reel-assets"]
@@ -145,7 +145,7 @@ required-features = ["print"]
 
 [workspace]
 members = ["crates/reel-music", "crates/reel-assembly", "crates/reel-assets", "crates/reel-print", "crates/reel-publication", "crates/reel-workflow", "crates/reel-screenplay", "crates/reel-voice-design"]
-exclude = ["vendor/tig", "vendor/tig-workflow", "vendor/git-asset-capacity", "crates/reel-workflow-native"]
+exclude = ["vendor/tig", "vendor/tig-workflow", "vendor/git-asset-capacity", "crates/reel-workflow-native", "projects/perform"]
 resolver = "3"
 
 [dev-dependencies]
@@ -160,3 +160,8 @@ opt-level = 3
 
 [profile.test.package.sha2]
 opt-level = 3
+
+[[bin]]
+name = "reel-interactive"
+path = "src/bin/reel-interactive.rs"
+required-features = ["installation-native"]

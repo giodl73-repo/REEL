@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PERFORM — score workbench</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>.findings{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}.finding{background:#32291d;border:1px solid #80623d;color:#f0c68f;padding:.38rem .55rem;border-radius:5px;font-size:.76rem}</style>
+</head>
+<body>
+  <header class="topbar">
+    <div><span class="brand">PERFORM</span><span class="brand-detail">score · voice · evidence</span></div>
+    <span class="private">LOCAL REVIEW</span>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow">FIRST SONG / SCORE EVIDENCE</div>
+      <h1 id="title">Loading song…</h1>
+      <p id="subtitle"></p>
+      <div class="facts" id="facts"></div>
+      <div class="findings" id="findings"></div>
+    </section>
+    <section class="player card">
+      <div class="section-title"><h2>Listen on the recording clock</h2><span id="clock">00:00.00</span></div>
+      <div class="controls">
+        <label>Source <select id="mode"><option value="original">Original mix</option><option value="vocal">Isolated vocal</option><option value="backing">Exact backing</option></select></label>
+        <button id="play">Play passage</button><button id="stop">Stop</button>
+        <label class="wide">Position <input id="seek" type="range" min="0" max="1000" value="0"></label>
+      </div>
+      <audio id="audio" preload="metadata"></audio>
+      <p class="notice" id="audition-note" hidden></p>
+      <div class="legend"><span><i class="dot proposed"></i>source pitch proposal</span><span><i class="dot chosen"></i>edited candidate</span><span><i class="dot unknown"></i>unknown / withheld</span></div>
+    </section>
+    <section class="card" id="review-card" hidden>
+      <div class="section-title"><h2>Dry-vocal listening queue</h2><span id="review-count"></span></div>
+      <p class="notice">Short word slots and quiet continuations are machine prompts. Listen in context before changing a note. The pinned audition remains unchanged by candidate edits.</p>
+      <div class="review-list" id="review-list"></div>
+    </section>
+    <section class="card" id="source-pitch-card" hidden>
+      <div class="section-title"><h2>Source pitch review</h2><span id="source-pitch-count"></span></div>
+      <p class="notice" id="source-pitch-summary"></p>
+      <div class="page-controls"><label>Phrase <select id="source-pitch-phrase"><option value="">All flagged phrases</option></select></label><label>Listen to <select id="source-pitch-mode"><option value="vocal">Isolated source vocal</option><option value="original">Original mix</option></select></label></div>
+      <div class="review-list source-pitch-list" id="source-pitch-list"></div>
+    </section>
+    <section class="card" id="role-card" hidden>
+      <div class="section-title"><h2>Singer role by performed phrase</h2><span id="role-count"></span></div>
+      <p class="notice">Listen to each phrase before marking its singer lane. A saved lane is a score candidate, not a confirmed identity, voice-model permission, or approved singer. A phrase whose note crosses a boundary must be edited note by note.</p>
+      <div class="page-controls"><label>Listen to <select id="role-mode"><option value="original">Original mix</option><option value="vocal">Isolated source vocal</option></select></label><span id="role-message" role="status"></span></div>
+      <div class="role-list" id="role-list"></div>
+    </section>
+    <section class="score card">
+      <div class="section-title"><h2>Pitch evidence on recording clock</h2><span id="page-label"></span></div>
+      <p class="notice">Hollow notes are machine or written-score candidates. They are not approved melody notes. Click an event to inspect or propose an edit.</p>
+      <div class="page-controls"><button id="prev">← Earlier</button><button id="next">Later →</button><label>Window <select id="window"><option value="8" selected>8 seconds</option><option value="12">12 seconds</option><option value="24">24 seconds</option></select></label><label>Phrase <select id="phrase"><option value="">Choose phrase</option></select></label></div>
+      <div class="staff-wrap"><svg id="staff" role="img" aria-label="Candidate score notes on the recording clock"></svg></div>
+    </section>
+    <section class="written card" id="written-card" hidden>
+      <div class="section-title"><h2>Imported written score</h2><span id="written-status"></span></div>
+      <p class="notice">This MusicXML prints unpitched X notes where melody is withheld. Measure/beat rhythm and rests come from the imported score; the audio above follows recording seconds. Select a note to see the linked event.</p>
+      <div class="page-controls"><button id="score-prev">← Earlier measures</button><button id="score-next">Later measures →</button></div>
+      <div class="staff-wrap"><svg id="written-staff" role="img" aria-label="Imported MusicXML notes, rests, and lyrics by measure"></svg></div>
+    </section>
+    <section class="card" id="performance-card" hidden>
+      <div class="section-title"><h2 id="performance-title">Performance notes</h2><span id="performance-status"></span></div>
+      <p class="notice">These are the separate sung-note proposals. A note can link to several Spanish source events, or one source event can split across notes. All edits remain in a candidate file; no pitch, word, lane, or singer is approved here.</p>
+      <div id="preview-controls" class="page-controls" hidden><button type="button" id="render-preview">Render saved candidate</button><span id="preview-status" role="status">No candidate take loaded.</span></div>
+      <div class="workspace">
+        <div class="event-list">
+          <div class="table-wrap"><table><thead><tr><th>Clock</th><th>Word</th><th>MIDI</th><th>Source / vocal pitch</th><th>Lane</th><th>Source events</th></tr></thead><tbody id="performance-notes"></tbody></table></div>
+        </div>
+        <div class="inspector">
+          <div class="section-title"><h3>Performance note</h3><span id="performance-id">Select a note</span></div>
+          <p id="performance-empty">Choose a row to hear it and propose a correction.</p>
+          <form id="performance-form" hidden>
+            <div class="source-box" id="performance-source"></div>
+            <div class="form-grid">
+              <label>Pitch (MIDI)<input id="performance-pitch" type="number" min="0" max="127"></label>
+              <label>Singer lane<select id="performance-lane"><option value="unknown">Unknown</option><option value="male">Male</option><option value="female">Female</option><option value="chorus">Chorus</option><option value="duet">Duet</option></select></label>
+              <label>Start (seconds)<input id="performance-start" type="number" step="0.001"></label>
+              <label>End (seconds)<input id="performance-end" type="number" step="0.001"></label>
+              <label>English lyric<input id="performance-lyric" type="text"></label>
+              <label>Phonetic idea<input id="performance-phonetic" type="text" placeholder="voice-specific; not exported yet"></label>
+            </div>
+            <label>Review note<textarea id="performance-review-note" rows="3"></textarea></label>
+            <div class="form-actions"><button type="button" id="performance-hear">Hear source window</button><button type="submit">Save note candidate</button></div>
+            <div class="form-actions"><label>Move boundary after this note (ms)<input id="performance-boundary-ms" type="number" min="-500" max="500" step="10" value="120"></label><button type="button" id="performance-boundary-save">Save adjacent timing candidate</button></div>
+            <p class="notice">This moves time between this note and the next note in the same phrase and singer lane. Rust keeps their combined span fixed and refuses gaps, overlap, and short notes. Render again to hear the new candidate.</p>
+            <p id="performance-message" role="status"></p>
+          </form>
+          <div class="export"><a href="/api/score-candidate" download>Download performance-score candidate</a><p>The exported USTX uses saved candidate edits only when passed explicitly to the export command.</p></div>
+        </div>
+      </div>
+    </section>
+    <section class="workspace">
+      <div class="card event-list">
+        <div class="section-title"><h2>Performed events</h2><span id="count"></span></div>
+        <div class="table-wrap"><table><thead><tr><th>Time</th><th>Spanish</th><th>English draft</th><th>Score / vocal pitch</th><th>Voice</th></tr></thead><tbody id="events"></tbody></table></div>
+      </div>
+      <div class="card inspector">
+        <div class="section-title"><h2>Event inspector</h2><span id="event-id">Select an event</span></div>
+        <div id="empty">Select a note or row to inspect its source and propose a candidate. The imported event remains intact.</div>
+        <form id="form" hidden>
+          <div class="source-box" id="source-box"></div>
+          <div class="form-grid">
+            <label>Candidate pitch (MIDI)<input id="pitch" type="number" min="0" max="127" placeholder="unknown"></label>
+            <label>Singer lane<select id="lane"><option value="unknown">Unknown</option><option value="male">Male</option><option value="female">Female</option><option value="chorus">Chorus</option><option value="duet">Duet</option></select></label>
+            <label>Start (seconds)<input id="start" type="number" step="0.001"></label>
+            <label>End (seconds)<input id="end" type="number" step="0.001"></label>
+            <label>Spanish candidate<input id="spanish" type="text"></label>
+            <label>English draft<input id="english" type="text"></label>
+          </div>
+          <label>Review note<textarea id="note" rows="3" placeholder="Why this change? What remains uncertain?"></textarea></label>
+          <div class="form-actions"><button type="button" id="hear">Hear this event</button><button type="submit">Save candidate edits</button></div>
+          <p id="message" role="status"></p>
+        </form>
+        <div class="export"><a href="/api/candidate" download>Download candidate JSON</a><p>Edits are stored separately from the imported session. No score or lyric is promoted by this page.</p></div>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

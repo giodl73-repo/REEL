@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PERFORM external score source record v1",
+  "type": "object",
+  "required": ["schema", "title", "source_url", "license", "rights_evidence", "processing_scope", "score_sha256", "retrieved_utc"],
+  "properties": {
+    "schema": {"const": "perform.external-score-source.v1"},
+    "title": {"type": "string", "minLength": 1},
+    "source_url": {"type": "string", "pattern": "^https://"},
+    "source_page": {"type": "string", "pattern": "^https://"},
+    "rights_url": {"type": "string", "pattern": "^https://"},
+    "rights_evidence": {
+      "type": "object",
+      "required": ["sha256", "bytes", "cache_uri"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}
+      }
+    },
+    "license": {"const": "CC0-1.0"},
+    "processing_scope": {"const": "local-score-analysis"},
+    "score_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "download_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "source_mscz": {"type": "object"},
+    "full_converted_score": {"type": "object"},
+    "transformation": {"type": "string"},
+    "retrieved_utc": {"type": "string", "format": "date-time"},
+    "notes": {"type": "string"}
+  },
+  "additionalProperties": false
+}

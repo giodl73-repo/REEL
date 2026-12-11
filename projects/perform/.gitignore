@@ -1,0 +1,13 @@
+# Private media, models and generated outputs never belong in this repository.
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+target/
+dist/
+.venv/
+__pycache__/

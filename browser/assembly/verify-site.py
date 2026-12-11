@@ -26,7 +26,7 @@ assert sha((site/'pkg/reel_assembly_workbench_bg.wasm').read_bytes())==proof['wa
 with zipfile.ZipFile(site/'source.zip') as archive:
  pins=read('source-files.json');expected={'REEL-source/'+p['path']:p for p in pins}
  assert len(expected)==len(pins) and set(archive.namelist())==set(expected)
- git_paths=subprocess.check_output(['git','ls-tree','-r','--name-only',args.commit],cwd=pathlib.Path(__file__).resolve().parents[2]).decode().splitlines()
+ git_paths=[p for p in subprocess.check_output(['git','ls-tree','-rz','--name-only',args.commit],cwd=pathlib.Path(__file__).resolve().parents[2]).decode('utf-8').split('\0') if p]
  assert set(git_paths)=={p['path'] for p in pins}
  blobs=read_git_blobs(pathlib.Path(__file__).resolve().parents[2],args.commit,git_paths)
  for name,record in expected.items():

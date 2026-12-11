@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/giodl73-repo/PERFORM/schemas/performance-score-candidate-v1.schema.json",
+  "title": "PERFORM performance score candidate V1",
+  "type": "object",
+  "required": ["schema", "score_id", "score_sha256", "edits"],
+  "properties": {
+    "schema": {"const": "perform.performance-score-candidate.v1"},
+    "score_id": {"type": "string"},
+    "score_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "edits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "pitch": {"type": "integer", "minimum": 0, "maximum": 127},
+          "start": {"type": "number", "minimum": 0},
+          "end": {"type": "number", "minimum": 0},
+          "lyric": {"type": "string", "minLength": 1, "maxLength": 500},
+          "lane": {"enum": ["unknown", "male", "female", "chorus", "duet"]},
+          "phonetic_hint": {"type": "string", "maxLength": 500},
+          "review_note": {"type": "string", "maxLength": 500}
+        }
+      }
+    }
+  }
+}

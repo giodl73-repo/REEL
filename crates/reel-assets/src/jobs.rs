@@ -16,7 +16,7 @@ use std::{
 };
 mod adapters;
 mod salvage;
-pub use salvage::{Salvage, salvage_admitted};
+pub use salvage::{Salvage, quiescent_workspace, salvage_admitted};
 mod workspace_snapshot;
 pub use workspace_snapshot::{WorkspaceDirectory, open_workspace_directory};
 pub use workspace_snapshot::{WorkspaceEntry, WorkspaceSnapshot, snapshot_owned_workspace};
@@ -28,6 +28,31 @@ fn step_timeout_limit_default() -> u64 {
 pub use adapters::{
     ResourceAuthority, ResourceRole, RetainedJob, RetainedObject, RetentionSink, RunContext,
 };
+
+/// Execution failed and the runner left this owned job available for recovery.
+#[derive(Debug)]
+pub struct WorkspacePreserved {
+    job_id: String,
+    cause: String,
+}
+
+impl WorkspacePreserved {
+    pub fn job_id(&self) -> &str {
+        &self.job_id
+    }
+}
+
+impl std::fmt::Display for WorkspacePreserved {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}; staging for job {} preserved for recovery",
+            self.cause, self.job_id
+        )
+    }
+}
+
+impl std::error::Error for WorkspacePreserved {}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -78,6 +103,9 @@ struct Job {
     /// Explicit diagnostics exception; normal jobs publish and retire their workspace.
     #[serde(default)]
     retain_workspace: bool,
+    /// Keep interrupted staging available for an explicitly authorized recovery.
+    #[serde(default)]
+    preserve_workspace_on_failure: bool,
     /// Native no-clobber producers create their own new output directories.
     #[serde(default = "prepare_output_parents_default")]
     prepare_output_parents: bool,
@@ -282,11 +310,7 @@ pub fn run(root: &Path, manifest: &Path) -> Result<Value> {
 
 /// Explicit continuation of a trusted native recipe using registered checkpoints.
 pub fn resume(root: &Path, manifest: &Path, checkpoint: &Path) -> Result<Value> {
-    let seed = resume::Seed::read(checkpoint)?;
-    if seed.evidence_key() != "checkpoint_resume" {
-        return Err("Checkpoint resume requires a resume descriptor".into());
-    }
-    run_seeded(root, manifest, Some(seed))
+    run_seeded(root, manifest, Some(resume_descriptor(checkpoint)?))
 }
 
 pub fn run_with_execution_window(root: &Path, manifest: &Path, policy: &Path) -> Result<Value> {
@@ -318,13 +342,47 @@ fn run_seeded(root: &Path, manifest: &Path, seed: Option<resume::Seed>) -> Resul
 /// Run the same budgeted/contained lifecycle under explicit trusted project ports.
 /// No catalog lookup or registry registration occurs unless the supplied ports do it.
 pub fn run_admitted(root: &Path, manifest: &Path, context: &mut RunContext<'_>) -> Result<Value> {
+    run_admitted_seeded(root, manifest, None, context)
+}
+
+/// Continue an exact recipe under the caller's admitted checkpoint authority.
+/// The authority must admit the recipe, descriptor and every checkpoint pin.
+/// The retention sink owns the outcome before workspace retirement.
+pub fn resume_admitted(
+    root: &Path,
+    manifest: &Path,
+    checkpoint: &Path,
+    context: &mut RunContext<'_>,
+) -> Result<Value> {
+    run_admitted_seeded(
+        root,
+        manifest,
+        Some(resume_descriptor(checkpoint)?),
+        context,
+    )
+}
+
+fn resume_descriptor(checkpoint: &Path) -> Result<resume::Seed> {
+    let seed = resume::Seed::read(checkpoint)?;
+    if seed.evidence_key() != "checkpoint_resume" {
+        return Err("Checkpoint resume requires a resume descriptor".into());
+    }
+    Ok(seed)
+}
+
+fn run_admitted_seeded(
+    root: &Path,
+    manifest: &Path,
+    seed: Option<resume::Seed>,
+    context: &mut RunContext<'_>,
+) -> Result<Value> {
     let (bytes, job) = read_job(manifest)?;
     crate::validate_roots(
         &context.config.cache_roots,
         false,
         &context.config.path_policy,
     )?;
-    run_loaded(root, bytes, job, None, context)
+    run_loaded(root, bytes, job, seed, context)
 }
 fn read_job(manifest: &Path) -> Result<(Vec<u8>, Job)> {
     let mut bytes = Vec::new();
@@ -596,6 +654,12 @@ fn run_loaded(
             if job.retain_workspace {
                 return Err(error);
             }
+            if job.preserve_workspace_on_failure {
+                return Err(Box::new(WorkspacePreserved {
+                    job_id: reservation.id.clone(),
+                    cause: error.to_string(),
+                }));
+            }
             let mut failure = json!({"schema":"reel.failed-job-result.v1","job_id":reservation.id,
                 "manifest_sha256":format!("{:x}",Sha256::digest(&bytes)),"error":error.to_string(),"outputs":{},
                 "creative_authority":"not-granted-by-this-receipt"});
@@ -783,7 +847,12 @@ mod process;
 /// This is an admission ceiling, not a default or a reservation of host memory.
 pub const MAX_QUIET_CHILD_MEMORY_BYTES: u64 = 24 * 1024 * 1024 * 1024;
 #[cfg(windows)]
-pub use process::{QuietLimits, run_quiet};
+pub use process::{BorrowedPseudoConsole, run_pseudoconsole_observed};
+#[cfg(windows)]
+pub use process::{
+    QuietEvent, QuietLimits, QuietProcess, current_peak_working_set_bytes, run_quiet,
+    run_quiet_observed,
+};
 
 #[cfg(not(windows))]
 mod process {

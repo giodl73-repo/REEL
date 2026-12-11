@@ -1,0 +1,35 @@
+{
+  "schema": "portfolio.project-catalog.v1",
+  "portfolio": "reel",
+  "membership_contract": { "schema": "charter.project-membership.v1" },
+  "projects": [
+    {
+      "id": "PROSE",
+      "label": "Writing and review",
+      "path": "projects/prose",
+      "source": "https://github.com/giodl73-repo/REEL/tree/main/projects/prose",
+      "workbench": null
+    },
+    {
+      "id": "SCENE",
+      "label": "Visualization",
+      "path": "projects/scene",
+      "source": "https://github.com/giodl73-repo/REEL/tree/main/projects/scene",
+      "workbench": null
+    },
+    {
+      "id": "SCORE",
+      "label": "Music production",
+      "path": "projects/score",
+      "source": "https://github.com/giodl73-repo/REEL/tree/main/projects/score",
+      "workbench": null
+    },
+    {
+      "id": "PERFORM",
+      "label": "Singing performance and take review",
+      "path": "projects/perform",
+      "source": "https://github.com/giodl73-repo/REEL/tree/main/projects/perform",
+      "workbench": null
+    }
+  ]
+}

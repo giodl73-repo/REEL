@@ -1,9 +1,20 @@
 # REEL
 
-**A framework for authoring, producing and verifying media.** REEL brings story,
-animation, voice, sound, music and editing into versioned production workflows.
-Describe creative intent in declarative controls, compile exact production jobs,
-render through explicit tools and check the resulting pictures and sound.
+What has to change when you replace one cel in an episode? Which dialogue,
+sound, and pictures can you keep? REEL is a framework for authoring, producing,
+and checking media. It keeps the pieces of a production connected so you can
+make a revision, see what it affects, and recover an earlier edition.
+
+<a href="https://giodl73-repo.github.io/REEL/assembly/"><img src="docs/images/assembly-workbench.png" alt="REEL assembly workbench showing the calculated dependency report and lock observations for an authored episode example" width="600"></a>
+
+*Open the assembly workbench, load the authored example, and choose
+**Inspect graph** to see the pieces the episode depends on.*
+
+Start with the [project catalog](projects/README.md) for PROSE, SCENE, SCORE,
+and PERFORM, or follow the [episode walkthrough](docs/guides/episodes-and-languages.md)
+to see how a scene, its dialogue, and its pictures come together.
+
+[Project integration](PROJECT_INTEGRATION.md) · [Review roles](.roles/ROLE.md) · [License and source rights](LICENSE.md)
 
 The framework supports illustrated series, music videos and longer programmes,
 trailers and explainers, songs and albums, scores and bilingual print collections.
@@ -29,6 +40,7 @@ editions and a finished programme to its source and review evidence.
 | [Animation and picture](docs/guides/animation-and-effects.md) | Cels, semantic triggers for picture changes, exposure sheets, sprite choreography, camera tracks, VFX and frame-clock SVG/browser compositions |
 | [Voice and sound](docs/guides/voice-and-sound.md) | Dialogue/narration cues, selected performances and phrase alignment; Sonic effects, dialogue/score mixing, dynamic EQ and audio stems |
 | [Music](docs/guides/music-and-albums.md) | Local generation adapters, auditions and repair, editable note/lyric models, arrangement and score workflows, album mastering and companion videos |
+| [Spoken programmes](docs/media-expansion-compatibility.md) | Reuse authored modules across technical, executive and language editions, with checked audio and transcripts for reading, lessons, visual companions, offline playback and branching demos |
 | [Comic layers](docs/guides/comic-layers.md) | Editable artwork and lettering, panel/reading order and issue editions; publication adapters are in active workflow development |
 | [Languages and publishing](docs/guides/editions-and-delivery.md) | Shared pictures with language-local performances, captions, chapters, print collections, source and delivery histories |
 | [Production engineering](docs/guides/assets-and-revisions.md) | Exact input/runtime pins, dependency-aware change planning, bounded managed jobs, retained recovery, independent frame/sample checks and git-asset integration |
@@ -283,3 +295,5 @@ Software, scripts, tests, configuration and ordinary software documentation are
 MIT-licensed. Original non-software content is CC BY-NC 4.0; commercial use of
 that content requires separate written permission. Third-party material retains
 its own terms. See [LICENSE](LICENSE).
+
+[Consolidated project catalog](projects/README.md)

@@ -79,6 +79,12 @@ preview bindings.
 | `media` | Explicit preview bindings in the board format above; files need not be available during metadata projection |
 | `tasks` | Optional existing watches; each output's `unit_id` is the source shared event's semantic ID |
 
+A watched output can specify `cue: {id, language}` in place of `unit_id`.
+The cue must exist in that language, and the journal packet must name the same
+language. Returned WAV or MP3 files appear as unselected recordings under the
+cue in the Cue sheet. Audition uses a separate player and leaves the selected
+take, timing, and semantic markers intact.
+
 Unit order comes from shared scene events; story and C IDs come from the existing
 inspection identities. Versions retain each language's exact selected subject.
 Intervals end at the next cel in the same cue or that cue's end, preserving the
@@ -155,3 +161,18 @@ Native preview-provider integration, complete multi-scene project projection, ad
 music/effects/review-film shelves and W4 issue/fix/rebuild actions remain separate
 work. Generic git-asset registration/guarded preview requirements are tracked in
 [git-asset #75](https://github.com/giodl73-repo/git-asset/issues/75).
+
+### Comic reading board
+
+Use the prepared book control and the pinned receipt from its completed local
+reading copy. Supply the source commit associated with that book selection.
+
+```powershell
+reel-workflow-ui project-comic PREPARED_BOOK REVIEW_DIRECTORY RECEIPT_SHA256 SOURCE_COMMIT NEW_BOARD
+```
+
+The projection checks the ordered page identities and reading-image and SVG pins
+against both controls. The board shows page previews and lets you copy a page,
+panel, or lettering review reference. It checks preview bytes when opened. The
+source commit is a caller-supplied label. Approval and Git-asset custody are
+separate from this board projection.

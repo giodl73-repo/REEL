@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PERFORM word clock comparison job v1",
+  "type": "object",
+  "required": ["schema", "minimum_reference_songs", "review_share_difference", "sources"],
+  "properties": {
+    "schema": {"const": "perform.word-clock-comparison-job.v1"},
+    "minimum_reference_songs": {"type": "integer", "minimum": 2},
+    "review_share_difference": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+    "sources": {
+      "type": "array", "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "set"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "role": {"enum": ["target", "reference"]},
+          "set": {"$ref": "#/$defs/asset"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "required": ["sha256", "bytes", "cache_uri"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "cache_uri": {"type": "string", "pattern": "^cache://sha256/[0-9a-f]{64}$"}
+      }
+    }
+  },
+  "additionalProperties": false
+}

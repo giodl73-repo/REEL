@@ -11,7 +11,12 @@ enum Operation {
     /// Freeze/reopen committed generic job metadata in existing stores; no adoption.
     CaptureFrozen { profile: PathBuf, output: PathBuf },
     /// Replay an already enrolled generic job; no setup, source adoption or media claim.
-    RunFrozen { profile: PathBuf },
+    RunFrozen {
+        profile: PathBuf,
+        /// Resume from a descriptor already enrolled as evidence for this job.
+        #[arg(long)]
+        checkpoint: Option<PathBuf>,
+    },
     /// Inspect a declared generation basis; no model execution or primary reads.
     InspectGeneration { profile: PathBuf, output: PathBuf },
     /// Inspect a declared generator set and order blocked/catch-up advice.
@@ -34,6 +39,22 @@ enum Operation {
     },
     /// Verify retained components and assemble an episode in admitted scratch.
     RunEpisode { profile: PathBuf },
+    /// Inspect a checked interrupted episode prefix for retention and replay.
+    DescribeEpisodeResume {
+        profile: PathBuf,
+        inspection: PathBuf,
+    },
+    /// Retain an interrupted episode's verified checkpoint evidence.
+    RetainEpisodeResume {
+        profile: PathBuf,
+        inspection: PathBuf,
+    },
+    /// Resume an interrupted episode from a retained checkpoint.
+    ResumeEpisode {
+        profile: PathBuf,
+        inspection: PathBuf,
+        retained: PathBuf,
+    },
     /// Verify retained components against primaries without assembling an episode.
     VerifyEpisode { profile: PathBuf },
     /// Freeze/read back complete episode resources without adopting or rendering.
@@ -95,6 +116,8 @@ enum Operation {
     CheckStores { bindings: PathBuf },
     /// Freeze and read back a committed scene/episode into a private fragment.
     CaptureContext { profile: PathBuf, output: PathBuf },
+    /// Preview native capture metadata node/byte demand without writing the store.
+    InspectCaptureBudget { profile: PathBuf, output: PathBuf },
     /// Adopt planned resources, render in bounded scratch and retain exact results.
     Run { profile: PathBuf },
     /// Run a bounded planning job and retain its output contract; no media render.
@@ -122,6 +145,7 @@ fn main() -> ExitCode {
     let episode_job = matches!(
         &operation,
         Operation::RunEpisode { .. }
+            | Operation::ResumeEpisode { .. }
             | Operation::VerifyEpisode { .. }
             | Operation::RunFrozen { .. }
     );
@@ -129,7 +153,13 @@ fn main() -> ExitCode {
         Operation::CaptureFrozen { profile, output } => {
             reel::tig_frozen_job_cli::capture(&profile, &output)
         }
-        Operation::RunFrozen { profile } => reel::tig_frozen_job_cli::run(&profile),
+        Operation::InspectCaptureBudget { profile, output } => {
+            reel::tig_native_job_cli::inspect_capture_budget(&profile, &output)
+        }
+        Operation::RunFrozen {
+            profile,
+            checkpoint,
+        } => reel::tig_frozen_job_cli::run_with_checkpoint(&profile, checkpoint.as_deref()),
         Operation::InspectGeneration { profile, output } => {
             reel::tig_generation::inspect(&profile, &output)
         }
@@ -145,6 +175,19 @@ fn main() -> ExitCode {
             reel::tig_job_runner::retire_workspace(&profile, apply)
         }
         Operation::RunEpisode { profile } => reel::tig_episode_cli::run(&profile),
+        Operation::DescribeEpisodeResume {
+            profile,
+            inspection,
+        } => reel::tig_episode_cli::describe_resume(&profile, &inspection),
+        Operation::RetainEpisodeResume {
+            profile,
+            inspection,
+        } => reel::tig_episode_cli::retain_resume(&profile, &inspection),
+        Operation::ResumeEpisode {
+            profile,
+            inspection,
+            retained,
+        } => reel::tig_episode_cli::resume_episode(&profile, &inspection, &retained),
         Operation::VerifyEpisode { profile } => reel::tig_episode_cli::verify_components(&profile),
         Operation::PrepareEpisode { profile, output } => {
             reel::tig_episode_cli::prepare(&profile, &output)
