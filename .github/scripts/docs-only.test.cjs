@@ -48,17 +48,19 @@ test('actual required-check gates reject classifier and qualification failures',
     for (const [CLASSIFICATION, DOCS_ONLY, QUALIFICATION, passes] of cases) {
       const result = spawnSync(bash, ['-e', '-c', script], {
         env: { ...process.env, CLASSIFICATION, DOCS_ONLY, QUALIFICATION,
-          HTTP_QUALIFICATION: QUALIFICATION, UI_QUALIFICATION: QUALIFICATION }, encoding: 'utf8',
+          HTTP_QUALIFICATION: QUALIFICATION, UI_QUALIFICATION: QUALIFICATION,
+          PORTABLE_QUALIFICATION: QUALIFICATION }, encoding: 'utf8',
       });
       assert.ifError(result.error);
       assert.equal(result.status === 0, passes, `${CLASSIFICATION}/${DOCS_ONLY}/${QUALIFICATION}`);
     }
     if (index === 0) {
-      for (const dependency of ['HTTP_QUALIFICATION', 'UI_QUALIFICATION']) {
+      for (const dependency of ['HTTP_QUALIFICATION', 'UI_QUALIFICATION', 'PORTABLE_QUALIFICATION']) {
         for (const outcome of ['failure', 'cancelled', 'skipped', '']) {
           const result = spawnSync(bash, ['-e', '-c', script], {
             env: { ...process.env, CLASSIFICATION: 'success', DOCS_ONLY: 'false',
               QUALIFICATION: 'success', HTTP_QUALIFICATION: 'success', UI_QUALIFICATION: 'success',
+              PORTABLE_QUALIFICATION: 'success',
               [dependency]: outcome }, encoding: 'utf8',
           });
           assert.ifError(result.error);

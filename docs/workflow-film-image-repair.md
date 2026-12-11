@@ -68,8 +68,13 @@ Only the new candidate task is dispatchable in its exported plan. The old consum
 plan is unchanged. The impact is a required rebuild list, not a plan that silently
 reuses stale precomputed controls or parent outputs. After candidate review,
 explicit baseline-checked selection/control edits and observed parent-result
-bindings must produce the corrected consumers. Their execution, exact approval
-decisions, native retention and owned adoption remain separate open gates.
+bindings must produce the corrected consumers. The
+[native rebuild binder/dispatcher](workflow-native-film-rebuild.md),
+[retained image-selection adapter](reviews/workflow-image-selection-review.md)
+and [protected repair qualification](reviews/workflow-protected-film-repair-review.md)
+now cover separate parts of that lifecycle. The integrated bilingual execution,
+exact approval decisions and owned adoption remain open in the
+[review checklist](review-readiness.md#bounded-demo-acceptance).
 Old approval subjects are not transferred to the candidate. Existing and partial
 export destinations refuse and remain untouched; reuse the original generated
 work/attempt rather than creating a new provider effect on uncertainty.
