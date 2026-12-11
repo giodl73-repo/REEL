@@ -73,5 +73,7 @@ test('portable media and board checks cover all desktop runners and feed require
   assert.match(portable, /local_render_checks_actual_bilingual_pixels_pcm_and_independent_clocks -- --ignored --exact/);
   assert.match(portable, /Get-Command ffmpeg -ErrorAction Stop/);
   assert.match(portable, /Get-Command ffprobe -ErrorAction Stop/);
+  assert.match(portable, /if: runner\.os != 'macOS'\n\s+uses: AnimMouse\/setup-ffmpeg@/);
+  assert.match(portable, /if: runner\.os == 'macOS'\n\s+run: bash \.github\/scripts\/install-macos-ffmpeg\.sh/);
   assert.match(source.slice(0,source.indexOf('\n  rust-tests:')), /needs: \[[^\]]*portable-workflow-tests\]/);
 });
