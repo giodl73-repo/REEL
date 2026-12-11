@@ -10,9 +10,12 @@ The dated [review baseline](review-readiness.md) records current source/PR state
 exact SDK/runtime combinations and the open synthetic bilingual revision checks.
 
 The [cross-platform local workflow](cross-platform.md) adds an actual bilingual
-render/check rehearsal and portable board metadata checks. Windows-native
-retention/hosting remain separate routes; the new macOS CI matrix requires its
-own hosted results before claiming cross-platform qualification there.
+render/check rehearsal and portable board metadata checks, qualified on all
+three desktop CI platforms at `840cceb6`. A subsequent local-only
+[snapshot host](board-snapshot-host.md) adds macOS/Linux image/audio previews
+with bounded verified buffers and explicit snapshot labels. Its browser and
+hosted qualification remain separate. Windows-native retention/hosting retain
+their existing guarded routes.
 
 ## Media format expansion plan
 

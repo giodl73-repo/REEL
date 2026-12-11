@@ -5,6 +5,10 @@ pub mod film;
 #[cfg(windows)]
 pub mod host;
 pub mod model;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod snapshot;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+pub mod snapshot_host;
 pub mod spoken;
 pub use model::*;
 use reel_workflow::{Error, ErrorKind};

@@ -13,7 +13,8 @@ does not establish native retained custody or production adoption.
 | Bilingual fixture input generation | Available | Available | Exact generated input hashes and independent clocks |
 | Local bilingual render/check | Available | Available | Explicit FFmpeg/FFprobe, decoded pictures and PCM; cooperative owned files |
 | `reel-workflow-ui check` | Existing guarded file check | Bounded pinned metadata snapshot | No preview/journal reads or custody claim |
-| Workflow board `serve` and live previews | Existing Windows host | Platform host work remains open | Native guard requirements remain in effect |
+| Guarded board `serve` and live journal previews | Existing Windows host | Not available | Native guard requirements remain in effect |
+| Board `serve-snapshot` previews | Use existing guarded route | Local snapshot implementation | Verified private buffers, no live journals or native custody |
 | Managed annex jobs, retained close and contained workers | Existing qualified Windows routes | Native provider qualification remains open | No fallback from a refused native guard to cooperative files |
 
 ## Render the baseline on this host
@@ -65,8 +66,11 @@ held file type. A Unix-only direct `libc` dependency reuses the already locked
 crate version; no vendored SDK source or SDK revision changes.
 Referenced previews and journals can be unavailable: checking metadata opens none
 of them. This grants no ongoing namespace protection. Windows keeps its original
-guarded loader. Hosting/preview capabilities continue to report their actual
-platform support, and `serve` stays Windows-only in this slice.
+guarded loader. Hosting/preview capabilities report their actual platform
+support. `serve` stays Windows-only; the separate [snapshot host](board-snapshot-host.md)
+now provides macOS/Linux image/audio previews with a 256 MiB aggregate payload
+bound. It freezes metadata, verifies previews before serving and explicitly
+disables live journal observations without changing the Windows guards.
 
 ## Qualification and CI
 
@@ -89,7 +93,13 @@ macOS. Both macOS executable versions must match before exposing their paths;
 the unavailable OSXExperts download is not used or silently substituted.
 The actual executable versions and hashes are
 recorded by the rehearsal, rather than assuming different distributions match.
-Hosted execution of the new matrix remains required after review.
+At baseline head `840cceb6`, [all 25 CI jobs passed](https://github.com/giodl73-repo/REEL/actions/runs/46440968051),
+including portable media and board checks on all three platforms; [assembly qualification also
+passed](https://github.com/giodl73-repo/REEL/actions/runs/46440968672).
+The recorded media versions were n8.1.3-1018-g945159fc5b-20261130 on Linux/Windows
+and 9.1 on macOS. Those results qualify that head, separately from the later
+local-only snapshot-host implementation. Hosted snapshot-host qualification
+remains pending publication and review.
 
 Local verification on macOS arm64 used Rust/Cargo 1.99.1 and temporary native
 FFmpeg/FFprobe executables reporting 6.0. All three scenes rendered; independent
@@ -102,7 +112,7 @@ The local native suite passed 30 ordinary tests plus the explicit actual-media
 test; the UI suite passed 11 tests. Both affected workspaces passed strict
 Clippy and formatting checks. The 12 CI-script tests, workflow actionlint and
 documentation link/anchor checks passed. These local results do not replace
-the pending hosted matrix.
+hosted results for a different source head.
 
 Technical checklist review used the editor and sound-designer lenses: the
 decoded cut pictures match each independent language clock, and decoded D/mix
@@ -113,8 +123,10 @@ and output records, false adoption/selection fields and no vendored SDK edits.
 
 ## Further platform work
 
-The next host layer is a macOS/Linux preview provider with explicit immutable
-snapshot or qualified Unix file-protection semantics and bounded serving memory.
+The local macOS/Linux snapshot host implements the next preview layer with
+immutable buffers and bounded serving memory. Its browser and hosted
+qualification remain separate from local HTTP checks. Live Unix journal
+observations and a qualified native Unix file-protection provider remain open.
 Native managed storage requires a separately reviewed upstream provider and
 consumer qualification. Keep those guarantees explicit; do not remove Windows
 guards or patch vendored SDK source to make an unsupported native route run.

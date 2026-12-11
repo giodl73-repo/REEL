@@ -14,9 +14,10 @@ reel-workflow-ui project-film REQUEST.json RAW_SHA256 REPOSITORY NEW_BOARD.json
 reel-workflow-ui project-native-film REQUEST.json RAW_SHA256 PACKET.json NATIVE_PROFILE.json NEW_BOARD.json
 reel-workflow-ui check BOARD.json RAW_SHA256
 reel-workflow-ui serve BOARD.json RAW_SHA256 --open
+reel-workflow-ui serve-snapshot BOARD.json RAW_SHA256 --open
 ```
 
-The owned host is Windows-only; declaration validation and the `check` command
+The guarded `serve` host is Windows-only; declaration validation and the `check` command
 are portable. `check` reads bounded pinned metadata, not media; macOS/Linux use
 an in-memory snapshot and Windows preserves its guarded loader. The check grants
 no ongoing namespace or byte-custody protection. `serve` starts an explicit loopback listener with a random
@@ -24,6 +25,16 @@ capability URL. Opening the browser requires `--open`. Defaults are a 15-minute
 idle timeout and six-hour maximum; `--idle-seconds` and `--max-seconds` are explicit
 bounded settings. Closing the viewer does not cancel work, release protection or
 retire scratch. Keep its URL and source manifest private.
+
+On macOS/Linux, `serve-snapshot` starts a separate explicit loopback host using
+the same board UI and declared previews. It loads pinned metadata once, then
+verifies each requested preview into a private immutable buffer before serving
+any bytes. It never opens workflow journals. The UI labels these sessions
+**Snapshot view. Reopen to load changes.** Declared journal watches display as
+not observed; declared selected/historical/candidate versions remain intact.
+See the [snapshot host contract](../../docs/board-snapshot-host.md) for commands,
+resource bounds, failure behavior and qualification limits. Windows `serve`
+continues to use its original guarded file provider and live observations.
 
 ## What the board shows
 
@@ -109,6 +120,9 @@ complete episode assembly, project adoption or native previews.
 Preview files open lazily, verify SHA-256/length in bounded chunks and support
 GET/HEAD and byte ranges through shared `reel-assets::loopback` transport. Windows
 ordinary-file/directory guards and retained read handles prevent namespace swaps.
+The macOS/Linux snapshot route instead serves only the verified buffer; changes
+to the source afterward cannot change those response bytes. It provides no
+ongoing namespace protection or native retained custody.
 No directory listing, native acquisition, hydration, upload or cache engine runs.
 This local file provider does not establish native record-to-leaf custody.
 
@@ -119,6 +133,9 @@ limited to 128 MiB and declared preview bytes to 64 GiB. These are **viewer** li
 they do not redefine film/master limits or qualify episode-scale assembly.
 PNG/JPEG/WebP, WAV/MP3 and MP4 routes are permitted; this board renders image
 versions and audio cues. SVG/HTML payloads are not executed as media.
+Snapshot hosting additionally limits total preview payload to 256 MiB across
+loading, cached and actively served buffers. It refuses temporary pressure with
+503 instead of duplicating full buffers or evicting an active snapshot.
 
 ## Synthetic walkthrough
 
@@ -158,6 +175,15 @@ The existing editor-host regression tests cover the extracted shared transport.
 Desktop/narrow visual and browser playback acceptance remain required: the
 available browser host was unavailable during author qualification. This slice
 is not ready for production adoption based only on these protocol tests.
+
+macOS/Linux snapshot tests use the same synthetic artwork and independent ES/EN
+tones. They check actual HTTP bodies, stable in-flight responses during source
+replacement, alias/nonregular-file refusal, budget reservations, duplicate
+requests, overload recovery, deadlines and metadata privacy. The existing
+three-platform UI CI matrix discovers these Unix tests through `--all-targets`;
+Windows continues to run its guarded-host tests. Local protocol evidence does
+not establish browser layout/audio acceptance or hosted qualification of a new
+unpublished head.
 
 Native preview-provider integration, complete multi-scene project projection, additional
 music/effects/review-film shelves and W4 issue/fix/rebuild actions remain separate
