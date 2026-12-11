@@ -23,6 +23,12 @@ mod image_selection_cases;
 mod upstream_cases;
 
 #[cfg(all(windows, feature = "film"))]
+#[path = "support/bilingual_baseline.rs"]
+mod bilingual_baseline;
+#[cfg(all(windows, feature = "film"))]
+#[path = "support/bilingual_native.rs"]
+mod bilingual_native;
+#[cfg(all(windows, feature = "film"))]
 #[path = "support/film_controls.rs"]
 mod film_control_cases;
 #[cfg(all(windows, feature = "film"))]
@@ -74,6 +80,14 @@ fn native_film_case_with_parent(
     large: bool,
     parent: Option<reel_workflow_native::upstream::ParentControl>,
 ) {
+    native_film_case_config(large, parent, None);
+}
+#[cfg(all(windows, feature = "film"))]
+fn native_film_case_config(
+    large: bool,
+    parent: Option<reel_workflow_native::upstream::ParentControl>,
+    baseline: Option<(bilingual_baseline::Lane, &Path)>,
+) {
     use reel_workflow_native::{admission::Prepared, film_inputs::Programs, film_task};
     let value: serde_json::Value = serde_json::from_slice(
         &fs::read(
@@ -92,10 +106,14 @@ fn native_film_case_with_parent(
             bytes: raw.len() as u64,
         }
     };
-    let evidence = PathBuf::from(
-        std::env::var_os("REEL_NATIVE_FILM_EVIDENCE")
-            .expect("Set a NEW evidence directory; original roots are preserved"),
-    );
+    let evidence = baseline
+        .map(|(_, root)| root.to_owned())
+        .unwrap_or_else(|| {
+            PathBuf::from(
+                std::env::var_os("REEL_NATIVE_FILM_EVIDENCE")
+                    .expect("Set a NEW evidence directory; original roots are preserved"),
+            )
+        });
     assert!(evidence.is_absolute());
     fs::create_dir(&evidence).unwrap();
     fs::copy(
@@ -123,7 +141,12 @@ fn native_film_case_with_parent(
     let root = fixture.temp.path();
     let local = evidence.join("local");
     fs::create_dir(&local).unwrap();
-    if large {
+    if let Some((lane, _)) = baseline {
+        assert!(!large && parent.is_none());
+        bilingual_baseline::create(&local, lane);
+        bilingual_baseline::check(&local, lane);
+        fixture.packet.task.language = Some(lane.language.into());
+    } else if large {
         film_job::fixture_mode(&local, true);
     } else {
         film_job::fixture(&local);
@@ -186,8 +209,20 @@ fn native_film_case_with_parent(
             } else {
                 16 * 1024 * 1024
             },
-            frames: if large { 256 } else { 24 },
-            samples: if large { 480000 } else { 48000 },
+            frames: if large {
+                256
+            } else if baseline.is_some() {
+                48
+            } else {
+                24
+            },
+            samples: if large {
+                480000
+            } else if baseline.is_some() {
+                96000
+            } else {
+                48000
+            },
             raw_rgb_bytes: if large {
                 256 * 1024 * 1024
             } else {
@@ -209,23 +244,32 @@ fn native_film_case_with_parent(
     let mut aliases = BTreeMap::new();
     let mut inputs = BTreeMap::new();
     let mut publications = Vec::new();
-    for (index, name) in [
+    let mut names = vec![
         "job.json",
         "production.json",
         "contract.json",
         "red.ppm",
         "a.wav",
         "workflow-request.json",
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    ];
+    if baseline.is_some() {
+        names.push("blue.ppm");
+    }
+    for (index, name) in names.into_iter().enumerate() {
         if parent.is_some() && name == "red.ppm" {
             continue;
         }
         let raw = fs::read(local.join(name)).unwrap();
         let selected = Object::from_bytes(&raw);
-        let id = format!("film/input-{index}");
+        let id = if let Some((lane, _)) = baseline {
+            match name {
+                "red.ppm" => format!("cel/{}", lane.cels[0]),
+                "blue.ppm" => format!("cel/{}", lane.cels[1]),
+                _ => format!("film/{}/input-{index}", lane.id),
+            }
+        } else {
+            format!("film/input-{index}")
+        };
         let record_path = format!("records/film-{index}.tig");
         let leaf = format!("payloads/film-{index}.bin");
         let mut record = original.clone();
@@ -296,7 +340,9 @@ fn native_film_case_with_parent(
         ]),
         publication: inputs["job.json"].clone(),
         request: inputs["workflow-request.json"].clone(),
-        edition_id: "synthetic-es".into(),
+        edition_id: baseline
+            .map(|(lane, _)| format!("baseline-{}", lane.id))
+            .unwrap_or_else(|| "synthetic-es".into()),
         source_bindings: aliases,
         part: None,
     });
@@ -494,6 +540,30 @@ fn native_film_case_with_parent(
         .unwrap();
         assert!(published.report().reopened_verified);
     }
+    if baseline.is_some() {
+        use reel_workflow_native::{InputReader, NativeInputs};
+        let claims = Prepared::open(
+            &fixture.packet,
+            &case.source,
+            &case.profile,
+            "film-attempt-1",
+        )
+        .unwrap()
+        .reopen(&receipt)
+        .unwrap();
+        let mut reader = NativeInputs::from_claims(&fixture.packet, &case.source, claims).unwrap();
+        for artifact in &fixture.packet.task.inputs {
+            let raw = reader.read(artifact, 1024 * 1024).unwrap();
+            assert_eq!(digest(&raw), artifact.sha256);
+            assert_eq!(raw.len() as u64, artifact.bytes);
+        }
+        record(
+            "verified-inputs.json",
+            &json!({"task_key":fixture.packet.task_key,
+            "source_commit":fixture.packet.source_commit,"inputs":fixture.packet.task.inputs,
+            "native_input_bytes_verified":true,"retained_output_bytes_verified":false}),
+        );
+    }
     let workspace = case.temp.path().join("film");
     fs::create_dir(&workspace).unwrap();
     exercise_original_film(FilmCase {
@@ -506,6 +576,41 @@ fn native_film_case_with_parent(
         workspace: &workspace,
         evidence: &evidence,
     });
+    if baseline.is_some() {
+        use reel_workflow_native::{InputReader, NativeInputs, retention};
+        let complete: serde_json::Value =
+            serde_json::from_slice(&fs::read(evidence.join("complete.json")).unwrap()).unwrap();
+        let result: ReturnedResult = serde_json::from_value(complete["result"].clone()).unwrap();
+        let ack: retention::Acknowledgement =
+            serde_json::from_value(complete["retained"].clone()).unwrap();
+        let _retained = film_task::verify_retained(
+            &fixture.packet,
+            &case.source,
+            &case.profile,
+            &receipt,
+            &result,
+            &ack,
+        )
+        .unwrap();
+        let mut reader = NativeInputs::open(&fixture.packet, &case.source).unwrap();
+        for artifact in &fixture.packet.task.inputs {
+            let object = Object {
+                sha256: tig_core::Digest::parse(&artifact.sha256).unwrap(),
+                bytes: artifact.bytes,
+            };
+            assert!(case.protected(&object).contains(&ack.target.actor));
+            let raw = reader.read(artifact, 1024 * 1024).unwrap();
+            assert_eq!(digest(&raw), artifact.sha256);
+            assert_eq!(raw.len() as u64, artifact.bytes);
+        }
+        record(
+            "retained-inputs.json",
+            &json!({"task_key":fixture.packet.task_key,
+            "source_commit":fixture.packet.source_commit,"inputs":fixture.packet.task.inputs,
+            "retained_actor":ack.target.actor,"slot_closed":true,
+            "retained_input_bytes_verified":true}),
+        );
+    }
 }
 
 #[cfg(all(windows, feature = "film"))]

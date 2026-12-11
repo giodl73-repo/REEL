@@ -6,6 +6,17 @@ for the main source's production areas and each linked contract for exact suppor
 Source availability, an installed runtime and adoption by a producing project
 are separate states.
 
+The dated [review baseline](review-readiness.md) records current source/PR state,
+exact SDK/runtime combinations and the open synthetic bilingual revision checks.
+
+The [cross-platform local workflow](cross-platform.md) adds an actual bilingual
+render/check rehearsal and portable board metadata checks, qualified on all
+three desktop CI platforms at `840cceb6`. A subsequent local-only
+[snapshot host](board-snapshot-host.md) adds macOS/Linux image/audio previews
+with bounded verified buffers and explicit snapshot labels. Its browser and
+hosted qualification remain separate. Windows-native retention/hosting retain
+their existing guarded routes.
+
 ## Media format expansion plan
 
 Authors can reuse modules with independently selected language scripts and
@@ -35,15 +46,19 @@ Source landings include [manual exchange #386](https://github.com/giodl73-repo/R
 [retained film tasks #397](https://github.com/giodl73-repo/REEL/pull/397),
 [owned film CLI #399](https://github.com/giodl73-repo/REEL/pull/399) and
 [API/proxy execution #402](https://github.com/giodl73-repo/REEL/pull/402).
-Complete film review/issue/fix/rebuild, dedicated service/speech integration, automatic
-native provider orchestration, packaged project adoption/rollback and episode-scale
-qualification retain their separate gates. A source merge does not install or
+Later main source includes finding/repair packages, owned image selection,
+native affected-film binding/dispatch and a protected single-scene repair
+qualification. Complete bilingual downstream assembly, dedicated service/speech
+integration, packaged project adoption/rollback and episode-scale qualification
+retain their separate gates. A source merge does not install or
 adopt a production profile, approve a candidate or qualify all of Season 5.
 
 The first W4 [cel-ID review-copy producer](film-cel-review-v1.md) annotates an
 existing scene-delivery review on actual delivered frame ranges, preserves its
-audio/timestamps and emits an exact target map. It leaves issue/fix integration,
-affected rebuilds and native workflow dispatch open.
+audio/timestamps and emits an exact target map. Later components add
+[repair preparation](workflow-film-image-repair.md) and
+[native rebuild dispatch](workflow-native-film-rebuild.md); the complete
+protected bilingual revision demonstration remains open.
 
 The [visual production workspace requirements](workflow-ux-requirements.md)
 audit existing REEL editors and current git-asset catalogue extension gaps.

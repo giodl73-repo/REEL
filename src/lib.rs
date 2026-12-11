@@ -20,6 +20,7 @@ pub mod audio_preview;
 pub mod audio_quality;
 pub mod browser_composition;
 pub mod c2pa_verification;
+pub mod capabilities;
 pub mod caption;
 pub mod caption_layout;
 pub mod caption_presentation;

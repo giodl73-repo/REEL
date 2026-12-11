@@ -11,7 +11,9 @@ not an offline vendored dependency archive.
 Compiled WASM is pkg/reel_assembly_workbench_bg.wasm; its bindings are
 pkg/reel_assembly_workbench.js. These are distinct from complete first-party Git
 source, including original native sources/tests and committed vendor notices,
-in source.zip. Exact file hashes are in source-files.json. Root scoped software,
+in source.zip. Exact file hashes are in source-files.json.gz (gzip-compressed
+UTF-8 JSON, identified in build provenance). Independent verification decompresses
+the complete manifest and checks every entry against Git and source.zip. Root scoped software,
 content, vendor and prior grants remain intact. Software/ordinary software docs
 are MIT; original non-software content retains CC BY-NC 4.0. All first-party and
 resolved WASM dependency notices are retained separately from Rust 1.95.0 notices.

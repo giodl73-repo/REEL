@@ -578,6 +578,16 @@ impl Source {
         {
             bail!("alignment exceeds byte budget");
         }
+        self.read_small_asset(expected, max_bytes)
+    }
+    /// Read a bounded, exact byte snapshot through the admitted provider.
+    /// This does not provide path protection or admit a native render job.
+    pub fn read_small_asset(&mut self, expected: &AssetRef, max_bytes: usize) -> Result<Vec<u8>> {
+        if max_bytes > crate::scene_authoring_inputs::ALIGNMENT_BYTES_MAX
+            || expected.bytes > max_bytes as u64
+        {
+            bail!("small asset exceeds byte budget");
+        }
         let file = FileRef {
             path: expected.logical_id.clone().into(),
             sha256: expected.sha256.clone(),
