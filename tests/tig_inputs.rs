@@ -1,4 +1,6 @@
 #![cfg(feature = "tig")]
+#[path = "support/tig_animation_revision.rs"]
+mod animation_revision;
 #[cfg(all(windows, feature = "tig-publication"))]
 #[path = "support/tig_browser_owned.rs"]
 mod browser_owned;
