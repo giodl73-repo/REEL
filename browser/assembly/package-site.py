@@ -10,7 +10,7 @@ PROTOTYPE=ROOT/'target/reel-prototype/REEL/assembly'
 def run(*args):
     return subprocess.check_output(args,cwd=ROOT)
 def digest(data): return hashlib.sha256(data).hexdigest()
-def write_json(path,value): path.write_text(json.dumps(value,indent=2)+'\n',encoding='utf-8')
+def write_json(path,value): path.write_text(json.dumps(value,separators=(',',':'))+'\n',encoding='utf-8')
 def copy(source,destination):
     assert not source.is_symlink(),source
     destination.parent.mkdir(parents=True,exist_ok=True)
@@ -89,7 +89,7 @@ for f in sorted(SITE.rglob('*')):
 runtime_size=runtime_bytes(SITE)
 if runtime_size>RUNTIME_BUDGET_BYTES:raise SystemExit('Initial runtime exceeds 512 KiB budget')
 inventory={'commit':head,'files':files,'bytes_excluding_inventory':sum(f['bytes'] for f in files),'runtime_bytes':runtime_size,'runtime_files':list(RUNTIME_FILES),'runtime_includes_root_landing':True}
-inventory_bytes=(json.dumps(inventory,indent=2)+'\n').encode('utf-8')
+inventory_bytes=(json.dumps(inventory,separators=(',',':'))+'\n').encode('utf-8')
 site_bytes=inventory['bytes_excluding_inventory']+len(inventory_bytes)+(SITE.parent/'index.html').stat().st_size
 if site_bytes>SITE_BUDGET_BYTES:
     raise SystemExit(f'Complete source/legal site is {site_bytes} bytes and exceeds the {SITE_BUDGET_BYTES}-byte budget')

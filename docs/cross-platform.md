@@ -84,8 +84,9 @@ CI now declares the portable baseline/media job on Ubuntu, Windows and macOS,
 and runs board contract/CLI tests on all three platforms. The existing required
 Rust gates aggregate the new media job; its failure, cancellation or unexpected
 skip cannot yield success. Existing Windows-native checks remain present.
-CI uses FFmpeg 8.1 on Linux/Windows and 9.1 on macOS, with the explicit
-OSXExperts `91` archive name on ARM and Evermeet `9.1` name on Intel.
+CI uses FFmpeg 8.1 on Linux/Windows and the verified Homebrew 9.1 series on
+macOS. Both macOS executable versions must match before exposing their paths;
+the unavailable OSXExperts download is not used or silently substituted.
 The actual executable versions and hashes are
 recorded by the rehearsal, rather than assuming different distributions match.
 Hosted execution of the new matrix remains required after review.
