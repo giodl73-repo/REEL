@@ -3,7 +3,8 @@
 The film-first workflow crates are available on REEL main. Start with their
 documented commands and the [PR plan](workflow-pr-plan.md) for remaining gates.
 This page describes source availability; it does not install tools or adopt a
-producing project's profile.
+producing project's profile. The [review baseline](review-readiness.md) records
+the exact SDK/runtime matrix and remaining shared-demo acceptance checks.
 
 | Task | Entry point | Current boundary |
 | --- | --- | --- |
@@ -12,7 +13,7 @@ producing project's profile.
 | Protect manual work and retain external results | [`reel-workflow-native`](../crates/reel-workflow-native/README.md) | Explicit native admission, owned staging, immutable unselected ingress, retained readback and original-operation recovery/close |
 | Run an existing film producer | [Owned film CLI](../crates/reel-workflow-native/README.md#owned-film-cli-optional-windows-film-feature) | Optional Windows `film` feature: pinned prepare/run/resume/verify/close, existing media reuse, capacity and scratch preserved |
 | Call an API or workflow proxy | [`reel-workflow-http`](../crates/reel-workflow-http/README.md) | Pinned JSON POSTs, private original-operation evidence and offline resume; proxy result/returns files feed explicit native handoff/retention |
-| View cels, versions and language cues | [`reel-workflow-ui`](../crates/reel-workflow-ui/README.md) | Existing-film scene projection, read-only pinned local board and explicit journal observations; desktop and narrow playback verified with synthetic media. Native previews and episode adoption remain open. |
+| View cels, versions and language cues | [`reel-workflow-ui`](../crates/reel-workflow-ui/README.md) | Existing-film scene projection, read-only pinned local board and explicit journal observations. Protocol/component evidence exists; final demo browser/playback acceptance requires exact-head evidence. Native previews and episode adoption remain open. |
 | Put stable cel IDs in a scene review movie | [Private cel-ID copies](film-cel-review-v1.md) | Existing delivery-receipt frame ranges, visible IDs and exact source map; candidate output with native retention and issue/fix dispatch separate |
 | Turn film findings into issue drafts | [Exact-baseline findings](workflow-film-findings.md) | Checked movie/map/receipt bytes and exact target frames; private drafts/API bodies with posting, repair and native retention separate |
 | Submit an explicitly authorized finding | [GitHub issue adapter](workflow-github-issues.md) | Existing owned HTTP operation, exact created-response receipt and offline replay; uncertain remote outcomes, repair and selection remain separate |

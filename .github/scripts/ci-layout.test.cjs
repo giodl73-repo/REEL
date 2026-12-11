@@ -62,3 +62,18 @@ test('every qualification step executes, with no accidental per-platform duplica
   }
   assert.ok(checked > 50, 'Missing qualification steps');
 });
+
+test('portable media and board checks cover all desktop runners and feed required gates', () => {
+  const portable = source.slice(source.indexOf('\n  portable-workflow-tests:'));
+  const board = source.slice(source.indexOf('\n  workflow-ui-tests:'), source.indexOf('\n  portable-workflow-tests:'));
+  for (const os of ['ubuntu-latest', 'windows-latest', 'macos-latest']) {
+    assert.ok(portable.includes(`os: ${os}`), `Missing media runner: ${os}`);
+    assert.ok(board.includes(os), `Missing board runner: ${os}`);
+  }
+  assert.match(portable, /local_render_checks_actual_bilingual_pixels_pcm_and_independent_clocks -- --ignored --exact/);
+  assert.match(portable, /Get-Command ffmpeg -ErrorAction Stop/);
+  assert.match(portable, /Get-Command ffprobe -ErrorAction Stop/);
+  assert.match(portable, /if: runner\.os != 'macOS'\n\s+uses: AnimMouse\/setup-ffmpeg@/);
+  assert.match(portable, /if: runner\.os == 'macOS'\n\s+run: bash \.github\/scripts\/install-macos-ffmpeg\.sh/);
+  assert.match(source.slice(0,source.indexOf('\n  rust-tests:')), /needs: \[[^\]]*portable-workflow-tests\]/);
+});

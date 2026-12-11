@@ -12,6 +12,9 @@ The existing required checks remain `rust (ubuntu-latest)`,
 successful path classification and the applicable qualification jobs. A failure,
 cancellation or unexpected skip cannot become a successful full-code gate.
 The Rust gates aggregate the complete platform/shard matrix.
+They also require the portable local-media job, which runs the bilingual
+pixel/PCM rehearsal on Ubuntu, Windows and macOS. The board test matrix now
+includes macOS metadata/CLI checks while its guarded host remains Windows-only.
 
 README and `docs/` prose/image-only changes use the documentation fast path.
 Source, build, CI, configuration and executable-example changes run:

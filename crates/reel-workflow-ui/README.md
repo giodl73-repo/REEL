@@ -16,8 +16,10 @@ reel-workflow-ui check BOARD.json RAW_SHA256
 reel-workflow-ui serve BOARD.json RAW_SHA256 --open
 ```
 
-The owned host is Windows-only; declaration validation is portable. `check` reads
-metadata, not media. `serve` starts an explicit loopback listener with a random
+The owned host is Windows-only; declaration validation and the `check` command
+are portable. `check` reads bounded pinned metadata, not media; macOS/Linux use
+an in-memory snapshot and Windows preserves its guarded loader. The check grants
+no ongoing namespace or byte-custody protection. `serve` starts an explicit loopback listener with a random
 capability URL. Opening the browser requires `--open`. Defaults are a 15-minute
 idle timeout and six-hour maximum; `--idle-seconds` and `--max-seconds` are explicit
 bounded settings. Closing the viewer does not cancel work, release protection or
