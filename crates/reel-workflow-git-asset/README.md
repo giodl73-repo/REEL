@@ -153,6 +153,45 @@ enforcing roster locations, exact historical selection, missing bytes, wrong
 policy/context, incomplete closure and budgets. The normal CI workflow does not
 install a native runtime and does not claim this opt-in qualification.
 
+### Explicit Windows runtime lane
+
+The separate manual [native qualification workflow](../../.github/workflows/public-native-qualification.yml)
+admits an HTTPS portable Windows git-annex ZIP by an independently verified
+SHA-256. Supply its executable path and semicolon-separated runtime directories
+relative to the archive root (`.` means root). The lane also explicitly admits
+the hosted Git executable; its directory joins the runtime search directories.
+It does not discover, enroll or prune existing production caches. Archive content
+is bounded and preflighted before extraction into an owned temporary directory.
+
+The [harness](../../tools/qualify_public_native.py) runs every discovered ignored
+native parent fixture serially, including the 257 MiB streaming input. It excludes
+the private child worker from standalone execution: that worker returns success
+without its recipe and is exercised by the lifecycle parents. Empty discovery,
+missing required ordinary/bare lifecycle cases, ignored tests, duplicate results,
+or incomplete execution cannot produce a successful qualification record.
+
+The workflow preserves tool/archive hashes, versions, source commit, public SDK
+pin, exact test roster and command logs as a 14-day artifact. Only a complete
+successful run writes `qualification.json`; `admission.json` alone is not success.
+Builds, downloaded runtime and evidence remain outside the source worktree.
+The harness requires a clean committed checkout and an explicit external build
+target; manifest and lock hashes accompany the exact source commit.
+Normal adapter CI tests the harness's admission/evidence checks without downloading
+or executing git-annex. A Windows runtime run is still required before claiming
+this qualification; the workflow's existence does not establish a passed run.
+
+Local Windows use requires Python 3.11+ and the same explicit inputs in
+`REEL_NATIVE_RUNTIME_URL`, `REEL_NATIVE_RUNTIME_SHA256`,
+`REEL_NATIVE_ANNEX_RELATIVE_PATH`, `REEL_NATIVE_TOOL_DIRS`,
+`GIT_ASSET_TEST_GIT_EXE` and `REEL_NATIVE_EVIDENCE` (a new directory outside this
+worktree). Set `CARGO_TARGET_DIR` outside the worktree, then run
+`python tools/qualify_public_native.py` from the repository root.
+
+This lane qualifies native metadata/guard/control/import/recovery fixtures.
+It does not render animation or dialogue. Joined decoded-frame/exact-PCM revision,
+interruption during rendering, offline historical media replay and production
+provider adoption remain separate acceptance gates.
+
 ## Returned candidates and retained handoff
 
 `candidates::Candidates::bind(ticket, original_json, packet_id)` validates the

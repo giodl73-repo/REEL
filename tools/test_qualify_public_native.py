@@ -1,0 +1,124 @@
+import io
+import os
+import tempfile
+from pathlib import Path
+import unittest
+from unittest.mock import MagicMock, patch
+import zipfile
+
+import qualify_public_native as native
+
+
+NAMES = [
+    "ordinary_native_input_guards_become_original_durable_claims",
+    "bare_native_input_guards_become_original_durable_claims",
+    "lifecycle::ordinary_handoff_retained_completion_survives_input_settlement",
+    "lifecycle::bare_handoff_retained_completion_survives_input_settlement",
+    "lifecycle::uncertain_native_effect_never_completes_workflow_or_replays_publication",
+    "streamed_native_input_exceeds_small_vector_read_limit",
+]
+
+
+class QualificationTests(unittest.TestCase):
+    def archive(self, entries):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        archive = root / "runtime.zip"
+        with zipfile.ZipFile(archive, "w") as output:
+            for name, content in entries:
+                output.writestr(name, content)
+        return archive, root / "runtime"
+
+    def test_extracts_exact_admitted_runtime_bytes(self):
+        archive, root = self.archive([("bin/git-annex.exe", b"owned synthetic runtime")])
+        native.extract(archive, root)
+        self.assertEqual((root / "bin/git-annex.exe").read_bytes(), b"owned synthetic runtime")
+
+    def test_preflights_traversal_before_any_writes(self):
+        for name in ["../escape.exe", "bin/../../escape.exe", r"..\escape.exe", r"C:\escape.exe", "/escape.exe", "file:stream", "NUL.exe", "bin./tool.exe", "tool?.exe", "tool .exe "]:
+            with self.subTest(name=name):
+                archive, root = self.archive([("valid.exe", b"valid"), (name, b"bad")])
+                with self.assertRaises(ValueError):
+                    native.extract(archive, root)
+                self.assertFalse(root.exists())
+
+    def test_rejects_case_collisions(self):
+        archive, root = self.archive([("bin/Tool.exe", b"a"), ("BIN/tool.exe", b"b")])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            native.extract(archive, root)
+        self.assertFalse(root.exists())
+
+    def test_rejects_symlinks(self):
+        link = zipfile.ZipInfo("link")
+        link.create_system = 3
+        link.external_attr = 0o120777 << 16
+        archive, root = self.archive([(link, b"../escape")])
+        with self.assertRaisesRegex(ValueError, "symbolic link"):
+            native.extract(archive, root)
+        self.assertFalse(root.exists())
+
+    def test_rejects_expanded_archive_budget(self):
+        archive, root = self.archive([("tool.exe", b"12345")])
+        with patch.object(native, "LIMIT", 4), self.assertRaisesRegex(ValueError, "bounds"):
+            native.extract(archive, root)
+        self.assertFalse(root.exists())
+
+    def test_discovers_parents_excludes_noop_worker(self):
+        listing = "\n".join(f"{name}: test" for name in NAMES + [native.WORKER])
+        self.assertEqual(native.test_names(listing), NAMES)
+
+    def test_empty_or_incomplete_discovery_cannot_qualify(self):
+        for listing in ["0 tests, 0 benchmarks", f"{native.WORKER}: test", f"{NAMES[0]}: test"]:
+            with self.assertRaises(ValueError):
+                native.test_names(listing)
+
+    def test_complete_execution_qualifies(self):
+        native.verify_results(self.output(NAMES), NAMES)
+
+    def output(self, names):
+        return "\n".join(f"test {name} ... ok" for name in names) + f"\ntest result: ok. {len(names)} passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1s\n"
+
+    def test_missing_duplicate_or_noop_execution_cannot_qualify(self):
+        for names in [[], NAMES[:-1], NAMES + [NAMES[0]], NAMES + [native.WORKER]]:
+            with self.assertRaises(ValueError):
+                native.verify_results(self.output(names), NAMES)
+
+    def test_skipped_summary_cannot_qualify(self):
+        with self.assertRaises(ValueError):
+            native.verify_results(self.output(NAMES).replace("0 ignored", "1 ignored"), NAMES)
+
+    def test_non_windows_cannot_claim_native_qualification(self):
+        with patch.object(native.sys, "platform", "darwin"), self.assertRaisesRegex(ValueError, "Windows"):
+            native.main()
+
+    def test_wrong_archive_hash_never_extracts_or_executes_tools(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        git = root / "git.exe"
+        git.write_bytes(b"synthetic executable must not run")
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.geturl.return_value = "https://example.invalid/runtime.zip"
+        response.read.side_effect = io.BytesIO(b"unadmitted bytes").read
+        env = {
+            "REEL_NATIVE_RUNTIME_URL": "https://example.invalid/runtime.zip",
+            "REEL_NATIVE_RUNTIME_SHA256": "0" * 64,
+            "REEL_NATIVE_EVIDENCE": str(root / "evidence"),
+            "GIT_ASSET_TEST_GIT_EXE": str(git),
+            "CARGO_TARGET_DIR": str(root / "build"),
+        }
+        with patch.object(native.sys, "platform", "win32"), patch.dict(os.environ, env), \
+                patch.object(native.urllib.request, "urlopen", return_value=response), \
+                patch.object(native, "extract") as extract, \
+                patch.object(native, "checked_run") as execute:
+            with self.assertRaisesRegex(ValueError, "SHA-256 differs"):
+                native.main()
+            extract.assert_not_called()
+            execute.assert_not_called()
+        self.assertFalse((root / "evidence/qualification.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
