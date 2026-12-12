@@ -1,0 +1,77 @@
+name: Explicit Windows public native qualification
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/public-native-qualification.yml'
+      - 'tools/qualify_public_native.py'
+      - 'tools/test_qualify_public_native.py'
+  workflow_dispatch:
+    inputs:
+      runtime_url:
+        description: HTTPS URL of explicitly admitted Windows git-annex ZIP or NSIS archive
+        required: true
+        type: string
+        default: https://downloads.kitenet.net/git-annex/windows/current/git-annex-installer.exe
+      runtime_sha256:
+        description: Independently verified SHA-256 of that archive
+        required: true
+        type: string
+        default: 4ea5c9844d10dc717e0edc0dfc0058639e36ce7f6ae9f8bf59170047c0985adb
+      annex_relative_path:
+        description: git-annex executable path relative to archive root
+        required: true
+        type: string
+        default: usr/bin/git-annex.exe
+      tool_directories:
+        description: Semicolon-separated runtime directories relative to archive root (use . for root)
+        required: true
+        type: string
+        default: usr/bin
+
+permissions:
+  contents: read
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+
+jobs:
+  native:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.98.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Verify archive admission and execution evidence checks
+        run: python -m unittest discover -s tools -p test_qualify_public_native.py
+      - name: Qualify owned ordinary/bare native lifecycle fixtures
+        shell: pwsh
+        env:
+          # Explicitly admitted 10.20261114 runtime; checksum is corroborated by
+          # ScoopInstaller/Main ce66a60c4394f082c89db85c6b3559394dfde440.
+          # A moving current URL is safe only while these exact bytes still match.
+          REEL_NATIVE_RUNTIME_URL: ${{ inputs.runtime_url || 'https://downloads.kitenet.net/git-annex/windows/current/git-annex-installer.exe' }}
+          REEL_NATIVE_RUNTIME_SHA256: ${{ inputs.runtime_sha256 || '4ea5c9844d10dc717e0edc0dfc0058639e36ce7f6ae9f8bf59170047c0985adb' }}
+          REEL_NATIVE_ANNEX_RELATIVE_PATH: ${{ inputs.annex_relative_path || 'usr/bin/git-annex.exe' }}
+          REEL_NATIVE_TOOL_DIRS: ${{ inputs.tool_directories || 'usr/bin' }}
+          REEL_NATIVE_EVIDENCE: ${{ runner.temp }}/reel-public-native-evidence
+          CARGO_TARGET_DIR: ${{ runner.temp }}/reel-public-native-build
+        run: |
+          $env:GIT_ASSET_TEST_GIT_EXE = (Get-Command git -ErrorAction Stop).Source
+          $env:REEL_NATIVE_7Z_EXE = (Get-Command 7z -ErrorAction Stop).Source
+          python tools/qualify_public_native.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preserve admission, exact test roster and failure logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: public-native-qualification-${{ github.sha }}
+          path: ${{ runner.temp }}/reel-public-native-evidence
+          if-no-files-found: warn
+          retention-days: 14

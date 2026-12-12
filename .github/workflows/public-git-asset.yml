@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - '.github/workflows/public-git-asset.yml'
+      - '.github/workflows/public-native-qualification.yml'
+      - 'tools/qualify_public_native.py'
+      - 'tools/test_qualify_public_native.py'
       - 'crates/reel-workflow-git-asset/**'
       - 'crates/reel-workflow/**'
       - 'crates/reel-publication/**'
@@ -13,6 +16,9 @@ on:
   pull_request:
     paths:
       - '.github/workflows/public-git-asset.yml'
+      - '.github/workflows/public-native-qualification.yml'
+      - 'tools/qualify_public_native.py'
+      - 'tools/test_qualify_public_native.py'
       - 'crates/reel-workflow-git-asset/**'
       - 'crates/reel-workflow/**'
       - 'crates/reel-publication/**'
@@ -42,6 +48,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Verify explicit native qualification admission and evidence checks
+        run: python -m unittest discover -s tools -p test_qualify_public_native.py
       - uses: dtolnay/rust-toolchain@1.98.0
         with:
           components: rustfmt, clippy
