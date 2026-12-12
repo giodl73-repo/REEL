@@ -209,9 +209,38 @@ worktree). For NSIS also set `REEL_NATIVE_7Z_EXE` to an explicitly selected abso
 `python tools/qualify_public_native.py` from the repository root.
 
 This lane qualifies native metadata/guard/control/import/recovery fixtures.
-It does not render animation or dialogue. Joined decoded-frame/exact-PCM revision,
-interruption during rendering, offline historical media replay and production
-provider adoption remain separate acceptance gates.
+With the separate `media-fixtures` test feature, it also exercises the existing
+bilingual cel/PCM rehearsal through the original retained lifecycle. The hosted
+lane explicitly installs FFmpeg/FFprobe 8.1, enables that feature and requires
+both ordinary/bare media cases in its discovered roster. The manifest's renderer
+dependencies are test-only; the adapter's production dependency graph is unchanged.
+
+The media cases admit an owned fixture envelope as the exact native input, retain
+original task/request controls, and render all three lanes while real Lifecycle
+input/control guards hold. The original request fixes FFmpeg/FFprobe hashes before
+rendering. Existing REEL scene rendering and independent decoded-pixel/exact-PCM
+checks are reused; no execution adapter or new renderer is introduced. All 84
+decoded frames and both dialogue/mix PCM outputs are checked across the independent
+Spanish/English clocks and the control scene. Recordings are deterministic tones,
+not accepted speech performances.
+
+SDK Publisher/Ready retains the media envelope using the original result/plans
+and operation IDs. The ordinary fixture recovers a lost acknowledgement; existing
+child exits span waiting, pending import and retained readback. After input-job
+settlement, Git, producer files, the authored workspace and staging are made
+unavailable at their original paths. RetainedOnly recovery verifies the original
+cohort; historical playback materializes only the retained output under a verified
+native reader, repeats decoded frame/PCM checks, and leaves namespace/capacity
+checkpoints unchanged. Synthetic reference recordings are independently recreated
+from the fixed fixture and matched to its retained input manifest.
+
+The harness records `retained_media_fixture_qualification` only when those two
+cases are required and executed. A local `--test media` run remains a portable
+rehearsal and provides no native custody claim. `joined_media_acceptance` and
+`production_adoption` remain false: selective input revision/rebuild with unchanged
+control-scene reuse, interruption during rendering, actual speech acceptance and
+production provider adoption remain separate gates. Supported Mac release
+qualification and Blender integration are outside this slice.
 
 ## Returned candidates and retained handoff
 

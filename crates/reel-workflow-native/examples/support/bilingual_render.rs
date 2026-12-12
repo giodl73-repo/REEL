@@ -30,7 +30,7 @@ impl Programs {
         value.pins()?;
         Ok(value)
     }
-    fn pins(&self) -> Result<Value> {
+    pub fn pins(&self) -> Result<Value> {
         Ok(json!({"ffmpeg":pin(&self.ffmpeg)?,"ffprobe":pin(&self.ffprobe)?}))
     }
 }
@@ -91,7 +91,7 @@ fn decode(programs: &Programs, path: &Path, options: &[String]) -> Result<Vec<u8
     );
     Ok(output.stdout)
 }
-fn verify_media(
+pub fn verify_media(
     root: &Path,
     output: &Path,
     lane: baseline::Lane,
@@ -102,27 +102,28 @@ fn verify_media(
     } else {
         [[255, 0, 0], [0, 0, 255]]
     };
-    for (frame, expected) in [0, lane.cut / 2000].into_iter().zip(colors) {
-        let raw = decode(
-            programs,
-            &output.join("picture.mkv"),
-            &[
-                "-vf".into(),
-                format!("select=eq(n\\,{frame})"),
-                "-frames:v".into(),
-                "1".into(),
-                "-pix_fmt".into(),
-                "rgb24".into(),
-                "-f".into(),
-                "rawvideo".into(),
-                "-".into(),
-            ],
-        )?;
-        ensure!(raw.len() == 64 * 64 * 3, "decoded picture size mismatch");
-        let center = &raw[(32 * 64 + 32) * 3..(32 * 64 + 32) * 3 + 3];
+    let raw = decode(
+        programs,
+        &output.join("picture.mkv"),
+        &[
+            "-pix_fmt".into(),
+            "rgb24".into(),
+            "-f".into(),
+            "rawvideo".into(),
+            "-".into(),
+        ],
+    )?;
+    ensure!(
+        raw.len() == (lane.samples / 2000) as usize * 64 * 64 * 3,
+        "decoded picture frame count mismatch"
+    );
+    for (frame, pixels) in raw.chunks(64 * 64 * 3).enumerate() {
+        let expected = colors[usize::from(frame >= (lane.cut / 2000) as usize)];
         ensure!(
-            center.iter().zip(expected).all(|(a, b)| a.abs_diff(b) <= 4),
-            "wrong cel at frame {frame}"
+            pixels
+                .chunks(3)
+                .all(|pixel| pixel.iter().zip(expected).all(|(a, b)| a.abs_diff(b) <= 4)),
+            "wrong cel pixels at frame {frame}"
         );
     }
     let recording = fs::read(root.join("a.wav"))?;
