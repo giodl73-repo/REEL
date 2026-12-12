@@ -59,10 +59,10 @@ jobs:
       - name: Check isolated package formatting
         run: cargo fmt --manifest-path crates/reel-workflow-git-asset/Cargo.toml -- --check
       - name: Check locked public dependency graph
-        run: cargo clippy --manifest-path crates/reel-workflow-git-asset/Cargo.toml --all-targets --locked -- -D warnings
+        run: cargo clippy --manifest-path crates/reel-workflow-git-asset/Cargo.toml --all-targets --all-features --locked -- -D warnings
       - name: Test exact synthetic snapshots without media or native caches
         shell: pwsh
         run: |
           $env:GIT_ASSET_TEST_GIT_EXE = (Get-Command git -ErrorAction Stop).Source
-          cargo test --manifest-path crates/reel-workflow-git-asset/Cargo.toml --all-targets --locked
+          cargo test --manifest-path crates/reel-workflow-git-asset/Cargo.toml --all-targets --all-features --locked
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

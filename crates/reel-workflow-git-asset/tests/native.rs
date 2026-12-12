@@ -133,6 +133,10 @@ impl Fixture {
         Self::new_sized(bare, 256 * 1024)
     }
     fn new_sized(bare: bool, size: usize) -> Self {
+        Self::new_bytes(bare, vec![37u8; size])
+    }
+    fn new_bytes(bare: bool, bytes: Vec<u8>) -> Self {
+        let size = bytes.len();
         let temp = tempfile::Builder::new()
             .prefix("reel-public-native-fixture-")
             .tempdir()
@@ -187,7 +191,6 @@ impl Fixture {
             &["config", "user.email", "fixture@example.invalid"],
         );
         run(&pool, true, &["init", "synthetic-public-input-claim"]);
-        let bytes = vec![37u8; size];
         let object = Object::from_bytes(&bytes);
         let input = root.join("synthetic-input.bin");
         fs::write(&input, &bytes).unwrap();

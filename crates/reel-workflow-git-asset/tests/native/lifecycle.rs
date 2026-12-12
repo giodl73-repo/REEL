@@ -110,7 +110,62 @@ impl<G: reel_workflow::handoff::ProtectedJob> reel_workflow::handoff::ProtectedJ
     }
 }
 fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
-    let f = Fixture::new(bare);
+    exercise_inner(bare, lose_ack, uncertain, false)
+}
+fn returned_fixture(
+    commit: &str,
+    input: Artifact,
+    bytes: &[u8],
+    media: bool,
+) -> (reel_workflow::handoff::Ticket, Vec<u8>) {
+    let (mut template, original) = returned(commit, vec![input]);
+    if !media {
+        return (template, original);
+    }
+    let mut task = template.packet.task.clone();
+    task.operation = reel_workflow::Operation::ImageCandidate;
+    task.prompt = "Render the owned bilingual cel and PCM rehearsal.".into();
+    task.outputs.get_mut("note").unwrap().media_type = "application/octet-stream".into();
+    task.outputs.get_mut("note").unwrap().max_bytes = 4 * 1024 * 1024;
+    template.packet = reel_workflow::make_packet(
+        &reel_workflow::Plan {
+            schema: reel_workflow::PLAN_SCHEMA.into(),
+            task_snapshots: BTreeMap::new(),
+            project: "synthetic".into(),
+            source_commit: commit.into(),
+            tasks: vec![task],
+        },
+        "review",
+        BTreeMap::new(),
+    )
+    .unwrap();
+    let mut result: reel_workflow::ReturnedResult = serde_json::from_slice(&original).unwrap();
+    result.task_key = template.packet.task_key.clone();
+    result.artifacts.insert(
+        "note".into(),
+        artifact("candidate/note", bytes, "application/octet-stream"),
+    );
+    let mut raw = serde_json::to_vec_pretty(&result).unwrap();
+    raw.extend_from_slice(b"\n\n");
+    (template, raw)
+}
+fn exercise_inner(bare: bool, lose_ack: bool, uncertain: bool, media: bool) {
+    let mut f = if media {
+        #[cfg(feature = "media-fixtures")]
+        {
+            Fixture::new_bytes(bare, media::inputs())
+        }
+        #[cfg(not(feature = "media-fixtures"))]
+        {
+            panic!("explicit media-fixtures feature required")
+        }
+    } else {
+        Fixture::new(bare)
+    };
+    let object_budget = if media { 4 * 1024 * 1024 } else { 1024 * 1024 };
+    if media {
+        f.profile.pool.limits.object_bytes = object_budget;
+    }
     let root = f.temp.path();
     let ns_path = f.profile.members[0].root.clone();
     let mut ns = Namespace::open(&ns_path, f.handle.minimum()).unwrap();
@@ -169,11 +224,23 @@ fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
         key("adopt-retained"),
     )
     .unwrap();
-    let (template, raw_return) = returned(&f.preview.commit, vec![f.artifact.clone()]);
+    let (template, raw_return) =
+        returned_fixture(&f.preview.commit, f.artifact.clone(), &[], media);
     let packet = template.packet;
     let raw_packet = serde_json::to_vec_pretty(&packet).unwrap();
     let raw_preview = f.preview.encode().unwrap();
-    let raw_request = b"original synthetic manual request\n";
+    let raw_request = if media {
+        #[cfg(feature = "media-fixtures")]
+        {
+            media::request()
+        }
+        #[cfg(not(feature = "media-fixtures"))]
+        {
+            unreachable!()
+        }
+    } else {
+        b"original synthetic manual request\n".to_vec()
+    };
     let raw_tool = b"qualified synthetic lifecycle";
     let controls = BTreeMap::from([
         (
@@ -182,7 +249,7 @@ fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
         ),
         (
             "request".into(),
-            artifact("control/request", raw_request, "text/plain"),
+            artifact("control/request", &raw_request, "text/plain"),
         ),
         (
             "preview".into(),
@@ -199,7 +266,7 @@ fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
         staging: staging.clone(),
         staging_marker: Object::from_bytes(b"lifecycle stage"),
         budget: publication::Budget {
-            object_bytes: 1024 * 1024,
+            object_bytes: object_budget,
             transfer_bytes: 16 * 1024 * 1024,
             millis: 60000,
         },
@@ -327,7 +394,7 @@ fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
         )
         .unwrap();
     let mut input =
-        GuardedInputs::new(f.profile.clone(), &f.source, &f.preview, 1024 * 1024).unwrap();
+        GuardedInputs::new(f.profile.clone(), &f.source, &f.preview, object_budget).unwrap();
     input.read(&f.artifact, f.artifact.bytes).unwrap();
     input.admit_claim(&claim, &mut metadata, &limits()).unwrap();
     drop(input);
@@ -371,6 +438,38 @@ fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
     let mut journal = Journal::create(&path, ticket.clone(), &mut runtime).unwrap();
     assert_eq!(journal.state(), JournalState::Waiting);
     assert_eq!(opens.get(), 0);
+    let (produced_bytes, raw_return) = if media {
+        #[cfg(feature = "media-fixtures")]
+        {
+            use reel_workflow::handoff::Lifecycle as _;
+            let held = runtime.reopen(&ticket).unwrap();
+            let mut reader = managed::Reader::new(f.profile.clone()).unwrap();
+            let mut input = existing::ByteSource::open_verified(
+                &mut reader,
+                &binding::object(&f.artifact).unwrap(),
+            )
+            .unwrap();
+            let mut bytes = vec![];
+            input.read_to_end(&mut bytes).unwrap();
+            let produced_bytes = media::render(&root.join("authored-work"), &bytes, &raw_request);
+            drop(input);
+            drop(held);
+            let (same, raw) = returned_fixture(
+                &ticket.packet.source_commit,
+                f.artifact.clone(),
+                &produced_bytes,
+                true,
+            );
+            assert_eq!(same.packet, ticket.packet);
+            (produced_bytes, raw)
+        }
+        #[cfg(not(feature = "media-fixtures"))]
+        {
+            unreachable!("media-fixtures feature was checked before native setup")
+        }
+    } else {
+        (NOTE.to_vec(), raw_return)
+    };
     let cfg = runtime.into_configuration();
     crash::active_exit(
         root,
@@ -495,8 +594,8 @@ fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
     fs::write(
         produced
             .join("objects")
-            .join(Object::from_bytes(NOTE).sha256.as_str()),
-        NOTE,
+            .join(Object::from_bytes(&produced_bytes).sha256.as_str()),
+        &produced_bytes,
     )
     .unwrap();
     let source = ReadCache::new(existing::Profile {
@@ -506,7 +605,7 @@ fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
         }],
         required: RequiredProtection::PreventMutation,
         limits: existing::Limits {
-            object_bytes: 1024 * 1024,
+            object_bytes: object_budget,
             total_bytes: 8 * 1024 * 1024,
             requests: 16,
             live_readers: 8,
@@ -659,6 +758,14 @@ fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
     );
     fs::rename(&produced, root.join("produced-offline")).unwrap();
     fs::rename(&staging, root.join("stage-offline")).unwrap();
+    #[cfg(feature = "media-fixtures")]
+    if media {
+        fs::rename(
+            root.join("authored-work"),
+            root.join("authored-work-offline"),
+        )
+        .unwrap();
+    }
     fs::rename(
         root.join(if bare { "project.git" } else { "project" }),
         root.join("git-offline"),
@@ -708,6 +815,25 @@ fn exercise(bare: bool, lose_ack: bool, uncertain: bool) {
             .current
             .is_none()
     );
+    #[cfg(feature = "media-fixtures")]
+    if media {
+        let expected = journal.result().unwrap().artifacts["note"].clone();
+        let mut reader = managed::Reader::new(f.profile.clone()).unwrap();
+        let mut retained =
+            existing::ByteSource::open_verified(&mut reader, &binding::object(&expected).unwrap())
+                .unwrap();
+        let mut bytes = vec![];
+        retained.read_to_end(&mut bytes).unwrap();
+        assert_eq!(bytes, produced_bytes);
+        assert_eq!(raw_return, prepared.candidates().original_packet());
+        media::replay(&root.join("historical-media"), &bytes);
+        drop(retained);
+        assert_eq!(ns.checkpoint(), ns_before);
+        assert_eq!(ledger.checkpoint(), ledger_before);
+        println!(
+            "{{\"retained_media_fixture\":true,\"decoded_frames\":84,\"exact_pcm\":true,\"git_producer_staging_offline\":true,\"joined_media_acceptance\":false}}"
+        );
+    }
 }
 #[test]
 #[ignore = "explicit native tools; new synthetic ordinary pool; no provider/render"]
@@ -731,3 +857,21 @@ mod crash;
 
 #[path = "lifecycle/client.rs"]
 mod client;
+
+#[cfg(feature = "media-fixtures")]
+#[path = "../common/bilingual_media.rs"]
+mod media;
+
+#[cfg(feature = "media-fixtures")]
+#[test]
+#[ignore = "explicit native tools and FFmpeg/FFprobe; owned bilingual media"]
+fn ordinary_rendered_media_replays_from_original_retained_result_offline() {
+    exercise_inner(false, true, false, true)
+}
+
+#[cfg(feature = "media-fixtures")]
+#[test]
+#[ignore = "explicit native tools and FFmpeg/FFprobe; owned bilingual media"]
+fn bare_rendered_media_replays_from_original_retained_result_offline() {
+    exercise_inner(true, false, false, true)
+}

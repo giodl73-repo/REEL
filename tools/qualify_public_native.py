@@ -146,7 +146,7 @@ def checked_run(args, log, env, timeout=1800):
     return log.read_text(encoding="utf-8")
 
 
-def test_names(listing):
+def test_names(listing, media=False):
     names = re.findall(r"^(.+): test$", listing, re.MULTILINE)
     names = [name for name in names if name != WORKER]
     # The worker returns success without a recipe. It is exercised by the parents.
@@ -158,6 +158,11 @@ def test_names(listing):
         "lifecycle::uncertain_native_effect_never_completes_workflow_or_replays_publication",
         "streamed_native_input_exceeds_small_vector_read_limit",
     }
+    if media:
+        required.update({
+            "lifecycle::ordinary_rendered_media_replays_from_original_retained_result_offline",
+            "lifecycle::bare_rendered_media_replays_from_original_retained_result_offline",
+        })
     if len(names) != len(set(names)) or not required.issubset(names):
         raise ValueError("native test discovery is empty or missing required coverage")
     return names
@@ -253,14 +258,18 @@ def main():
             "joined_media_acceptance": False, "production_adoption": False,
         }
         (evidence / "admission.json").write_text(json.dumps(admission, indent=2), encoding="utf-8")
-        command = ["cargo", "test", "--manifest-path", MANIFEST, "--test", "native", "--locked", "--"]
-        names = test_names(checked_run(command + ["--ignored", "--list"], evidence / "test-list.log", env))
+        media = env.get("REEL_NATIVE_MEDIA_FIXTURES") == "1"
+        command = ["cargo", "test", "--manifest-path", MANIFEST, "--test", "native", "--locked"]
+        if media:
+            command += ["--features", "media-fixtures"]
+        command += ["--"]
+        names = test_names(checked_run(command + ["--ignored", "--list"], evidence / "test-list.log", env), media)
         output = checked_run(
             command + ["--ignored", "--test-threads=1", "--color=never", "--skip", WORKER],
             evidence / "native-tests.log", env,
         )
         verify_results(output, names)
-        admission.update(native_fixture_qualification=True, executed_tests=names)
+        admission.update(native_fixture_qualification=True, retained_media_fixture_qualification=media, executed_tests=names)
         (evidence / "qualification.json").write_text(json.dumps(admission, indent=2), encoding="utf-8")
         print(f"Qualified {len(names)} native parent fixtures; evidence: {evidence}")
 

@@ -79,6 +79,14 @@ class QualificationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 native.test_names(listing)
 
+    def test_media_qualification_requires_both_retained_media_cases(self):
+        listing = "\n".join(f"{name}: test" for name in NAMES + [native.WORKER])
+        with self.assertRaises(ValueError):
+            native.test_names(listing, media=True)
+        cases = ["lifecycle::ordinary_rendered_media_replays_from_original_retained_result_offline",
+                 "lifecycle::bare_rendered_media_replays_from_original_retained_result_offline"]
+        self.assertEqual(native.test_names(listing + "\n" + "\n".join(f"{name}: test" for name in cases), media=True), NAMES + cases)
+
     def test_complete_execution_qualifies(self):
         native.verify_results(self.output(NAMES), NAMES)
 

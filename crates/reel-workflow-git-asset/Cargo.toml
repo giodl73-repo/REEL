@@ -9,6 +9,9 @@ description = "Isolated public git-asset workflow preparation, claims and retain
 
 [workspace]
 
+[features]
+media-fixtures = []
+
 [dependencies]
 reel-workflow = { path = "../reel-workflow" }
 reel-assets = { path = "../reel-assets" }
@@ -22,5 +25,7 @@ serde_json = "1.0.145"
 sha2 = "0.11.0"
 
 [dev-dependencies]
+reel = { path = "../..", default-features = false }
+anyhow = "1.0.100"
 fs2 = "=0.4.3"
 tempfile = "=3.27.0"
