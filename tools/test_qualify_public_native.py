@@ -20,6 +20,12 @@ NAMES = [
 
 
 class QualificationTests(unittest.TestCase):
+    def nsis_listing(self, entries):
+        return "Type = Nsis\n\n----------\n" + "\n\n".join(
+            f"Path = {entry}\nSize = \nPacked Size = 20\nMethod = Deflate"
+            for entry in entries
+        ) + "\n"
+
     def archive(self, entries):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -118,6 +124,50 @@ class QualificationTests(unittest.TestCase):
             extract.assert_not_called()
             execute.assert_not_called()
         self.assertFalse((root / "evidence/qualification.json").exists())
+
+    def test_nsis_unknown_sizes_are_admitted_for_streaming(self):
+        entries = ["usr/bin/git-annex.exe", "usr/bin/libbotan-3.dll"]
+        self.assertEqual(native.nsis_entries(self.nsis_listing(entries)), entries)
+
+    def test_nsis_listing_rejects_traversal_links_and_collisions(self):
+        for listing in [self.nsis_listing(["../escape"]),
+                        self.nsis_listing(["Tool.exe", "tool.exe"]),
+                        self.nsis_listing(["file"]) + "Symbolic Link = outside\n",
+                        self.nsis_listing(["file"]).replace("Type = Nsis", "Type = 7z"),
+                        self.nsis_listing(["file"]) + "Path = another\n"]:
+            with self.subTest(listing=listing), self.assertRaises(ValueError):
+                native.nsis_entries(listing)
+
+    def test_nsis_extraction_streams_members_without_executing_installer(self):
+        self.nsis_extract(b"synthetic member", budget=1024)
+
+    def test_nsis_expansion_budget_kills_extractor(self):
+        self.nsis_extract(b"too large", budget=4, exceeds=True)
+
+    def nsis_extract(self, content, budget, exceeds=False):
+        archive, root = self.archive([("unused", b"unused")])
+        seven_zip = archive.parent / "7z.exe"
+        seven_zip.write_bytes(b"synthetic extractor")
+        evidence = archive.parent / "evidence"
+        evidence.mkdir()
+        child = MagicMock()
+        child.stdout = io.BytesIO(content)
+        child.wait.return_value = 0
+        child.poll.return_value = None if exceeds else 0
+        with patch.object(native, "checked_run", return_value=self.nsis_listing(["usr/bin/git-annex.exe"])), \
+                patch.object(native.subprocess, "Popen", return_value=child) as spawn, \
+                patch.object(native, "LIMIT", budget):
+            if exceeds:
+                with self.assertRaisesRegex(ValueError, "expanded NSIS"):
+                    native.extract_nsis(archive, root, seven_zip, evidence, os.environ.copy())
+                child.kill.assert_called_once()
+                self.assertEqual((root / "usr/bin/git-annex.exe").stat().st_size, 0)
+            else:
+                result = native.extract_nsis(archive, root, seven_zip, evidence, os.environ.copy())
+                self.assertEqual(result["expanded_bytes"], len(content))
+                self.assertEqual((root / "usr/bin/git-annex.exe").read_bytes(), content)
+            self.assertEqual(spawn.call_args.args[0][0], str(seven_zip))
+            self.assertIn("-so", spawn.call_args.args[0])
 
 
 if __name__ == "__main__":

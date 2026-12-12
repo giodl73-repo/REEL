@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import urllib.request
 import zipfile
 
@@ -62,6 +64,75 @@ def extract(archive, destination):
                 with source.open(item) as incoming, target.open("xb") as outgoing:
                     while chunk := incoming.read(65536):
                         outgoing.write(chunk)
+
+
+def nsis_entries(listing):
+    header, separator, body = listing.partition("\n----------\n")
+    if not separator or not re.search(r"^Type = Nsis$", header, re.MULTILINE):
+        raise ValueError("runtime must be a ZIP or NSIS archive")
+    entries = []
+    for block in body.strip().split("\n\n"):
+        fields = {}
+        for line in block.splitlines():
+            key, separator, value = line.partition(" = ")
+            if not separator or key in fields:
+                raise ValueError("ambiguous NSIS archive listing")
+            fields[key] = value
+        if "Path" not in fields or fields.get("Folder", "-") != "-":
+            raise ValueError("NSIS archive must contain ordinary files")
+        if "Symbolic Link" in fields or "Hard Link" in fields:
+            raise ValueError("NSIS archive contains a link")
+        relative_path(fields["Path"])
+        entries.append(fields["Path"])
+    if not entries or len(entries) > 20000:
+        raise ValueError("NSIS archive file count exceeds qualification bounds")
+    if len({str(relative_path(path)).casefold() for path in entries}) != len(entries):
+        raise ValueError("duplicate Windows archive paths")
+    return entries
+
+
+def extract_nsis(archive, destination, seven_zip, evidence, env):
+    # NSIS does not report expanded sizes. Extract each validated member to stdout,
+    # enforcing the aggregate byte limit before writing. Never run the installer.
+    if not seven_zip.is_absolute() or not seven_zip.is_file():
+        raise ValueError("explicit absolute 7-Zip executable required for NSIS")
+    listing = checked_run(
+        [str(seven_zip), "l", "-slt", "-sccUTF-8", "--", str(archive)],
+        evidence / "runtime-list.log", env, 60,
+    )
+    entries = nsis_entries(listing)
+    total = 0
+    deadline = time.monotonic() + 300
+    for index, entry in enumerate(entries):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ValueError("NSIS extraction exceeds qualification time budget")
+        target = destination / relative_path(entry)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with (evidence / "runtime-extract.log").open("ab") as errors:
+            child = subprocess.Popen(
+                [str(seven_zip), "x", "-so", "-y", "-spd", "--", str(archive), entry],
+                env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors,
+            )
+            timer = threading.Timer(min(60, remaining), child.kill)
+            timer.start()
+            try:
+                with target.open("xb") as output:
+                    while chunk := child.stdout.read(65536):
+                        total += len(chunk)
+                        if total > LIMIT:
+                            raise ValueError("expanded NSIS runtime exceeds qualification bounds")
+                        output.write(chunk)
+                if child.wait() != 0:
+                    raise RuntimeError(f"NSIS member {index} extraction failed or timed out")
+            finally:
+                timer.cancel()
+                if child.poll() is None:
+                    child.kill()
+                child.wait()
+                child.stdout.close()
+    return {"format": "nsis", "files": len(entries), "expanded_bytes": total,
+            "seven_zip_sha256": sha256(seven_zip)}
 
 
 def checked_run(args, log, env, timeout=1800):
@@ -126,7 +197,7 @@ def main():
         raise ValueError("explicit absolute Git executable required")
     with tempfile.TemporaryDirectory(prefix="reel-public-native-runtime-") as scratch:
         scratch = Path(scratch)
-        archive = scratch / "runtime.zip"
+        archive = scratch / "runtime.archive"
         with urllib.request.urlopen(url, timeout=60) as incoming, archive.open("xb") as target:
             if not incoming.geturl().startswith("https://"):
                 raise ValueError("runtime download redirected away from HTTPS")
@@ -144,7 +215,13 @@ def main():
         ).strip():
             raise ValueError("qualification requires a clean committed source worktree")
         runtime = scratch / "runtime"
-        extract(archive, runtime)
+        archive_info = {"format": "zip"}
+        if zipfile.is_zipfile(archive):
+            extract(archive, runtime)
+        else:
+            archive_info = extract_nsis(
+                archive, runtime, Path(env["REEL_NATIVE_7Z_EXE"]), evidence, env,
+            )
         annex = runtime / relative_path(env["REEL_NATIVE_ANNEX_RELATIVE_PATH"])
         tools = [git.parent] + [runtime / relative_path(part) for part in env["REEL_NATIVE_TOOL_DIRS"].split(";")]
         if not annex.is_file() or not all(path.is_dir() for path in tools):
@@ -169,6 +246,7 @@ def main():
             "manifest_sha256": sha256(ROOT / MANIFEST),
             "lock_sha256": sha256(ROOT / "crates/reel-workflow-git-asset/Cargo.lock"),
             "runtime_url": url, "runtime_archive_sha256": expected,
+            "archive": archive_info,
             "git_sha256": sha256(git), "annex_sha256": sha256(annex),
             "annex_relative_path": env["REEL_NATIVE_ANNEX_RELATIVE_PATH"],
             "tool_directories": env["REEL_NATIVE_TOOL_DIRS"], "versions": versions,

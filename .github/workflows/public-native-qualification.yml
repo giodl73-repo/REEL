@@ -1,24 +1,33 @@
 name: Explicit Windows public native qualification
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/public-native-qualification.yml'
+      - 'tools/qualify_public_native.py'
+      - 'tools/test_qualify_public_native.py'
   workflow_dispatch:
     inputs:
       runtime_url:
-        description: HTTPS URL of explicitly admitted portable Windows git-annex ZIP
+        description: HTTPS URL of explicitly admitted Windows git-annex ZIP or NSIS archive
         required: true
         type: string
+        default: https://downloads.kitenet.net/git-annex/windows/current/git-annex-installer.exe
       runtime_sha256:
-        description: Independently verified SHA-256 of that ZIP
+        description: Independently verified SHA-256 of that archive
         required: true
         type: string
+        default: 4ea5c9844d10dc717e0edc0dfc0058639e36ce7f6ae9f8bf59170047c0985adb
       annex_relative_path:
-        description: git-annex executable path relative to ZIP root
+        description: git-annex executable path relative to archive root
         required: true
         type: string
+        default: usr/bin/git-annex.exe
       tool_directories:
-        description: Semicolon-separated runtime directories relative to ZIP root (use . for root)
+        description: Semicolon-separated runtime directories relative to archive root (use . for root)
         required: true
         type: string
+        default: usr/bin
 
 permissions:
   contents: read
@@ -44,14 +53,18 @@ jobs:
       - name: Qualify owned ordinary/bare native lifecycle fixtures
         shell: pwsh
         env:
-          REEL_NATIVE_RUNTIME_URL: ${{ inputs.runtime_url }}
-          REEL_NATIVE_RUNTIME_SHA256: ${{ inputs.runtime_sha256 }}
-          REEL_NATIVE_ANNEX_RELATIVE_PATH: ${{ inputs.annex_relative_path }}
-          REEL_NATIVE_TOOL_DIRS: ${{ inputs.tool_directories }}
+          # Explicitly admitted 10.20261114 runtime; checksum is corroborated by
+          # ScoopInstaller/Main ce66a60c4394f082c89db85c6b3559394dfde440.
+          # A moving current URL is safe only while these exact bytes still match.
+          REEL_NATIVE_RUNTIME_URL: ${{ inputs.runtime_url || 'https://downloads.kitenet.net/git-annex/windows/current/git-annex-installer.exe' }}
+          REEL_NATIVE_RUNTIME_SHA256: ${{ inputs.runtime_sha256 || '4ea5c9844d10dc717e0edc0dfc0058639e36ce7f6ae9f8bf59170047c0985adb' }}
+          REEL_NATIVE_ANNEX_RELATIVE_PATH: ${{ inputs.annex_relative_path || 'usr/bin/git-annex.exe' }}
+          REEL_NATIVE_TOOL_DIRS: ${{ inputs.tool_directories || 'usr/bin' }}
           REEL_NATIVE_EVIDENCE: ${{ runner.temp }}/reel-public-native-evidence
           CARGO_TARGET_DIR: ${{ runner.temp }}/reel-public-native-build
         run: |
           $env:GIT_ASSET_TEST_GIT_EXE = (Get-Command git -ErrorAction Stop).Source
+          $env:REEL_NATIVE_7Z_EXE = (Get-Command 7z -ErrorAction Stop).Source
           python tools/qualify_public_native.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Preserve admission, exact test roster and failure logs

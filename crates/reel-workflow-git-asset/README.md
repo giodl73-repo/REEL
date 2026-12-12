@@ -155,13 +155,33 @@ install a native runtime and does not claim this opt-in qualification.
 
 ### Explicit Windows runtime lane
 
-The separate manual [native qualification workflow](../../.github/workflows/public-native-qualification.yml)
-admits an HTTPS portable Windows git-annex ZIP by an independently verified
+The separate [native qualification workflow](../../.github/workflows/public-native-qualification.yml)
+admits an HTTPS Windows git-annex ZIP or NSIS archive by an independently verified
 SHA-256. Supply its executable path and semicolon-separated runtime directories
 relative to the archive root (`.` means root). The lane also explicitly admits
 the hosted Git executable; its directory joins the runtime search directories.
 It does not discover, enroll or prune existing production caches. Archive content
 is bounded and preflighted before extraction into an owned temporary directory.
+NSIS extraction uses an explicitly selected 7-Zip executable, never the installer.
+Each ordinary member is streamed from extractor stdout to its validated owned path;
+the expanded cohort is limited to 512 MiB and 300 seconds (60 seconds per member).
+NSIS does not report expanded sizes, so the byte budget is enforced before writing
+each chunk. Duplicate paths and symbolic/hard links are refused.
+
+Changes to this workflow or its harness opt into a hosted Windows native fixture
+run on pull requests; unrelated changes do not. Manual dispatch remains available.
+Both use the explicitly admitted official `10.20261114` NSIS runtime by default:
+
+- URL: `https://downloads.kitenet.net/git-annex/windows/current/git-annex-installer.exe`
+- SHA-256: `4ea5c9844d10dc717e0edc0dfc0058639e36ce7f6ae9f8bf59170047c0985adb`
+- Executable: `usr/bin/git-annex.exe`; runtime directories: `usr/bin`.
+
+This hash was matched against the official `.info` metadata and the independent
+[Scoop manifest at ce66a60](https://github.com/ScoopInstaller/Main/blob/ce66a60c4394f082c89db85c6b3559394dfde440/bucket/git-annex.json),
+then verified against the downloaded 39,547,793-byte installer. The moving `current`
+URL is accepted only while those exact bytes match; replacement bytes fail closed.
+Local macOS archive inspection extracted 22 files totaling 191,867,549 bytes without
+executing Windows programs. This verifies extraction, not native fixture execution.
 
 The [harness](../../tools/qualify_public_native.py) runs every discovered ignored
 native parent fixture serially, including the 257 MiB streaming input. It excludes
@@ -170,7 +190,7 @@ without its recipe and is exercised by the lifecycle parents. Empty discovery,
 missing required ordinary/bare lifecycle cases, ignored tests, duplicate results,
 or incomplete execution cannot produce a successful qualification record.
 
-The workflow preserves tool/archive hashes, versions, source commit, public SDK
+The workflow preserves tool/archive/extractor hashes, versions, source commit, public SDK
 pin, exact test roster and command logs as a 14-day artifact. Only a complete
 successful run writes `qualification.json`; `admission.json` alone is not success.
 Builds, downloaded runtime and evidence remain outside the source worktree.
@@ -184,7 +204,8 @@ Local Windows use requires Python 3.11+ and the same explicit inputs in
 `REEL_NATIVE_RUNTIME_URL`, `REEL_NATIVE_RUNTIME_SHA256`,
 `REEL_NATIVE_ANNEX_RELATIVE_PATH`, `REEL_NATIVE_TOOL_DIRS`,
 `GIT_ASSET_TEST_GIT_EXE` and `REEL_NATIVE_EVIDENCE` (a new directory outside this
-worktree). Set `CARGO_TARGET_DIR` outside the worktree, then run
+worktree). For NSIS also set `REEL_NATIVE_7Z_EXE` to an explicitly selected absolute
+7-Zip executable. Set `CARGO_TARGET_DIR` outside the worktree, then run
 `python tools/qualify_public_native.py` from the repository root.
 
 This lane qualifies native metadata/guard/control/import/recovery fixtures.
