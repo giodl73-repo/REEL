@@ -87,6 +87,34 @@ class QualificationTests(unittest.TestCase):
                  "lifecycle::bare_rendered_media_replays_from_original_retained_result_offline"]
         self.assertEqual(native.test_names(listing + "\n" + "\n".join(f"{name}: test" for name in cases), media=True), NAMES + cases)
 
+    def test_revision_qualification_requires_media_and_both_recovery_cases(self):
+        with self.assertRaises(ValueError):
+            native.test_names("", media=False, revision=True)
+        cases = ["lifecycle::ordinary_rendered_media_replays_from_original_retained_result_offline",
+                 "lifecycle::bare_rendered_media_replays_from_original_retained_result_offline"]
+        listing = "\n".join(f"{name}: test" for name in NAMES + cases + [native.WORKER])
+        with self.assertRaises(ValueError):
+            native.test_names(listing, media=True, revision=True)
+        revision_cases = ["lifecycle::ordinary_selective_revision_recovers_running_renderer_without_replacing_operations",
+                          "lifecycle::bare_selective_revision_recovers_running_renderer_without_replacing_operations"]
+        self.assertEqual(native.test_names(listing + "\n" + "\n".join(f"{name}: test" for name in revision_cases), media=True, revision=True),
+                         NAMES + cases + revision_cases)
+
+    def test_revision_summary_requires_real_progress_reuse_and_original_action(self):
+        valid = {"changed_inputs": ["shared:red"], "original_action_key": "original",
+                 "recovered_action_key": "original", "decoded_frames": 144,
+                 "renderer_frame": 1, "control_render_count": 1,
+                 "completed_receipts_preserved": True, "exact_pcm": True,
+                 "native_input_fence_busy_during_render": True, "namespace_capacity_unchanged": True}
+        native.validate_revision_summary(valid)
+        for key, value in [("renderer_frame", 0), ("control_render_count", 2),
+                           ("recovered_action_key", "replacement"), ("decoded_frames", 84),
+                           ("completed_receipts_preserved", False), ("exact_pcm", False),
+                           ("native_input_fence_busy_during_render", False),
+                           ("namespace_capacity_unchanged", False)]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                native.validate_revision_summary({**valid, key: value})
+
     def test_complete_execution_qualifies(self):
         native.verify_results(self.output(NAMES), NAMES)
 

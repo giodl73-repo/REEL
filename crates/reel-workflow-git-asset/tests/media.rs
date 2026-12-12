@@ -22,3 +22,19 @@ fn local_bilingual_media_roundtrip_checks_all_frames_and_exact_pcm() {
     );
     media::replay(&root.path().join("replay"), &output);
 }
+
+#[test]
+#[ignore = "explicit FFmpeg/FFprobe; real renderer interruption, portable rehearsal only"]
+fn portable_selective_revision_recovers_an_interrupted_renderer() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("authored-work");
+    let request = media::revision::request();
+    let action = media::revision::begin(&root, &media::revision::inputs(), &request);
+    let progress = temp.path().join("renderer-progress.json");
+    let mut renderer = media::revision::start_renderer(&root, &action, &request, &progress);
+    assert!(renderer.try_wait().unwrap().is_none());
+    renderer.kill().unwrap();
+    assert!(!renderer.wait().unwrap().success());
+    let output = media::revision::finish(&root, &action, &progress);
+    media::revision::replay(&temp.path().join("historical-media"), &output);
+}

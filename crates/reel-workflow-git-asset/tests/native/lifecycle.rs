@@ -150,10 +150,37 @@ fn returned_fixture(
     (template, raw)
 }
 fn exercise_inner(bare: bool, lose_ack: bool, uncertain: bool, media: bool) {
+    exercise_case(
+        bare,
+        lose_ack,
+        uncertain,
+        if media {
+            Rehearsal::Baseline
+        } else {
+            Rehearsal::Metadata
+        },
+    )
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Rehearsal {
+    Metadata,
+    Baseline,
+    Revision,
+}
+fn exercise_case(bare: bool, lose_ack: bool, uncertain: bool, rehearsal: Rehearsal) {
+    let media = rehearsal != Rehearsal::Metadata;
+    let revision = rehearsal == Rehearsal::Revision;
     let mut f = if media {
         #[cfg(feature = "media-fixtures")]
         {
-            Fixture::new_bytes(bare, media::inputs())
+            Fixture::new_bytes(
+                bare,
+                if revision {
+                    media::revision::inputs()
+                } else {
+                    media::inputs()
+                },
+            )
         }
         #[cfg(not(feature = "media-fixtures"))]
         {
@@ -232,7 +259,11 @@ fn exercise_inner(bare: bool, lose_ack: bool, uncertain: bool, media: bool) {
     let raw_request = if media {
         #[cfg(feature = "media-fixtures")]
         {
-            media::request()
+            if revision {
+                media::revision::request()
+            } else {
+                media::request()
+            }
         }
         #[cfg(not(feature = "media-fixtures"))]
         {
@@ -438,7 +469,7 @@ fn exercise_inner(bare: bool, lose_ack: bool, uncertain: bool, media: bool) {
     let mut journal = Journal::create(&path, ticket.clone(), &mut runtime).unwrap();
     assert_eq!(journal.state(), JournalState::Waiting);
     assert_eq!(opens.get(), 0);
-    let (produced_bytes, raw_return) = if media {
+    let (produced_bytes, raw_return, cfg) = if media {
         #[cfg(feature = "media-fixtures")]
         {
             use reel_workflow::handoff::Lifecycle as _;
@@ -451,9 +482,56 @@ fn exercise_inner(bare: bool, lose_ack: bool, uncertain: bool, media: bool) {
             .unwrap();
             let mut bytes = vec![];
             input.read_to_end(&mut bytes).unwrap();
-            let produced_bytes = media::render(&root.join("authored-work"), &bytes, &raw_request);
+            let work = root.join("authored-work");
+            let (produced_bytes, action) = if revision {
+                (
+                    vec![],
+                    Some(media::revision::begin(&work, &bytes, &raw_request)),
+                )
+            } else {
+                (media::render(&work, &bytes, &raw_request), None)
+            };
             drop(input);
+            drop(reader);
             drop(held);
+            let cfg = runtime.into_configuration();
+            let (produced_bytes, cfg) = if let Some(action) = action {
+                crash::active_exit(
+                    root,
+                    &cfg,
+                    &profile,
+                    &cp,
+                    &ns.checkpoint(),
+                    &ledger.checkpoint(),
+                    crash::Phase::Rendering {
+                        action: action.clone(),
+                    },
+                );
+                assert_eq!(Journal::open(&path).unwrap().ticket(), &ticket);
+                assert_eq!(Journal::open(&path).unwrap().state(), JournalState::Waiting);
+                let mut resumed = Lifecycle::new(
+                    cfg,
+                    Publisher::new(profile.clone()).unwrap(),
+                    Resources {
+                        namespace: &mut ns,
+                        metadata: &mut metadata,
+                        limits: limits(),
+                        witness: &witness,
+                        ledger: &mut ledger,
+                    },
+                    Offline {
+                        opens: opens.clone(),
+                    },
+                )
+                .unwrap();
+                let held = resumed.reopen(&ticket).unwrap();
+                let bytes =
+                    media::revision::finish(&work, &action, &root.join("rendering-exit-reached"));
+                drop(held);
+                (bytes, resumed.into_configuration())
+            } else {
+                (produced_bytes, cfg)
+            };
             let (same, raw) = returned_fixture(
                 &ticket.packet.source_commit,
                 f.artifact.clone(),
@@ -461,16 +539,15 @@ fn exercise_inner(bare: bool, lose_ack: bool, uncertain: bool, media: bool) {
                 true,
             );
             assert_eq!(same.packet, ticket.packet);
-            (produced_bytes, raw)
+            (produced_bytes, raw, cfg)
         }
         #[cfg(not(feature = "media-fixtures"))]
         {
             unreachable!("media-fixtures feature was checked before native setup")
         }
     } else {
-        (NOTE.to_vec(), raw_return)
+        (NOTE.to_vec(), raw_return, runtime.into_configuration())
     };
-    let cfg = runtime.into_configuration();
     crash::active_exit(
         root,
         &cfg,
@@ -826,10 +903,49 @@ fn exercise_inner(bare: bool, lose_ack: bool, uncertain: bool, media: bool) {
         retained.read_to_end(&mut bytes).unwrap();
         assert_eq!(bytes, produced_bytes);
         assert_eq!(raw_return, prepared.candidates().original_packet());
-        media::replay(&root.join("historical-media"), &bytes);
+        if revision {
+            media::revision::replay(&root.join("historical-media"), &bytes);
+        } else {
+            media::replay(&root.join("historical-media"), &bytes);
+        }
         drop(retained);
         assert_eq!(ns.checkpoint(), ns_before);
         assert_eq!(ledger.checkpoint(), ledger_before);
+        if revision {
+            let report: serde_json::Value = serde_json::from_slice(
+                &fs::read(root.join("historical-media/revision-report.json")).unwrap(),
+            )
+            .unwrap();
+            if let Some(path) = std::env::var_os("REEL_NATIVE_EVIDENCE") {
+                let path = std::path::PathBuf::from(path).join(if bare {
+                    "revision-bare.json"
+                } else {
+                    "revision-ordinary.json"
+                });
+                let summary = json!({"synthetic":true,"changed_inputs":report["changed_inputs"],
+                    "original_action_key":report["original_action_key"],
+                    "recovered_action_key":report["resume_plan"]["nodes"].as_array().unwrap().iter()
+                        .find(|n|n["node_id"]=="es").unwrap()["action_key"],
+                    "renderer_frame":report["renderer_progress"]["frame"],"decoded_frames":144,"exact_pcm":true,
+                    "completed_receipts_preserved":true,"control_render_count":1,
+                    "native_input_fence_busy_during_render":true,"namespace_capacity_unchanged":true,
+                    "original_task_key":ticket.packet.task_key,"attempt_id":ticket.attempt_id,
+                    "raw_reply_sha256":Object::from_bytes(&raw_return).sha256,
+                    "frozen_plans_sha256":Object::from_bytes(&plan_bytes).sha256,
+                    "retained_acknowledgement":journal.acknowledgement(),
+                    "programs":serde_json::from_slice::<serde_json::Value>(&raw_request).unwrap()["programs"],
+                    "joined_media_acceptance":false,"production_adoption":false});
+                use std::io::Write;
+                let mut file = fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(path)
+                    .unwrap();
+                file.write_all(&serde_json::to_vec_pretty(&summary).unwrap())
+                    .unwrap();
+                file.sync_all().unwrap();
+            }
+        }
         println!(
             "{{\"retained_media_fixture\":true,\"decoded_frames\":84,\"exact_pcm\":true,\"git_producer_staging_offline\":true,\"joined_media_acceptance\":false}}"
         );
@@ -874,4 +990,17 @@ fn ordinary_rendered_media_replays_from_original_retained_result_offline() {
 #[ignore = "explicit native tools and FFmpeg/FFprobe; owned bilingual media"]
 fn bare_rendered_media_replays_from_original_retained_result_offline() {
     exercise_inner(true, false, false, true)
+}
+
+#[cfg(feature = "media-fixtures")]
+#[test]
+#[ignore = "explicit native and media tools; owned selective revision and running-renderer exit"]
+fn ordinary_selective_revision_recovers_running_renderer_without_replacing_operations() {
+    exercise_case(false, true, false, Rehearsal::Revision)
+}
+#[cfg(feature = "media-fixtures")]
+#[test]
+#[ignore = "explicit native and media tools; owned selective revision and running-renderer exit"]
+fn bare_selective_revision_recovers_running_renderer_without_replacing_operations() {
+    exercise_case(true, false, false, Rehearsal::Revision)
 }

@@ -4,6 +4,8 @@
 pub mod baseline;
 #[path = "../../../reel-workflow-native/examples/support/bilingual_render.rs"]
 mod local_render;
+#[path = "bilingual_revision.rs"]
+pub mod revision;
 
 use std::{
     collections::BTreeSet,

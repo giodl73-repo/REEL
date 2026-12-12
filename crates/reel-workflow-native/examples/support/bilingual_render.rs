@@ -18,6 +18,10 @@ pub struct Programs {
     ffprobe: PathBuf,
 }
 impl Programs {
+    #[allow(dead_code)] // Shared entry point for the git-asset native revision fixture.
+    pub fn ffmpeg(&self) -> &Path {
+        &self.ffmpeg
+    }
     pub fn new(ffmpeg: &Path, ffprobe: &Path) -> Result<Self> {
         ensure!(
             ffmpeg.is_absolute() && ffprobe.is_absolute(),
@@ -97,22 +101,20 @@ pub fn verify_media(
     lane: baseline::Lane,
     programs: &Programs,
 ) -> Result<()> {
-    let colors: [[u8; 3]; 2] = if lane.id == "control" {
-        [[0, 255, 0], [255, 255, 0]]
-    } else {
-        [[255, 0, 0], [0, 0, 255]]
-    };
-    let raw = decode(
-        programs,
-        &output.join("picture.mkv"),
-        &[
-            "-pix_fmt".into(),
-            "rgb24".into(),
-            "-f".into(),
-            "rawvideo".into(),
-            "-".into(),
-        ],
-    )?;
+    let mut colors = [[0u8; 3]; 2];
+    for (name, color) in ["red.ppm", "blue.ppm"].into_iter().zip(&mut colors) {
+        let cel = fs::read(root.join(name))?;
+        ensure!(
+            cel.starts_with(b"P6\n2 2\n255\n") && cel.len() == 23,
+            "synthetic cel shape changed"
+        );
+        color.copy_from_slice(&cel[11..14]);
+        ensure!(
+            cel[11..].chunks(3).all(|pixel| pixel == color),
+            "synthetic cel must be uniform"
+        );
+    }
+    let raw = decoded_picture(output, programs)?;
     ensure!(
         raw.len() == (lane.samples / 2000) as usize * 64 * 64 * 3,
         "decoded picture frame count mismatch"
@@ -146,6 +148,39 @@ pub fn verify_media(
             "decoded {name} differs from selected synthetic recording"
         );
     }
+    Ok(())
+}
+pub fn decoded_picture(output: &Path, programs: &Programs) -> Result<Vec<u8>> {
+    decode(
+        programs,
+        &output.join("picture.mkv"),
+        &[
+            "-pix_fmt".into(),
+            "rgb24".into(),
+            "-f".into(),
+            "rawvideo".into(),
+            "-".into(),
+        ],
+    )
+}
+pub fn render_lane(
+    root: &Path,
+    output: &Path,
+    lane: baseline::Lane,
+    programs: &Programs,
+) -> Result<()> {
+    let before = programs.pins()?;
+    baseline::check(root, lane);
+    let local = Local { root, programs };
+    scene_delivery::render_with_inputs(&root.join("job.json"), &local, output)?;
+    let receipt = scene_delivery::check_with_inputs(&root.join("job.json"), &local, output)?;
+    ensure!(
+        receipt.content_samples == u64::from(lane.samples)
+            && receipt.delivery_frames == u64::from(lane.samples / 2000),
+        "language clock mismatch"
+    );
+    verify_media(root, output, lane, programs)?;
+    ensure!(before == programs.pins()?, "media programs changed");
     Ok(())
 }
 pub fn input_report(root: &Path) -> Result<FileRef> {
@@ -214,7 +249,7 @@ pub fn render(root: &Path, programs: &Programs) -> Result<FileRef> {
             root: &directory,
             programs,
         };
-        scene_delivery::render_with_inputs(&directory.join("job.json"), &local, &output)?;
+        render_lane(&directory, &output, lane, programs)?;
         let receipt =
             scene_delivery::check_with_inputs(&directory.join("job.json"), &local, &output)?;
         ensure!(
@@ -226,7 +261,6 @@ pub fn render(root: &Path, programs: &Programs) -> Result<FileRef> {
             receipt.plan.pictures[1].start_sample == u64::from(lane.cut),
             "semantic cut mismatch"
         );
-        verify_media(&directory, &output, lane, programs)?;
         lanes.insert(
             lane.id,
             json!({"inputs":baseline::reference(&directory,"baseline.json"),
