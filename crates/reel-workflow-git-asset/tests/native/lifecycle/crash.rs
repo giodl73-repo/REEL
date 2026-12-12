@@ -124,7 +124,7 @@ pub(super) fn active_exit(
                     .unwrap();
             assert!(proof["frame"].as_u64().unwrap() > 0);
             assert!(child.try_wait().unwrap().is_none());
-            let mut actual = Namespace::open(&profile.pool.members[0].root, namespace).unwrap();
+            let actual = Namespace::open(&profile.pool.members[0].root, namespace).unwrap();
             let guarded = matches!(
                 actual.fence(&binding::object(&cfg.expected.packet.task.inputs[0]).unwrap()),
                 Err(git_asset_store::source_claims::admission::Error::Busy)
@@ -175,7 +175,7 @@ pub(super) fn active_exit(
             Journal::open(&root.join("task-journal")).unwrap().state(),
             JournalState::Waiting
         );
-        let mut actual = Namespace::open(&profile.pool.members[0].root, namespace).unwrap();
+        let actual = Namespace::open(&profile.pool.members[0].root, namespace).unwrap();
         drop(
             actual
                 .fence(&binding::object(&cfg.expected.packet.task.inputs[0]).unwrap())
