@@ -146,7 +146,7 @@ def checked_run(args, log, env, timeout=1800):
     return log.read_text(encoding="utf-8")
 
 
-def test_names(listing, media=False):
+def test_names(listing, media=False, revision=False):
     names = re.findall(r"^(.+): test$", listing, re.MULTILINE)
     names = [name for name in names if name != WORKER]
     # The worker returns success without a recipe. It is exercised by the parents.
@@ -163,6 +163,13 @@ def test_names(listing, media=False):
             "lifecycle::ordinary_rendered_media_replays_from_original_retained_result_offline",
             "lifecycle::bare_rendered_media_replays_from_original_retained_result_offline",
         })
+    if revision:
+        if not media:
+            raise ValueError("revision qualification requires native media fixtures")
+        required.update({
+            "lifecycle::ordinary_selective_revision_recovers_running_renderer_without_replacing_operations",
+            "lifecycle::bare_selective_revision_recovers_running_renderer_without_replacing_operations",
+        })
     if len(names) != len(set(names)) or not required.issubset(names):
         raise ValueError("native test discovery is empty or missing required coverage")
     return names
@@ -178,6 +185,17 @@ def verify_results(output, names):
     )
     if summary != [(str(len(names)), "1")]:
         raise ValueError("native test summary has skipped, failed or unexpected cases")
+
+
+def validate_revision_summary(summary):
+    required = ["completed_receipts_preserved", "exact_pcm",
+                "native_input_fence_busy_during_render", "namespace_capacity_unchanged"]
+    if (summary["changed_inputs"] != ["shared:red"] or
+        summary["recovered_action_key"] != summary["original_action_key"] or
+        any(summary[key] is not True for key in required) or
+        summary["decoded_frames"] != 144 or summary["renderer_frame"] < 1 or
+        summary["control_render_count"] != 1):
+        raise ValueError("native revision evidence is incomplete")
 
 
 def main():
@@ -259,17 +277,26 @@ def main():
         }
         (evidence / "admission.json").write_text(json.dumps(admission, indent=2), encoding="utf-8")
         media = env.get("REEL_NATIVE_MEDIA_FIXTURES") == "1"
+        revision = env.get("REEL_NATIVE_REVISION_FIXTURES") == "1"
         command = ["cargo", "test", "--manifest-path", MANIFEST, "--test", "native", "--locked"]
         if media:
             command += ["--features", "media-fixtures"]
         command += ["--"]
-        names = test_names(checked_run(command + ["--ignored", "--list"], evidence / "test-list.log", env), media)
+        names = test_names(checked_run(command + ["--ignored", "--list"], evidence / "test-list.log", env), media, revision)
         output = checked_run(
             command + ["--ignored", "--test-threads=1", "--color=never", "--skip", WORKER],
             evidence / "native-tests.log", env,
         )
         verify_results(output, names)
-        admission.update(native_fixture_qualification=True, retained_media_fixture_qualification=media, executed_tests=names)
+        summaries = {}
+        if revision:
+            for kind in ["ordinary", "bare"]:
+                summary = json.loads((evidence / f"revision-{kind}.json").read_text(encoding="utf-8"))
+                validate_revision_summary(summary)
+                summaries[kind] = summary
+        admission.update(native_fixture_qualification=True, retained_media_fixture_qualification=media,
+                         native_revision_recovery_fixture_qualification=revision,
+                         revision_cases=summaries, executed_tests=names)
         (evidence / "qualification.json").write_text(json.dumps(admission, indent=2), encoding="utf-8")
         print(f"Qualified {len(names)} native parent fixtures; evidence: {evidence}")
 

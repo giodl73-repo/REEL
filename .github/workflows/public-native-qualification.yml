@@ -72,6 +72,7 @@ jobs:
           REEL_NATIVE_EVIDENCE: ${{ runner.temp }}/reel-public-native-evidence
           CARGO_TARGET_DIR: ${{ runner.temp }}/reel-public-native-build
           REEL_NATIVE_MEDIA_FIXTURES: '1'
+          REEL_NATIVE_REVISION_FIXTURES: '1'
         run: |
           $env:GIT_ASSET_TEST_GIT_EXE = (Get-Command git -ErrorAction Stop).Source
           $env:REEL_NATIVE_7Z_EXE = (Get-Command 7z -ErrorAction Stop).Source

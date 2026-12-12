@@ -125,6 +125,14 @@ pub fn manifest(root: &Path, lane: Lane) -> Value {
         "native_custody_verified":false,"media_rendered":false,
         "selection_applied":false,"production_adopted":false})
 }
+#[allow(dead_code)] // Shared by the consumer's native revision fixture.
+pub fn revise_cel(root: &Path, lane: Lane, cel: &[u8]) {
+    fs::write(root.join("red.ppm"), cel).unwrap();
+    let mut job = load(root, "job.json");
+    job["pictures"][0]["source"] = json!(reference(root, "red.ppm"));
+    save(root, "job.json", &job);
+    save(root, "baseline.json", &manifest(root, lane));
+}
 pub fn check(root: &Path, lane: Lane) -> scene_delivery::Plan {
     assert_eq!(
         load(root, "baseline.json"),

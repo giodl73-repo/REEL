@@ -237,10 +237,48 @@ from the fixed fixture and matched to its retained input manifest.
 The harness records `retained_media_fixture_qualification` only when those two
 cases are required and executed. A local `--test media` run remains a portable
 rehearsal and provides no native custody claim. `joined_media_acceptance` and
-`production_adoption` remain false: selective input revision/rebuild with unchanged
-control-scene reuse, interruption during rendering, actual speech acceptance and
-production provider adoption remain separate gates. Supported Mac release
-qualification and Blender integration are outside this slice.
+`production_adoption` remain false. Supported Mac release qualification, actual
+speech acceptance, provider adoption and Blender integration remain separate gates.
+
+### Selective authored revision and running-renderer recovery
+
+The additional ordinary/bare revision fixtures use the same public SDK lifecycle
+and cel/PCM fixtures. Both the baseline and alternate cel bytes are explicitly
+admitted in the original native input closure. The fixture authors a revision
+inside that original manual task; its native binding and original operation IDs
+stay fixed. Existing historical jobs are never rebound.
+
+REEL's existing changed-only planner verifies that only logical input `shared:red`
+changed, requests rebuilds for Spanish/English shots and reuses the control scene.
+The English rebuild completes first. Its receipt and the original baseline/control
+receipts are pinned before interrupting the pending Spanish action. A separate
+native worker reopens actual Lifecycle input/control guards, verifies the original
+runtime pins and pending action, and runs a real FFmpeg picture encoder fed paced
+authored exposure frames. A progress record is published atomically only after
+FFmpeg has encoded frames and remains running.
+
+The parent requires the native input fence to be Busy at that boundary, then
+force-terminates only its owned worker/renderer process tree. Rust guard destructors
+do not run. The original task remains Waiting; native/capacity checkpoints and
+completed shot receipts are unchanged. Recovery reopens the same native task and
+uses the same pending action and owner result ID, rebuilding only Spanish through
+the existing scene renderer. English/control remain exact-byte reuse. The partial
+picture and original plan/receipts are preserved.
+
+SDK Publisher/Ready retains the complete synthetic result and original raw reply/
+plans. Historical replay with Git, producer, authored workspace and staging offline
+checks all 144 baseline/revision frames and exact dialogue/mix PCM. Frames outside
+the revised exposure remain identical. The harness requires both recovery cases
+and their bounded summaries, including original/recovered action keys, real frame
+progress, control reuse, receipt preservation, runtime pins and raw-reply/plan
+hashes, before setting `native_revision_recovery_fixture_qualification` true.
+
+For the local Windows harness set `REEL_NATIVE_MEDIA_FIXTURES=1` and
+`REEL_NATIVE_REVISION_FIXTURES=1`, plus explicit `REEL_TEST_FFMPEG` and
+`REEL_TEST_FFPROBE`. The hosted workflow supplies these settings. Portable
+`--test media` checks remain rehearsals; only the explicit Windows native run
+qualifies the custody/recovery fixtures. Full `joined_media_acceptance` and
+production adoption remain false.
 
 ## Returned candidates and retained handoff
 

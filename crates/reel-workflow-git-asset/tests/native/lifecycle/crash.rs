@@ -11,6 +11,7 @@ pub(super) enum Phase {
     Retained,
     Uncertain,
     NativeImport,
+    Rendering { action: String },
 }
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -70,6 +71,7 @@ pub(super) fn active_exit(
         Phase::Retained => "retained",
         Phase::Uncertain => "uncertain",
         Phase::NativeImport => "native-import",
+        Phase::Rendering { .. } => "rendering",
     };
     let before_namespace = Namespace::open(&profile.pool.members[0].root, namespace)
         .unwrap()
@@ -78,6 +80,7 @@ pub(super) fn active_exit(
         .unwrap()
         .checkpoint();
     let native_import = matches!(phase, Phase::NativeImport);
+    let rendering = matches!(phase, Phase::Rendering { .. });
     let before_input = Namespace::open(&profile.pool.members[0].root, namespace)
         .unwrap()
         .source(&key("attempt"))
@@ -113,18 +116,43 @@ pub(super) fn active_exit(
         .spawn()
         .unwrap();
     let start = Instant::now();
+    let mut interrupted = false;
     let status = loop {
+        if rendering && !interrupted && root.join("rendering-exit-reached").exists() {
+            let proof: serde_json::Value =
+                serde_json::from_slice(&fs::read(root.join("rendering-exit-reached")).unwrap())
+                    .unwrap();
+            assert!(proof["frame"].as_u64().unwrap() > 0);
+            assert!(child.try_wait().unwrap().is_none());
+            let mut actual = Namespace::open(&profile.pool.members[0].root, namespace).unwrap();
+            let guarded = matches!(
+                actual.fence(&binding::object(&cfg.expected.packet.task.inputs[0]).unwrap()),
+                Err(git_asset_store::source_claims::admission::Error::Busy)
+            );
+            kill_owned_tree(&mut child);
+            interrupted = true;
+            assert!(
+                guarded,
+                "native input fence must remain busy while the renderer runs"
+            );
+        }
         if let Some(status) = child.try_wait().unwrap() {
             break status;
         }
         if start.elapsed() > Duration::from_secs(60) {
-            let _ = child.kill();
+            if rendering {
+                kill_owned_tree(&mut child);
+            } else {
+                let _ = child.kill();
+            }
             let _ = child.wait();
             panic!("owned retained-exit child timed out");
         }
         std::thread::sleep(Duration::from_millis(20));
     };
-    if status.code() != Some(83) {
+    if (!rendering && status.code() != Some(83))
+        || (rendering && (status.success() || !interrupted))
+    {
         use std::io::{Seek, SeekFrom};
         fn tail(mut f: fs::File) -> String {
             f.seek(SeekFrom::End(0)).unwrap();
@@ -136,10 +164,24 @@ pub(super) fn active_exit(
         }
         panic!("owned child {status}: {} {}", tail(stdout), tail(stderr));
     }
-    assert_eq!(
-        fs::read(root.join(format!("{suffix}-exit-reached"))).unwrap(),
-        b"real retained guards held before workflow acknowledgement\n"
-    );
+    if !rendering {
+        assert_eq!(
+            fs::read(root.join(format!("{suffix}-exit-reached"))).unwrap(),
+            b"real retained guards held before workflow acknowledgement\n"
+        );
+    }
+    if rendering {
+        assert_eq!(
+            Journal::open(&root.join("task-journal")).unwrap().state(),
+            JournalState::Waiting
+        );
+        let mut actual = Namespace::open(&profile.pool.members[0].root, namespace).unwrap();
+        drop(
+            actual
+                .fence(&binding::object(&cfg.expected.packet.task.inputs[0]).unwrap())
+                .unwrap(),
+        );
+    }
     assert_eq!(fs::read(&path).unwrap(), bytes);
     if native_import {
         assert_eq!(
@@ -171,6 +213,33 @@ pub(super) fn active_exit(
         before_ledger
     );
 }
+fn kill_owned_tree(child: &mut std::process::Child) {
+    // The only target is the worker spawned above and its owned FFmpeg child.
+    assert!(child.id() > 0);
+    let tool =
+        std::path::PathBuf::from(std::env::var_os("SystemRoot").expect("Windows system tools"))
+            .join("System32/taskkill.exe");
+    let mut kill = Process::new(tool)
+        .args(["/PID", &child.id().to_string(), "/T", "/F"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let start = Instant::now();
+    loop {
+        if let Some(status) = kill.try_wait().unwrap() {
+            assert!(status.success());
+            break;
+        }
+        if start.elapsed() > Duration::from_secs(10) {
+            let _ = kill.kill();
+            let _ = kill.wait();
+            panic!("owned worker-tree termination timed out");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
 #[test]
 #[ignore = "only performs work when launched by the owned native parent fixture"]
 fn retained_exit_worker() {
@@ -186,6 +255,7 @@ fn retained_exit_worker() {
             | "retained-exit-case.json"
             | "uncertain-exit-case.json"
             | "native-import-exit-case.json"
+            | "rendering-exit-case.json"
     ));
     let root = path.parent().unwrap();
     assert!(
@@ -261,8 +331,42 @@ fn retained_exit_worker() {
         Phase::Retained => "retained",
         Phase::Uncertain => "uncertain",
         Phase::NativeImport => "native-import",
+        Phase::Rendering { .. } => "rendering",
     };
     let marker = root.join(format!("{suffix}-exit-reached"));
+    #[cfg(feature = "media-fixtures")]
+    if let Phase::Rendering { ref action } = case.phase {
+        use reel_workflow::handoff::Lifecycle as _;
+        let journal = Journal::open(&root.join("task-journal")).unwrap();
+        assert_eq!(journal.state(), JournalState::Waiting);
+        let _held = runtime.reopen(journal.ticket()).unwrap();
+        let mut reader = managed::Reader::new(profile.pool.clone()).unwrap();
+        let mut binding_raw = vec![];
+        existing::ByteSource::open_verified(
+            &mut reader,
+            &binding::object(&case.ticket.native_binding).unwrap(),
+        )
+        .unwrap()
+        .read_to_end(&mut binding_raw)
+        .unwrap();
+        let original = Binding::decode(
+            &binding_raw,
+            &binding::object(&case.ticket.native_binding).unwrap(),
+        )
+        .unwrap();
+        let mut request = vec![];
+        existing::ByteSource::open_verified(
+            &mut reader,
+            &binding::object(&original.controls()["request"]).unwrap(),
+        )
+        .unwrap()
+        .read_to_end(&mut request)
+        .unwrap();
+        let mut renderer =
+            media::revision::start_renderer(&root.join("authored-work"), action, &request, &marker);
+        let status = renderer.wait().unwrap();
+        panic!("parent must interrupt the actual running renderer and native worker: {status}");
+    }
     if matches!(case.phase, Phase::NativeImport) {
         use reel_workflow::handoff::Lifecycle as _;
         let journal = Journal::open(&root.join("task-journal")).unwrap();
