@@ -17,3 +17,22 @@ For a cutover, pin the source tree, exercise the original project checks from th
 ## Shared operating rules
 
 Follow the [portfolio project-hosting standard](https://github.com/giodl73-repo/giodl73-repo/blob/main/docs/project-hosting-standard.md). Keep the [project index](projects/README.md), [catalog data](projects/catalog.json), and [review roles](.roles/ROLE.md) in sync. Record the validation command, source revision, result, and outstanding evidence for changed public contracts.
+
+## Assembly and production acceptance
+
+Apply [CHARTER's workbench contract](https://github.com/giodl73-repo/CHARTER/blob/main/contracts/workbenches.md)
+to browser releases and its [deliverable checks](https://github.com/giodl73-repo/CHARTER/blob/main/contracts/repo-setup.md#pick-the-check-that-fits-the-deliverable)
+to source-only production tools. Record the public entry point, fixture and
+rights scope, source and runtime revisions, expected result, and observed
+evidence in the owning acceptance record.
+
+- Run a useful task on a permitted fixture. In a browser, verify the
+  launcher, standalone view, mobile keyboard action, and compiled engine.
+- Exercise a rejected input or interrupted task. Verify the stale output is
+  unavailable and check the current report or artifact after recovery.
+- For a cross-discipline handoff, identify the actual input, receiving
+  tool, and retained output. Record the boundaries of software validation,
+  creative decisions, source rights, and release approval.
+
+See the [assembly](docs/acceptance.md) and
+[PERFORM](projects/acceptance/perform.md) acceptance records.

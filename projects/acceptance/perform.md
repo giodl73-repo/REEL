@@ -5,9 +5,12 @@ retains the project's own review and verification responsibilities.
 
 | Requirement | Fixture and exact steps | Expected outcome | Observed outcome and evidence |
 |---|---|---|---|
-| One useful task | Inspect the public synthetic two-lane fixture in the project README. | The fixture keeps the recording and score lanes distinct. | Pending replay. |
-| One failure and recovery | Compare the evidence attached to each lane before interpreting the alignment result. | The reader can see which evidence supports an alignment claim and which decision remains unapproved. | Pending replay. |
+| One useful task | Generate the [synthetic two-lane fixture](../perform/fixtures/synthetic-two-lane-v1/README.md) in a temporary folder, then run the documented `python -m perform validate` against that session and its cache. | The generated score and audio evidence remain distinct, and the cache-backed session verifies. | Passed. The fixture contained five events and validated five sources. |
+| Review the seeded mismatch | Compare `truth.json` and `review-events.json` from the generated artifact. | MIDI 66 in the score and MIDI 69 in the synthetic vocal produce a pitch discrepancy, while the short slot, repeat, and lane handoff remain reviewable. | The report showed six open findings, including `pitch_class_disagreement` for `n5` and `lane_change_review` for the transition to `n4`. Neither pitch was selected. |
+| One failure and recovery | Run `cargo test --locked score::tests::source_bound_edit_exports_two_lanes_and_rejects_lost_phonetics` from `projects/perform`. | The source-bound edit fixture exports two lanes and rejects a variant that loses phonetics. | Passed the targeted native regression test. |
 
-Tested revision: Pending.
-Reviewer and review date: Pending.
-Decision and open evidence: Initial membership record. Complete the pending checks before recording runtime acceptance.
+Tested revision: REEL `70a5a406662541ab4fbd0a2e5d28fab3a29fbae7`.
+Reviewer and review date: Automated portfolio check, 2026-12-13.
+Decision and open evidence: The fixture uses generated sine waves. It
+demonstrates score and audio evidence separation. Listening quality
+and human score approval remain project-owned checks.

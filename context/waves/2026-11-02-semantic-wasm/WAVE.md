@@ -69,3 +69,13 @@ On base 6f40ec1dbfd587e3050d780441310e0097b50316, the Rust CHARTER CLI reported 
 for all 4 projects. The host-owned records link each
 member's entry point and record representative task and recovery checks.
 Any outstanding runtime replay remains pending in the owning record.
+
+## CHARTER workbench acceptance pilot
+
+On base `70a5a40`, the [integration contract](../../../PROJECT_INTEGRATION.md#assembly-and-production-acceptance)
+adds fixture, recovery, output, and production-handoff evidence.
+The [assembly record](../../../docs/acceptance.md) retains the live
+malformed-input rejection and exact export recovery. The
+[PERFORM record](../../../projects/acceptance/perform.md) retains the
+generated two-lane session validation and open score and audio findings.
+All four named projects passed native CHARTER membership and catalog parity.
