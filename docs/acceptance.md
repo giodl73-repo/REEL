@@ -42,3 +42,12 @@ Reproduce from TRACKER with
 `node scripts/check-workbench-ux.cjs <path-to-playwright>`. The 2026-12-13
 run used Chromium with Playwright 1.63.0. The locked
 `cargo test --locked -p reel-assembly` run passed all 51 native tests.
+
+## Launcher readiness
+
+The assembly worker checks that Rust can return an admission diagnostic for
+a fixed incomplete graph before signaling readiness. The startup check
+leaves the editor and report untouched. The embedded mobile browser test
+forces a WASM failure, retries by keyboard, and verifies that malformed
+graph input clears the stale export. Restoring the authored fixture restores
+the exact inspection report.

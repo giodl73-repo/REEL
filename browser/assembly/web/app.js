@@ -5,6 +5,12 @@ let report = null, pending = null, currentText = '', original = null;
 let readToken = 0, readController = null, reading = false, engineMessage = 'Starting Rust engine...';
 const bytes = text => new TextEncoder().encode(text).length;
 const status = message => { $('status').textContent = message; };
+let launcherState;
+function reportLauncherState(state) {
+  if (window.parent === window || launcherState === state) return;
+  launcherState = state;
+  window.parent.postMessage({type: 'portfolio.workbench.status.v1', project: 'REEL', state}, location.origin);
+}
 function updateControls() {
   $('bytes').textContent = `${bytes(currentText).toLocaleString()} UTF-8 bytes`;
   $('inspect').disabled = !ready || pending !== null;
@@ -59,6 +65,7 @@ function fail(message) {
   clearTimeout(jobTimer); generation++; worker?.terminate(); worker = null;
   ready = false; pending = null; clearReport(); updateControls();
   engineMessage = `${message} Restart engine to retry. Inputs and opened original are retained.`; status(engineMessage);
+  reportLauncherState('error');
 }
 function start() {
   worker?.terminate(); clearTimeout(jobTimer); generation++;
@@ -75,7 +82,7 @@ function start() {
       clearTimeout(jobTimer); ready = true; updateControls();
       $('status').dataset.startupMs = String(performance.now() - startTime);
       if (Number.isFinite(data.initialization_ms)) $('status').dataset.workerInitializationMs = String(data.initialization_ms);
-      status('Ready. Inspect your graph or load the example.'); return;
+      status('Ready. Inspect your graph or load the example.'); reportLauncherState('ready'); return;
     }
     if (!pending || data.id !== pending.id) return;
     clearTimeout(jobTimer); const request = pending; pending = null; updateControls();
