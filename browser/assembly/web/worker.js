@@ -1,6 +1,10 @@
 import init, { inspect_assembly } from './pkg/reel_assembly_workbench.js';
 const started = performance.now();
 await init();
+const probe = JSON.parse(inspect_assembly('{}', 'episode', 'node', ''));
+if (probe.ok !== false || probe.stage !== 'workbench admission' || !probe.error?.startsWith('Graph JSON:')) {
+  throw new Error('Rust assembly startup check failed.');
+}
 postMessage({type: 'ready', initialization_ms: performance.now() - started});
 onmessage = ({data}) => {
   try {
