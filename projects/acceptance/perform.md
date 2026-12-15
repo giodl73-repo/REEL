@@ -14,3 +14,17 @@ Reviewer and review date: Automated portfolio check, 2026-12-13.
 Decision and open evidence: The fixture uses generated sine waves. It
 demonstrates score and audio evidence separation. Listening quality
 and human score approval remain project-owned checks.
+
+## Cache integrity replay
+
+On REEL `b7b650642a8b7f50ae3fdedaacd3d29e6e11fbd1`, the documented
+fixture builder and session validator produced five events, verified five
+sources, and left all six findings open for review.
+
+In the disposable fixture output, locate the backing track in the cache
+using the SHA-256 in the session source record for
+`synthetic-two-lane-backing`. Save its bytes, flip the last byte in place,
+and repeat the documented validation command. It exits nonzero and reports
+`hash mismatch: synthetic-two-lane-backing`. Restore the saved bytes and
+rerun validation. All five sources verify again. The SHA-256 of
+`review-events.json` was identical before rejection and after recovery.
