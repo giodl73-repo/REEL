@@ -5,9 +5,9 @@ retains the project's own review and verification responsibilities.
 
 | Requirement | Fixture and exact steps | Expected outcome | Observed outcome and evidence |
 |---|---|---|---|
-| One useful task | Inspect the retained visualization rubric threshold fixture. | The fixture applies the documented 60-point binding threshold. | Pending replay. |
-| One failure and recovery | Use the retained 59-point advisory case before returning to the threshold case. | The result distinguishes the advisory and binding outcomes. | Pending replay. |
+| One useful task | From `projects/scene`, run `pwsh -NoProfile -File tools/check-aspect-proof.ps1`. | The 60-point case passes the binding threshold. | The checker returned PASS at 60 points across the six ASPECT dimensions. |
+| One failure and recovery | Compare the 59-point case and the 78-point coercion case. Change the 60-point expected verdict to ADVISORY in a scratch fixture, then rerun the retained fixture. | Both advisory cases keep their dispositions, and an altered threshold expectation is rejected. | The proof returned ADVISORY at 59 points and at 78 with confirmed coercion, rejected the altered expectation, and passed all three retained cases on replay. |
 
-Tested revision: Pending.
-Reviewer and review date: Pending.
-Decision and open evidence: Initial membership record. Complete the pending checks before recording runtime acceptance.
+Tested revision: REEL `def13feb881b47d065ba43795822f2f7775aae39`.
+Reviewer and review date: Automated PowerShell fixture replay, December 16, 2026 UTC.
+Decision and open evidence: The check verifies the rubric fixture and gate calculation. Evidence review and persona judgment remain with the project panel.
