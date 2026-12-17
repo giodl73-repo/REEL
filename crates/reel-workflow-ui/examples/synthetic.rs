@@ -13,6 +13,7 @@ fn main() {
         }
         "advance" => sample::advance(root, false),
         "retain" => sample::advance(root, true),
+        "candidate-load" => sample::candidate_load(root),
         "prepare-audition" => prepare_audition(root),
         "return-audition" => return_audition(root),
         "retain-audition" => {

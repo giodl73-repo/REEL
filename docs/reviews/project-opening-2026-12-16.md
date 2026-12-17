@@ -699,3 +699,46 @@ closeout review found no actionable findings. The earlier
 `codex review --uncommitted` CLI `model_not_found` failure was not retried; no
 automated clean-review result is claimed. Private metrics remain ignored under
 `.local`.
+
+## Indexed returned-picture placement — 2026-12-17
+
+Windows viewers now build a bounded exact unit-ID-to-ordinal map from pinned
+unit order once. Returned picture outputs resolve through that map instead of
+scanning every public unit for each candidate. The JSON unit array still follows
+the pinned source order; display IDs and lexical ID order are irrelevant.
+Candidate task/output ordering, exact media bindings, source validation and
+selection behavior are unchanged. A new viewer builds a new lookup for its pin.
+
+The shared synthetic support/example gains explicit candidate-load preparation
+for disposable boards: 32 fake lifecycle journals with 32 returned outputs each,
+targeting the last 32 of 2,048 units. It reuses declared synthetic picture bytes
+under distinct logical identities and grants no native retention/custody. The
+native regression gives units duplicate display IDs, then checks forward and
+reversed unit order in separate pinned viewers. All 1,024 candidates must follow
+their exact unit/task and preserve the original selected artifacts/source bytes.
+
+The fifth native Windows performance profile admits this actual journal/control
+fixture and retains ordinary card/marker/cue, index, transport and preview
+budgets. Its changed-response series toggles the first journal through recovery
+and repair, verifies all 1,024 candidates survive, and preserves selected assets.
+This establishes a 32-watch/1,024-output synthetic case, not maximum watch/byte
+qualification. The initial DOM count is 4,610, exposing candidate overview work
+for a later slice; this host lookup change does not bound that UI allocation.
+
+Against a copy of the preceding committed binary, the five-context candidate
+profile's 30 changed-response samples decrease from 342.9ms to 249.9ms median.
+Nearest-rank p95 decreases from 378.3ms to 284.9ms, and maximum from 393.5ms to
+287.3ms. These are local instrumented Windows/Edge timings including guarded
+journal reads, projection, encoding and loopback transfer, not production
+guarantees. No improvement is inferred for unchanged journal work or initial
+loading. Both versions preserve one full UI body followed by six unchanged 304s,
+two initial selected-preview requests and zero repeat previews per context.
+
+Qualification: all 11 focused native board tests, 18 Node model/observer checks,
+the full Edge interaction suite and all five five-run native performance
+profiles pass. Clippy with warnings denied, formatting, JavaScript syntax and
+diff checks pass. Execution was on Windows; it does not qualify Unix hosting or
+real project assembly. Manual closeout review found no actionable findings.
+The earlier `codex review --uncommitted` CLI `model_not_found` failure was not
+retried; no automated clean-review result is claimed. Private before/after
+artifacts remain under ignored `.local`.

@@ -144,9 +144,17 @@ try{
   if(process.platform==="win32"){
     execFileSync(example,["advance",path.join(temporary,"sample")]);
     profiles.push({manyCues:false,watched:true});
+    profiles.push({manyCues:false,watched:true,candidateLoad:true});
   }
-  for(const {manyCues,watched,longText} of profiles){
-    const board=fixture(template,manyCues,watched,longText),raw=JSON.stringify(board),pin=createHash("sha256").update(raw).digest("hex");
+  for(const {manyCues,watched,longText,candidateLoad} of profiles){
+    let board=fixture(template,manyCues,watched,longText);
+    if(candidateLoad){
+      const root=path.join(temporary,"candidate-load");mkdirSync(root);
+      writeFileSync(path.join(root,"board.json"),JSON.stringify(board));
+      execFileSync(example,["candidate-load",root]);
+      board=JSON.parse(readFileSync(path.join(root,"board.json")));
+    }
+    const raw=JSON.stringify(board),pin=createHash("sha256").update(raw).digest("hex");
     const boardPath=path.join(temporary,"benchmark.json");writeFileSync(boardPath,raw);
     // Admission uses the native validator, not intercepted state responses.
     execFileSync(binary,["check",boardPath,pin]);
@@ -211,7 +219,9 @@ try{
             // Separate protocol timings from browser rendering. Toggle only
             // extra entries in this disposable journal; retained exact results
             // must survive recovery and each read must observe a new revision.
-            const journal=board.tasks["redraw-c002"].journal;
+            const [task,watch]=Object.entries(board.tasks)[0],journal=watch.journal;
+            const target=Object.values(watch.outputs)[0].unit_id;
+            const selected=board.units.find(unit=>unit.id===target).versions;
             let revision=0,tag;
             for(let i=0;i<6;i++){
               if(i%2===0){for(const name of ["extra-a","extra-b"])writeFileSync(path.join(journal,name),"unexpected");}
@@ -224,9 +234,11 @@ try{
               assert.equal(tag,`"${createHash("sha256").update(body).digest("hex")}"`);
               const value=JSON.parse(body);
               assert.ok(value.revision>revision);revision=value.revision;
-              assert.equal(value.tasks["redraw-c002"].state,i%2===0?"needs-recovery":"publishing");
-              assert.equal(value.units[1].versions.length,2);
-              assert.deepEqual(value.units[1].versions[0].asset,board.units[1].versions[0].asset);
+              assert.equal(value.tasks[task].state,i%2===0?"needs-recovery":"publishing");
+              const unit=value.units.find(unit=>unit.id===target);
+              assert.equal(unit.versions.length,selected.length+Object.keys(watch.outputs).length);
+              assert.deepEqual(unit.versions.slice(0,selected.length).map(version=>version.asset),selected.map(version=>version.asset));
+              if(candidateLoad)assert.equal(value.units.reduce((sum,item)=>sum+item.versions.filter(version=>version.designation==="candidate").length,0),1024,"All declared returned pictures remain projected during recovery and repair.");
               changed.push({ms:elapsed,bytes:body.length});
               await response.dispose();
             }
@@ -234,7 +246,7 @@ try{
           runs.push({usable_ms:usable,nodes,marker_buttons:markerButtons,revealed_nodes:revealedNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current,changed});
         }finally{await context.close();}
       }
-      const report={profile:watched?"watched-shared-cues":longText?"shared-long-text":manyCues?"2048-cues":"shared-cues",journal_watches:Object.keys(board.tasks).length,post_throttle_refresh:watched,automatic_polling:!watched,units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
+      const report={profile:candidateLoad?"1024-candidates":watched?"watched-shared-cues":longText?"shared-long-text":manyCues?"2048-cues":"shared-cues",journal_watches:Object.keys(board.tasks).length,declared_outputs:Object.values(board.tasks).reduce((sum,watch)=>sum+Object.keys(watch.outputs).length,0),post_throttle_refresh:watched,automatic_polling:!watched,units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
         first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),marker_buttons:summary(runs.map(r=>r.marker_buttons)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
         metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),full_metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.filter(m=>m.status===200).map(m=>m.bytes))),not_modified_responses:summary(runs.map(r=>r.current.metadata.filter(m=>m.status===304).length)),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
         initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),search_characters:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.search_characters))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),

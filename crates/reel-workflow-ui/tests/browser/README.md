@@ -181,6 +181,18 @@ browser rendering. `changed_observation_bytes` reports those full response sizes
 These are separate from the six unchanged manual UI refreshes and their
 one-full-body/six-304 budgets. Nonwatched profiles have zero changed samples.
 
+Windows also runs `1024-candidates`: 32 real synthetic journals, each containing
+32 returned picture outputs, targeting the last 32 of the 2,048 units. The
+example's test-only `candidate-load` preparation command populates an explicitly
+provided synthetic board directory. Existing picture bytes are reused under
+distinct declared logical identities and paths; no provider or native retention
+is involved. This profile retains the ordinary shared-cue DOM/preview budgets
+and reports watch/output counts. Its changed-response series toggles the first
+journal and checks all 1,024 candidates survive recovery/repair while selected
+assets remain exact. The native regression separately reverses the unit array
+and reuses display IDs to ensure candidate placement follows exact unit IDs.
+This checks 32 watches, not the 128-watch/16 MiB observation maxima.
+
 `shared-long-text` adds a native-admitted 11,500-byte synthetic transcript to
 each of the four shared cues. It checks a query spanning transcript and item
 identity (`CAFE unit-2047`), and bounds the distinct normalized source character
@@ -240,7 +252,7 @@ Native performance profiles enforce 60 marker buttons for the shared cue's
 1,024 markers, or one for the many-cue fixture's selected single-marker cue.
 They assert unchanged marker elements stay connected across refreshes and report
 `marker_buttons` separately from total nodes. The three fixed-board profiles have
-no journal watches; the Windows watched profile additionally measures validated
+no journal watches; the Windows watched profiles additionally measure validated
 input reuse with a retained candidate. Native Rust tests check unchanged
 post-throttle output, live recovery transitions, retained exact candidates during
 errors and restoration after the journal is repaired. Changed/watched playback

@@ -239,6 +239,75 @@ fn observed_candidate_is_live_but_selection_and_source_profile_remain_exact() {
     assert_eq!(fs::read(root.join("board.json")).unwrap(), raw);
 }
 #[cfg(windows)]
+#[test]
+fn many_candidates_resolve_exact_units_independently_of_display_ids_and_order() {
+    let (_temp, root, mut declared) = board();
+    let template = declared["units"][1].clone();
+    declared["units"] = json!(
+        (0..2048)
+            .map(|index| {
+                let mut unit = template.clone();
+                unit["id"] = json!(format!("item-{index}"));
+                unit.as_object_mut().unwrap().remove("task");
+                unit
+            })
+            .collect::<Vec<_>>()
+    );
+    support::save(&root, "board.json", &declared);
+    support::candidate_load(&root);
+    let mut declared: Value =
+        serde_json::from_slice(&fs::read(root.join("board.json")).unwrap()).unwrap();
+    for reverse in [false, true] {
+        if reverse {
+            declared["units"].as_array_mut().unwrap().reverse();
+        }
+        support::save(&root, "board.json", &declared);
+        let raw = fs::read(root.join("board.json")).unwrap();
+        let pin = reel_workflow::digest(&raw);
+        let viewer = reel_workflow_ui::host::Viewer::new(
+            reel_workflow_ui::host::load(&root.join("board.json"), &pin).unwrap(),
+        );
+        let view: Value = serde_json::from_slice(&viewer.view().unwrap()).unwrap();
+        let mut candidates = 0;
+        for (unit, source) in view["units"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(declared["units"].as_array().unwrap())
+        {
+            assert_eq!(unit["id"], source["id"]);
+            assert_eq!(unit["versions"][0]["asset"], source["versions"][0]["asset"]);
+            assert_eq!(unit["versions"][0]["designation"], "selected");
+            let versions = unit["versions"].as_array().unwrap();
+            if let Some(task) = source["task"].as_str() {
+                assert_eq!(versions.len(), 33);
+                for version in &versions[1..] {
+                    assert_eq!(version["task"], task);
+                    assert_eq!(version["designation"], "candidate");
+                    assert!(
+                        version["asset"]["logical_id"]
+                            .as_str()
+                            .unwrap()
+                            .starts_with(&format!("synthetic/{task}/"))
+                    );
+                    assert!(
+                        version["preview"]
+                            .as_str()
+                            .unwrap()
+                            .starts_with("media/candidates/")
+                    );
+                    candidates += 1;
+                }
+            } else {
+                assert_eq!(versions.len(), 1);
+            }
+        }
+        assert_eq!(candidates, 1024);
+        assert_eq!(view["tasks"].as_object().unwrap().len(), 32);
+        assert_eq!(fs::read(root.join("board.json")).unwrap(), raw);
+    }
+}
+#[cfg(windows)]
 struct Running(Child);
 #[cfg(windows)]
 impl Drop for Running {

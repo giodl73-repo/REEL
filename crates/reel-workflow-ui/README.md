@@ -74,6 +74,8 @@ projection never advances the reuse key.
 Changed observations use a shared encoder that serializes the full public object
 once for its basis, then adds bounded revision metadata to those same bytes.
 ETags still hash the exact final response. The snapshot host uses the same path.
+Windows candidate pictures resolve through an exact unit-ID lookup built once
+from pinned unit order, avoiding a full unit scan for every returned output.
 See [architecture and next increments](../../docs/production-board-architecture.md)
 for ownership boundaries, qualification limits and the follow-up sequence.
 

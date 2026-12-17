@@ -164,6 +164,7 @@ impl Watcher {
 }
 struct State {
     watchers: BTreeMap<String, Watcher>,
+    unit_positions: BTreeMap<String, usize>,
     resources: BTreeMap<String, Media>,
     data: Arc<[u8]>,
     etag: String,
@@ -179,6 +180,14 @@ impl State {
                 .tasks
                 .keys()
                 .map(|k| (k.clone(), Watcher::new()))
+                .collect(),
+            // Pinned unit order is immutable for this viewer. Resolve every
+            // candidate by exact unit ID without rescanning the public JSON.
+            unit_positions: board
+                .units
+                .iter()
+                .enumerate()
+                .map(|(index, unit)| (unit.id.clone(), index))
                 .collect(),
             resources: board.media.clone(),
             data: Arc::from([]),
@@ -280,11 +289,15 @@ impl State {
                         }));
                         continue;
                     }
+                    let position = preview
+                        .unit_id
+                        .as_ref()
+                        .and_then(|id| self.unit_positions.get(id))
+                        .ok_or_else(|| error(ErrorKind::Conflict, "board-candidate-unit"))?;
                     let unit = view["units"]
                         .as_array_mut()
                         .unwrap()
-                        .iter_mut()
-                        .find(|u| u["id"].as_str() == preview.unit_id.as_deref())
+                        .get_mut(*position)
                         .ok_or_else(|| error(ErrorKind::Conflict, "board-candidate-unit"))?;
                     unit["versions"].as_array_mut().unwrap().push(json!({"id":format!("candidate-{key}-{output}"),"label":preview.label,"asset":asset,"designation":"candidate","language":observer.last_language,"preview":if available{Some(format!("media/{media_key}"))}else{None},"approval_reference":null,"task":key}));
                 }
