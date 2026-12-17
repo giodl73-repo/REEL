@@ -84,7 +84,7 @@ focus across rerenders and the 360px layout. Intercepted sanitized observations
 add duplicate/removed audition refusal. Source board bytes remain unchanged.
 
 
-`npm test` first runs `npm run test:model`, the 17 DOM-free reference/index and
+`npm test` first runs `npm run test:model`, the 18 DOM-free reference/index and
 observer tests in `../board-model.test.mjs` and `../board-observer.test.mjs`,
 then starts the real-host browser suite. The model
 checks can run independently without building Rust or launching a browser.
@@ -160,7 +160,7 @@ These are instrumented diagnostic timings, not unmodified `response.json()`
 measurements. Initial navigation runs through two animation frames; refresh
 latencies include browser automation and observation completion. Browser contexts
 are fresh but the host and OS caches can warm. Automatic polling remains enabled
-in the two fixed-board profiles. The Windows-only `watched-shared-cues` profile
+in the three fixed-board profiles. The Windows-only `watched-shared-cues` profile
 adds a real returned-result journal and retargets its declared output to an
 admitted unit. A test-only timer wrapper suppresses the board's known 2-second
 poll interval, leaving deadlines and other timers intact. Its six manual refreshes
@@ -168,6 +168,16 @@ each wait 800ms before measurement, beyond the host's 750ms throttle. Reports
 record watch count, post-throttle isolation and automatic polling explicitly.
 The waits are excluded from measured refresh latency. This fixture measures one
 small journal, not the 128-watch or 16 MiB observation limits.
+
+`shared-long-text` adds a native-admitted 11,500-byte synthetic transcript to
+each of the four shared cues. It checks a query spanning transcript and item
+identity (`CAFE unit-2047`), and bounds the distinct normalized source character
+count by this fixture's manifest byte count. `search_characters` counts distinct
+normalized strings reachable from item/cue search documents; this is a structural
+diagnostic, not a browser heap or retained-byte measurement. Index timing ends
+before the test-only character count. Source sharing is checked separately from
+DOM, transport and preview budgets. These artificial transcripts do not qualify
+real film alignment or multilingual production search quality.
 
 Reports separate first usable view, initial and revealed DOM, metadata decoded
 body bytes, headers/body/parse costs, cold/cached index access, first cue reveal,
@@ -217,7 +227,7 @@ same explicit scoped JavaScript routes as other board components.
 Native performance profiles enforce 60 marker buttons for the shared cue's
 1,024 markers, or one for the many-cue fixture's selected single-marker cue.
 They assert unchanged marker elements stay connected across refreshes and report
-`marker_buttons` separately from total nodes. The two fixed-board profiles have
+`marker_buttons` separately from total nodes. The three fixed-board profiles have
 no journal watches; the Windows watched profile additionally measures validated
 input reuse with a retained candidate. Native Rust tests check unchanged
 post-throttle output, live recovery transitions, retained exact candidates during

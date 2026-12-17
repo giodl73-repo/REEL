@@ -32,6 +32,16 @@ basis identifies its sanitized observation; a revision counter alone is not a
 content identity. Derived indexes borrow board objects and must be treated as
 read-only. Rendering and reference validation do not mutate those objects.
 
+Each index normalizes its own item fields and each cue's transcript once.
+Search documents hold references to those source strings instead of joining
+the transcript into every linked item and repeating item normalization inside
+cue search. `matchesSearch` applies AND across whitespace-delimited query tokens;
+each token can match any source in that document. This preserves accent/case
+folding, cross-field queries, scene text and language filtering. Cue candidate
+labels remain confined to cue search. A changed observation still builds a fresh
+index, with current board objects and current candidate metadata; source sharing
+does not retain an earlier observation or change reference resolution.
+
 Both hosts serve the modules as explicit embedded JavaScript resources under
 the existing session capability. Module paths are fixed in the application,
 with no filesystem or record-authored module resolution. The browser uses native
@@ -222,7 +232,8 @@ does not qualify the Unix-only snapshot transport tests.
 The optional `npm run test:performance` browser command admits synthetic boards
 through the native `check` and hosting commands, without intercepted metadata.
 Five fresh contexts per profile measure 2,048 units with shared bilingual cues
-or 2,048 monolingual cues. A third Windows profile adds a real returned-result
+or 2,048 monolingual cues. A long-text shared-cue variant checks transcript
+sharing within the same native limits. A Windows profile adds a real returned-result
 journal to the shared-cue board. It disables only the board's automatic polling
 in the test browser and spaces manual reads beyond the 750ms host throttle, so
 each measures guarded observation rather than throttle reuse. No metadata is

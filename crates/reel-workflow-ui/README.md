@@ -52,6 +52,9 @@ Exact reference rules (`board-references.mjs`) and language query projections
 owns navigation and selected playback; `board-cues.mjs` owns persistent cue
 rows and audition players. Language indexes are reused within the
 current board pin/observation basis and discarded together on invalidation.
+Search shares normalized cue/item text within each language index, avoiding a
+transcript copy per linked item while preserving multiword and accent-folded
+matching across fields.
 Both hosts embed and serve the modules within their existing capability scope.
 `board-observer.mjs` serializes metadata reads: polls join an in-flight read and
 manual bursts request a trailing refresh. A 15-second request deadline preserves

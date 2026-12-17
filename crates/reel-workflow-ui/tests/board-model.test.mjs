@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {referenceValue, cueReferenceValue, comparisonReferenceValue, matchReference, recordingKey} from "../src/board-references.mjs";
-import {buildViewIndex, createViewIndexCache, boardPage, BOARD_PAGE_SIZE, markerPosition} from "../src/board-index.mjs";
+import {buildViewIndex, createViewIndexCache, boardPage, BOARD_PAGE_SIZE, markerPosition, searchable, matchesSearch} from "../src/board-index.mjs";
 
 const asset=id=>({logical_id:id,sha256:"a".repeat(64),bytes:42,media_type:"audio/wav"});
 function fixture(format="film") {
@@ -121,13 +121,35 @@ test("language projections isolate cue clocks, candidates and translated version
   assert.equal(es.cueById.get("opening").samples,144000);
   assert.equal(en.cueById.get("opening").samples,192000);
   assert.equal(es.candidates.get("opening").length,1);assert.equal(en.candidates.size,0);
-  assert.match(es.unitSearch.get("unit-1"),/spanish lettering/);
-  assert.doesNotMatch(en.unitSearch.get("unit-1"),/spanish lettering/);
-  assert.match(es.unitSearch.get("unit-1"),/manana en el cafe/);
-  assert.doesNotMatch(en.unitSearch.get("unit-1"),/manana/);
-  assert.match(en.cueSearch.get("opening"),/c001/);
-  assert.match(es.cueSearch.get("opening"),/audicion/);
+  assert.ok(matchesSearch(es.unitSearch.get("unit-1"),["spanish","lettering"]));
+  assert.ok(!matchesSearch(en.unitSearch.get("unit-1"),["spanish","lettering"]));
+  assert.ok(matchesSearch(es.unitSearch.get("unit-1"),["manana","cafe"]));
+  assert.ok(!matchesSearch(en.unitSearch.get("unit-1"),["manana"]));
+  assert.ok(matchesSearch(en.cueSearch.get("opening"),["c001"]));
+  assert.ok(matchesSearch(es.cueSearch.get("opening"),["audicion"]));
   assert.deepEqual([...es.sceneCues.get("scene-1")],["opening"]);
+});
+
+test("shared search sources preserve token matching without duplicating linked transcripts",()=>{
+  const {data}=fixture();
+  data.cues[0].text="Mañana en el café. ".repeat(500);
+  data.units=Array.from({length:2048},(_,i)=>({...structuredClone(data.units[0]),id:`unit-${i}`}));
+  freeze(data);
+  const index=buildViewIndex(data,"es");
+  const documents=[...index.unitSearch.values(),...index.cueSearch.values()];
+  const stored=[...new Set(documents.flat())].reduce((sum,text)=>sum+text.length,0);
+  assert.ok(stored<JSON.stringify(data).length,"Normalized text is shared across documents instead of multiplying the transcript by item count.");
+  const query=value=>searchable([value]).split(/\s+/).filter(Boolean);
+  for(const terms of ["", "CAFE unit-2047", "SPANISH mañana", "c001 audición", "not-present", "unit-0 unit-2047"]){
+    const tokens=query(terms);
+    for(const sources of documents){
+      assert.equal(matchesSearch(sources,tokens),tokens.every(term=>sources.join(" ").includes(term)));
+    }
+  }
+  assert.ok(matchesSearch(index.unitSearch.get("unit-2047"),query("CAFE unit-2047")));
+  assert.ok(!matchesSearch(index.unitSearch.get("unit-0"),query("unit-2047")));
+  assert.ok(matchesSearch(index.cueSearch.get("opening"),query("unit-0 unit-2047 audicion")));
+  assert.ok(!matchesSearch(index.unitSearch.get("unit-0"),query("audicion")),"Recording candidate labels do not enter picture search.");
 });
 
 test("index cache reuses languages only within the current pinned observation",()=>{
@@ -136,7 +158,15 @@ test("index cache reuses languages only within the current pinned observation",(
   assert.throws(()=>index(data,"unknown"),/not declared/);
   assert.equal(index(structuredClone(data),"es"),es);assert.equal(index(data,"en"),en);
   const next=structuredClone(data);next.basis_sha256="e".repeat(64);next.cues[0].samples++;
+  next.cues[0].text="Revised narration";
+  next.units[0].versions[1].label="Revised lettering";
+  next.cue_candidates[0].label="New recording";
   const updated=index(next,"es");assert.notEqual(updated,es);assert.equal(updated.cueById.get("opening").samples,144001);
+  assert.ok(matchesSearch(updated.unitSearch.get("unit-1"),["revised","lettering","narration"]));
+  assert.ok(!matchesSearch(updated.unitSearch.get("unit-1"),["manana"]));
+  assert.ok(matchesSearch(updated.cueSearch.get("opening"),["new","recording"]));
+  assert.ok(!matchesSearch(updated.cueSearch.get("opening"),["audicion"]));
+  assert.ok(matchesSearch(es.unitSearch.get("unit-1"),["manana"]));
   assert.notEqual(index(next,"en"),en);
   const pinned={...next,board_pin:"f".repeat(64)};assert.notEqual(index(pinned,"es"),updated);
   // Returning to an old basis builds again; the cache does not retain past observations.

@@ -613,3 +613,43 @@ on Windows. Manual closeout review has no remaining actionable findings after
 the benchmark fix. The earlier `codex review --uncommitted` CLI failure with
 `model_not_found` was not retried; no automated clean-review result is claimed.
 Before/after diagnostics remain private under ignored `.local` artifacts.
+
+## Shared normalized search sources — 2026-12-17
+
+Language indexes now normalize each item's own fields and each cue's text once.
+Item/cue search documents reference those strings instead of repeatedly joining
+and normalizing linked transcripts and item fields. The DOM-free matcher applies
+AND across the existing whitespace-delimited tokens, allowing different tokens
+to match different sources. Accent/case folding, language-specific versions,
+scene fields, cue-only recording candidate labels and exact reference behavior
+remain. A new basis/pin still discards all language indexes; updated narration,
+version labels and candidate labels enter the new index without retaining old
+search terms.
+
+A native-admitted 2,048-item shared-cue profile adds 11,500-byte synthetic text
+per cue, within existing control/text limits. It checks a query spanning a shared
+transcript and item identity, with unchanged paging, playback, preview and
+conditional metadata budgets. The test-only source-character metric counts
+distinct normalized strings reachable from search documents; it is not a browser
+heap/retained-byte measurement. Its cost is excluded from index timing. This
+fixture's normalized source characters must fit within its manifest byte count.
+
+Against a copy of the preceding committed binary, the five-run long-text
+profile decreases from 23,041,022 to 233,750 normalized source characters. Median
+index construction decreases from 209.6ms to 6.3ms; p95/max decreases from
+215.1ms to 6.9ms. First usable view median is 454.6ms before and 244.6ms after
+(p95/max 627.0/452.6ms). These are instrumented local Windows/Edge diagnostics,
+not production latency or heap guarantees. The ordinary shared-cue and
+many-cue profiles also preserve their DOM and transport budgets. Host journal
+validation, initial metadata transfer and native declaration limits are unchanged.
+
+Qualification: rebuilt embedded Windows host, all 18 Node model/observer checks,
+the full Edge interaction suite and all four five-run native performance profiles
+pass. Model checks cover token matching across sources, language/candidate
+isolation, shared long text and current/previous observation search terms.
+Syntax and diff checks pass. No Rust transport/model logic changed; Rust protocol
+tests were not repeated for this JavaScript-only slice. Unix browser behavior
+was not executed locally. Manual closeout review found no actionable findings.
+The earlier `codex review --uncommitted` CLI `model_not_found` failure was not
+retried; no automated clean-review result is claimed. Private before/after
+artifacts remain under ignored `.local`.
