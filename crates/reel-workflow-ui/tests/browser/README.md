@@ -84,8 +84,9 @@ focus across rerenders and the 360px layout. Intercepted sanitized observations
 add duplicate/removed audition refusal. Source board bytes remain unchanged.
 
 
-`npm test` first runs `npm run test:model`, the DOM-free reference/index tests
-in `../board-model.test.mjs`, then starts the real-host browser suite. The model
+`npm test` first runs `npm run test:model`, the 16 DOM-free reference/index and
+observer tests in `../board-model.test.mjs` and `../board-observer.test.mjs`,
+then starts the real-host browser suite. The model
 checks can run independently without building Rust or launching a browser.
 Language-index caching is checked for language reuse, changed basis/board pin,
 old-observation eviction and rejection of undeclared languages. Browser startup
@@ -110,3 +111,25 @@ without preview replacement, expanded source disclosure, later-version viewing
 without approval transfer, updated task text/focus and focused-row removal.
 Explicit Refresh retries a failed image in its original element. Collapsed scene
 summaries also survive refresh while their card DOM stays empty.
+
+Refresh checks hold one metadata response while issuing 20 manual requests,
+asserting two reads and maximum concurrency one. They retain header nodes and
+language focus, reject stale revisions and changed pins, and verify recovery.
+The model suite separately checks queued forced promotion, poll joining,
+trailing reads, rejection recovery and basis-based acceptance.
+
+An intercepted 3,000-item sanitized view checks the global 60-card bound, paging
+without interrupting selected playback, full-data search, off-page exact
+reference reveal, page clamping/focus after removal, 100 small scenes,
+collapse/expand and 360px overflow. This view reuses real host preview routes;
+it exceeds the native 2,048-unit declaration limit and does not qualify native
+large-project loading. Full metadata/index and cue-sheet work remain unbounded
+by storyboard paging.
+
+Optionally set `REEL_BENCHMARK_BASE` to the pre-paging commit
+`f3adbe2e3422815ee06d6e01494a1e7c98d8ee9d` to compare its `board.js` with the
+current view on identical intercepted metadata. The revision must be present in
+local history. Default tests have no history dependency. Do not use a moving
+`HEAD` as this baseline. With `REEL_QA_ARTIFACTS`, the suite saves
+`large-board-metrics.json` and `large-board-mobile.png`. Elapsed times are single
+synthetic runs, not production latency guarantees.

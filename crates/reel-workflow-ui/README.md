@@ -53,8 +53,18 @@ owns navigation and selected playback; `board-cues.mjs` owns persistent cue
 rows and audition players. Language indexes are reused within the
 current board pin/observation basis and discarded together on invalidation.
 Both hosts embed and serve the modules within their existing capability scope.
+`board-observer.mjs` serializes metadata reads: polls join an in-flight read and
+manual bursts request a trailing refresh. A 15-second request deadline preserves
+the last view on failure without cancelling jobs. Lower revisions and changed
+board pins cannot replace the accepted view. Header controls retain their nodes.
 See [architecture and next increments](../../docs/production-board-architecture.md)
 for ownership boundaries, qualification limits and the follow-up sequence.
+
+The storyboard shows at most 60 cards per page across all matching scenes.
+Search and counts cover the full metadata; exact references and review targets
+automatically reveal their page. Scene/language/search changes reset paging,
+and page changes preserve selected playback. This bounds storyboard DOM only;
+metadata and cue-sheet processing still cover the declared board.
 
 Auditions keep their exact player and playback position through unrelated
 observations, search, scene filters and tab switches. A persistent banner can

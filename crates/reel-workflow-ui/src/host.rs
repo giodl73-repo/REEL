@@ -498,6 +498,10 @@ impl Viewer {
                 include_bytes!("board-cues.mjs").to_vec(),
                 "application/javascript; charset=utf-8",
             ),
+            "board-observer.mjs" => (
+                include_bytes!("board-observer.mjs").to_vec(),
+                "application/javascript; charset=utf-8",
+            ),
             "board.css" => (
                 include_bytes!("board.css").to_vec(),
                 "text/css; charset=utf-8",

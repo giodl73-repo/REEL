@@ -1,10 +1,11 @@
 import {referenceValue as buildVersionReference, recordingKey, comparisonReferenceValue, matchReference as resolveReference} from "./board-references.mjs";
-import {searchable, createViewIndexCache} from "./board-index.mjs";
+import {searchable, createViewIndexCache, boardPage} from "./board-index.mjs";
 import {createCueSheet} from "./board-cues.mjs";
+import {createRefreshQueue, observationChange} from "./board-observer.mjs";
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
-  const state = {data:null, language:null, scene:null, unit:null, versions:new Map(), cue:null, epoch:0, revision:0, board:null, poll:null, query:[], collapsed:new Set(), searchCollapsed:new Set(), index:null};
+  const state = {data:null, language:null, scene:null, unit:null, versions:new Map(), cue:null, page:0, pageTarget:undefined, board:null, poll:null, query:[], collapsed:new Set(), searchCollapsed:new Set(), index:null};
   const audio = $("audio");
   const cards = new Map(),cardParts=new WeakMap(),sceneGroups=new Map(),taskRows=new Map(),attentionButtons=new Map();
   let inspectorSignature=null,inspectorIdentity=null,inspectorPreviewKey=null;
@@ -14,6 +15,8 @@ import {createCueSheet} from "./board-cues.mjs";
   let pendingReference = null;
   let pendingSeek = null;
   let selectedPlayback = null;
+  const languageOptions=new Map(),sceneButtons=new Map();
+  let workspaceParts=null;
   const node = (tag, cls, text) => {const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const setText=(element,value)=>{const text=String(value??"");if(element.textContent!==text)element.textContent=text;};
   function reconcile(parent,desired) {
@@ -46,6 +49,7 @@ import {createCueSheet} from "./board-cues.mjs";
     $("clear-search").hidden=!$("search").value;
   }
   function applySearch() {
+    state.page=0;
     state.query=searchable([$("search").value]).split(/\s+/).filter(Boolean);
     state.searchCollapsed.clear();
     renderGrid();renderCues();renderBrowseStatus();
@@ -118,8 +122,20 @@ import {createCueSheet} from "./board-cues.mjs";
   }
   function renderGrid() {
     const container=$("storyboard"),desired=[],visibleCards=new Set(),visibleScenes=new Set();
-    for(const scene of state.data.scenes){if(state.scene&&state.scene!==scene.id)continue;
-      const units=filteredUnits(scene);if(!units.length)continue;
+    const scenes=state.data.scenes.filter(scene=>!state.scene||state.scene===scene.id);
+    const matchesByScene=new Map(scenes.map(scene=>[scene.id,filteredUnits(scene)]));
+    const page=boardPage([...matchesByScene.values()].flat(),state.page,state.pageTarget);
+    state.page=page.page;state.pageTarget=undefined;
+    const pageIds=new Set(page.units.map(unit=>unit.id));
+    setText($("board-page-status"),`Items ${page.total?page.start+1:0}–${Math.min(page.start+page.units.length,page.total)} of ${page.total} · Page ${page.page+1} of ${page.pages}`);
+    $("board-pages").hidden=page.pages<=1||container.hidden;
+    $("board-previous").disabled=page.page===0;$("board-next").disabled=page.page===page.pages-1;
+    const active=document.activeElement;
+    if((active===$("board-previous")||active===$("board-next"))&&(active.disabled||$("board-pages").hidden)||active===$("board-page-status")&&$("board-pages").hidden){
+      ($("board-pages").hidden?$("story-tab"):$("board-page-status")).focus({preventScroll:true});
+    }
+    for(const scene of scenes){
+      const all=matchesByScene.get(scene.id),units=all.filter(unit=>pageIds.has(unit.id));if(!units.length)continue;
       let record=sceneGroups.get(scene.id);
       if(!record){
         const group=node("details","scene-group"),heading=node("summary","scene-heading"),title=node("span"),count=node("small"),grid=node("div","grid");
@@ -133,7 +149,7 @@ import {createCueSheet} from "./board-cues.mjs";
       }
       const open=!(state.query.length?state.searchCollapsed:state.collapsed).has(scene.id);
       record.wasOpen=open;record.group.open=open;
-      setText(record.title,scene.title);setText(record.count,`${units.length} ${unitName()}${units.length===1?"":"s"}`);
+      setText(record.title,scene.title);setText(record.count,`${units.length===all.length?units.length:`${units.length} of ${all.length}`} ${unitName()}${all.length===1?"":"s"}`);
       const children=open?units.map(unit=>{visibleCards.add(unit.id);return unitCard(unit);}):[];
       reconcile(record.grid,children);desired.push(record.group);visibleScenes.add(scene.id);
     }
@@ -228,7 +244,7 @@ import {createCueSheet} from "./board-cues.mjs";
     if(match.right){openComparison(match.unit,$("open-reference"),{left:match.left.id,right:match.right.id,language:match.language,basis:match.basis});return;}
     review=null;
     if(state.language!==match.language){audio.pause();state.cue=null;}
-    state.language=match.language;state.scene=match.unit.scene_id;state.unit=match.unit.id;
+    state.language=match.language;state.scene=match.unit.scene_id;state.unit=match.unit.id;state.pageTarget=match.unit.id;
     state.versions.set(match.unit.id,match.left.id);state.collapsed.delete(match.unit.scene_id);
     $("search").value="";state.query=[];showTab(false);render();selectUnit(match.unit);
     const target=$("inspector").querySelector('select[aria-label="Panel or lettering ID"]');
@@ -350,6 +366,7 @@ import {createCueSheet} from "./board-cues.mjs";
     $("cue-tab").setAttribute("aria-selected",String(cues));
     $("story-tab").tabIndex=cues?-1:0;$("cue-tab").tabIndex=cues?0:-1;
     $("scene-controls").hidden=cues;
+    $("board-pages").hidden=cues||!state.data||$("board-next").disabled&&$("board-previous").disabled;
   }
   function renderReviewNavigation() {
     $("review-navigation").hidden=!review;
@@ -418,7 +435,7 @@ import {createCueSheet} from "./board-cues.mjs";
     const openUnit=(unit,version)=>{
       $("search").value="";state.query=[];state.collapsed.delete(unit.scene_id);
       state.scene=unit.scene_id;if(version)state.versions.set(unit.id,version.id);
-      state.unit=unit.id;showTab(false);render();selectUnit(unit);
+      state.unit=unit.id;state.pageTarget=unit.id;showTab(false);render();selectUnit(unit);
       const title=[...$("storyboard").querySelectorAll(".unit-card")].find(card=>card.dataset.unit===unit.id)?.querySelector(".card-title");
       title?.focus();title?.scrollIntoView({block:"center"});
     };
@@ -464,17 +481,60 @@ import {createCueSheet} from "./board-cues.mjs";
     if(focusKey)([...root.children].find(b=>b.dataset.attention===focusKey)||$("attention-summary")).focus({preventScroll:true});
     renderReviewNavigation();
   }
-  function render(){const restoreFocus=preserveBoardFocus(),data=state.data;indexView();document.title=`${data.title} · REEL`;$("title").textContent=data.title;$("work-id").textContent=data.work_id;$("workspace").replaceChildren(document.createTextNode(data.project),node("small","",data.work_id));$("synthetic").hidden=!data.synthetic;$("source").textContent=`Source ${data.source_commit.slice(0,10)}`;
-    $("unit-label").textContent=unitName().toUpperCase()+"S";$("story-tab").textContent=data.format==="spoken"?"Chapters":data.format==="comic"?"Pages":"Storyboard";$("unit-count").textContent=data.units.length;$("cue-count").textContent=data.cues.filter(c=>c.language===state.language).length;$("candidate-count").textContent=data.units.flatMap(versions).filter(v=>v.designation==="candidate").length;$("waiting-count").textContent=Object.values(data.tasks).filter(t=>["waiting","publishing","updating"].includes(t.state)).length;$("workflow-note").textContent=data.observation_mode==="snapshot"?"Live journal observations unavailable in this snapshot":"Tasks awaiting a completed observation";
-    const languages=$("language");languages.replaceChildren();for(const language of data.languages){const option=node("option","",language.label);option.value=language.id;option.selected=language.id===state.language;languages.append(option);}
-    const scenes=$("scenes");scenes.replaceChildren();for(const scene of [{id:null,title:"All scenes"},...data.scenes]){const button=node("button",state.scene===scene.id?"active":"",scene.title);button.dataset.scene=scene.id||"";button.addEventListener("click",()=>{state.scene=scene.id;render();});scenes.append(button);}
-    renderGrid();renderInspector();renderCues();renderTasks();renderOverview();renderBrowseStatus();setCue(state.cue||data.cues.find(c=>c.language===state.language)?.id);updateComparisonStatus();$("open-reference").disabled=false;restoreFocus();
+  function renderHeader() {
+    const data=state.data,title=`${data.title} · REEL`;
+    if(document.title!==title)document.title=title;
+    if(!workspaceParts){workspaceParts={project:document.createTextNode(""),work:node("small")};$("workspace").replaceChildren(workspaceParts.project,workspaceParts.work);}
+    for(const [element,value] of [[$("title"),data.title],[$("work-id"),data.work_id],[workspaceParts.project,data.project],[workspaceParts.work,data.work_id],[$("source"),`Source ${data.source_commit.slice(0,10)}`],
+      [$("unit-label"),unitName().toUpperCase()+"S"],[$("story-tab"),data.format==="spoken"?"Chapters":data.format==="comic"?"Pages":"Storyboard"],[$("unit-count"),data.units.length],[$("cue-count"),state.index.cues.length],
+      [$("candidate-count"),data.units.flatMap(versions).filter(v=>v.designation==="candidate").length],[$("waiting-count"),Object.values(data.tasks).filter(t=>["waiting","publishing","updating"].includes(t.state)).length],
+      [$("workflow-note"),data.observation_mode==="snapshot"?"Live journal observations unavailable in this snapshot":"Tasks awaiting a completed observation"]])setText(element,value);
+    $("synthetic").hidden=!data.synthetic;
+    const options=[],languageIds=new Set();
+    for(const language of data.languages){
+      let option=languageOptions.get(language.id);if(!option){option=node("option");option.value=language.id;languageOptions.set(language.id,option);}
+      setText(option,language.label);options.push(option);languageIds.add(language.id);
+    }
+    for(const id of languageOptions.keys())if(!languageIds.has(id))languageOptions.delete(id);
+    reconcile($("language"),options);if($("language").value!==state.language)$("language").value=state.language;
+    const buttons=[],sceneIds=new Set();
+    for(const scene of [{id:null,title:"All scenes"},...data.scenes]){
+      let button=sceneButtons.get(scene.id);
+      if(!button){
+        const id=scene.id;button=node("button");button.dataset.scene=id||"";
+        button.addEventListener("click",()=>{state.scene=id;state.page=0;render();});sceneButtons.set(id,button);
+      }
+      setText(button,scene.title);button.classList.toggle("active",state.scene===scene.id);
+      if(state.scene===scene.id)button.setAttribute("aria-current","true");else button.removeAttribute("aria-current");
+      buttons.push(button);sceneIds.add(scene.id);
+    }
+    for(const id of sceneButtons.keys())if(!sceneIds.has(id))sceneButtons.delete(id);
+    reconcile($("scenes"),buttons);
   }
-  async function refresh(force=false){const epoch=++state.epoch;try{const response=await fetch("state.json",{cache:"no-store"});if(!response.ok)throw new Error("Workspace observation unavailable");const data=await response.json();if(epoch!==state.epoch)return;
-      if(state.board&&state.board!==data.board_pin)throw new Error("Source changed. Reopen the pinned workspace.");if(data.revision<state.revision) return;const changed=!state.data||state.data.basis_sha256!==data.basis_sha256;state.board=data.board_pin;state.revision=data.revision;state.data=data;state.language ||=data.languages[0].id;state.unit ||=data.units[0]?.id;
-      const uncertain=Object.values(data.tasks).some(t=>["updating","needs-recovery","unavailable"].includes(t.state));$("connection").classList.toggle("warn",uncertain);$("connection").textContent=data.observation_mode==="snapshot"?"Snapshot view. Reopen to load changes. Live journal observations unavailable.":uncertain?"Connected · Some observations need attention. Existing references remain visible.":"● Connected · Read-only observations update automatically";if(changed||force)render();if(force)for(const img of document.querySelectorAll("#storyboard img[hidden], #inspector img[hidden]")){img.hidden=false;img.src=img.getAttribute("src");}
-    }catch(error){if(epoch!==state.epoch)return;$("connection").classList.add("warn");$("connection").textContent="Disconnected · Last view preserved. Reopen the host if its session expired. Jobs continue independently.";}}
-  $("language").addEventListener("change",e=>{audio.pause();review=null;state.language=e.target.value;state.cue=null;render();});$("refresh").addEventListener("click",()=>refresh(true));
+  function render(){const restoreFocus=preserveBoardFocus();indexView();renderHeader();
+    renderGrid();renderInspector();renderCues();renderTasks();renderOverview();renderBrowseStatus();setCue(state.cue||state.data.cues.find(c=>c.language===state.language)?.id);updateComparisonStatus();$("open-reference").disabled=false;restoreFocus();
+  }
+  async function observe(force){
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+    try{
+      const response=await fetch("state.json",{cache:"no-store",signal:controller.signal});if(!response.ok)throw new Error("Workspace observation unavailable");const data=await response.json();
+      const change=observationChange(state.data,data);if(change==="stale")return;
+      state.board=data.board_pin;state.data=data;state.language ||=data.languages[0].id;state.unit ||=data.units[0]?.id;
+      const uncertain=Object.values(data.tasks).some(t=>["updating","needs-recovery","unavailable"].includes(t.state));$("connection").classList.toggle("warn",uncertain);
+      setText($("connection"),data.observation_mode==="snapshot"?"Snapshot view. Reopen to load changes. Live journal observations unavailable.":uncertain?"Connected · Some observations need attention. Existing references remain visible.":"● Connected · Read-only observations update automatically");
+      if(change==="changed"||force)render();
+      if(force)for(const img of document.querySelectorAll("#storyboard img[hidden], #inspector img[hidden]")){img.hidden=false;img.src=img.getAttribute("src");}
+    }catch(error){$("connection").classList.add("warn");setText($("connection"),"Disconnected · Last view preserved. Reopen the host if its session expired. Jobs continue independently.");}
+    finally{clearTimeout(timeout);}
+  }
+  const requestRefresh=createRefreshQueue(observe);
+  let refreshPromise=null;
+  function refresh(force=false){
+    const pending=requestRefresh(force);refreshPromise=pending;
+    $("refresh").setAttribute("aria-busy","true");
+    return pending.finally(()=>{if(refreshPromise===pending){refreshPromise=null;$("refresh").setAttribute("aria-busy","false");}});
+  }
+  $("language").addEventListener("change",e=>{audio.pause();review=null;state.page=0;state.language=e.target.value;state.cue=null;render();});$("refresh").addEventListener("click",()=>refresh(true));
   $("review-filter").addEventListener("change",()=>{if(state.data)renderOverview();});
   $("start-review").addEventListener("click",()=>openReviewItem(attentionItems[0]));
   for(const [id,delta] of [["review-previous",-1],["review-next",1]])$(id).addEventListener("click",()=>{
@@ -489,6 +549,11 @@ import {createCueSheet} from "./board-cues.mjs";
   $("search").addEventListener("input",()=>{if(state.data)applySearch();});
   $("search").addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();$("search").value="";if(state.data)applySearch();}});
   $("clear-search").addEventListener("click",()=>{$("search").value="";if(state.data)applySearch();$("search").focus();});
+  for(const [id,delta] of [["board-previous",-1],["board-next",1]])$(id).addEventListener("click",()=>{
+    state.page+=delta;renderGrid();
+    if($(id).disabled)$("board-page-status").focus({preventScroll:true});
+    $("storyboard").scrollIntoView({block:"start"});
+  });
   $("card-size").addEventListener("change",event=>{$("storyboard").dataset.size=event.target.value;});
   for(const [id,collapsed] of [["expand-scenes",false],["collapse-scenes",true]])$(id).addEventListener("click",()=>{
     if(!state.data)return;

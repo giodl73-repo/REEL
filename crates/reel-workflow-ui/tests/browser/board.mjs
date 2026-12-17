@@ -7,6 +7,7 @@ import path from "node:path";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
 import {chromium} from "playwright";
+import {referenceValue} from "../../src/board-references.mjs";
 
 const binary=path.resolve(process.env.REEL_BOARD_BINARY ?? "../../../../target/workflow-ui/debug/reel-workflow-ui"+(process.platform==="win32"?".exe":""));
 const example=path.join(path.dirname(binary),"examples","synthetic"+(process.platform==="win32"?".exe":""));
@@ -48,6 +49,11 @@ try {
   browser=await chromium.launch({headless:true,...(process.env.REEL_BROWSER_PATH?{executablePath:process.env.REEL_BROWSER_PATH}:{})});
   page=await browser.newPage({viewport:{width:1440,height:1100},reducedMotion:"reduce"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  const refreshBoard=async()=>{
+    await page.locator("#refresh").evaluate(button=>button.click());
+    await page.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")!=="true");
+  };
+
   await page.goto(url);
   await page.locator("#title").filter({hasText:board.title}).waitFor();
   await page.locator("#attention > summary").click();
@@ -77,9 +83,9 @@ try {
   await page.locator("#collapse-scenes").click();
   await page.waitForFunction(()=>document.querySelectorAll(".unit-card").length===0);
   const collapsedGroup=await page.locator(".scene-group").first().elementHandle();
-  const collapsedNav=await page.locator("#scenes button").first().elementHandle();
-  await page.locator("#refresh").click();
-  await page.waitForFunction(nav=>!nav.isConnected,collapsedNav);await collapsedNav.dispose();
+
+  await refreshBoard();
+
   assert.equal(await collapsedGroup.evaluate(group=>group.isConnected&&!group.open),true);
   await collapsedGroup.dispose();
   assert.equal(await page.locator(".unit-card").count(),0);
@@ -155,7 +161,7 @@ try {
   assert.match(await page.locator("#inspector").innerText(),/Selected reference/);
   await page.unroute("**/media/cel1");
   const failedPreview=await page.locator('[data-unit="event-1"] img').elementHandle();
-  await page.locator("#refresh").click();
+  await refreshBoard();
   await page.waitForFunction(img=>img.isConnected&&!img.hidden&&img.naturalWidth===640,failedPreview);
   await failedPreview.dispose();
 
@@ -467,9 +473,9 @@ try {
     assert.equal(await audition.locator("audio").evaluate(a=>a.paused),true);
     // Live rerender retains keyboard position on the exact recording copy control.
     const oldControl=await audition.getByRole("button",{name:"Copy audition reference"}).elementHandle();
-    const oldScene=await page.locator("#scenes button").first().elementHandle();
-    await page.locator("#refresh").evaluate(b=>b.click());
-    await page.waitForFunction(b=>!b.isConnected,oldScene);await oldScene.dispose();
+
+    await refreshBoard();
+
     assert.equal(await oldControl.evaluate(b=>b.isConnected),true);await oldControl.dispose();
     assert.equal(await audition.getByRole("button",{name:"Copy audition reference"}).evaluate(b=>b===document.activeElement),true);
     const recordingBackground=await page.evaluate(()=>({language:document.getElementById("language").value,audio:document.getElementById("audio").getAttribute("src"),time:document.getElementById("audio").currentTime}));
@@ -505,18 +511,54 @@ try {
   await page.locator("#language").selectOption("en");
   // Fail observations after a real view is present: preserve the last exact view.
   await page.route("**/state.json",route=>route.fulfill({status:503,body:"unavailable"}));
-  await page.locator("#refresh").click();
+  await refreshBoard();
   await page.locator("#connection").filter({hasText:"Disconnected"}).waitFor();
   assert.equal(await page.locator("#title").innerText(),board.title);
-  await page.unroute("**/state.json");await page.locator("#refresh").click();
+  await page.unroute("**/state.json");await refreshBoard();
   await page.locator("#connection:not(.warn)").waitFor();
+
+  // Hold a real read while many manual refresh clicks arrive. The UI must issue
+  // just one trailing read and retain header nodes/focus through both renders.
+  const beforeBurst=await page.evaluate(()=>fetch("state.json").then(r=>r.json()));
+  const stableLanguageOption=await page.locator('#language option[value="en"]').elementHandle();
+  const stableSceneButton=await page.locator("#scenes button").first().elementHandle();
+  const stableWorkspace=await page.locator("#workspace small").elementHandle();
+  let releaseBurst,beginBurst;
+  const burstGate=new Promise(resolve=>releaseBurst=resolve),burstStarted=new Promise(resolve=>beginBurst=resolve);
+  let burstReads=0,burstActive=0,burstMaximum=0;
+  await page.route("**/state.json",async route=>{
+    const number=++burstReads;burstActive++;burstMaximum=Math.max(burstMaximum,burstActive);
+    if(number===1){beginBurst();await burstGate;}
+    await route.fulfill({json:{...beforeBurst,title:"Synthetic refreshed title",basis_sha256:"header-burst"}});burstActive--;
+  });
+  await page.locator("#refresh").evaluate(button=>button.click());await burstStarted;
+  await page.locator("#language").focus();
+  await page.evaluate(()=>{for(let i=0;i<20;i++)document.getElementById("refresh").click();});
+  assert.equal(burstReads,1);assert.equal(await page.locator("#refresh").getAttribute("aria-busy"),"true");
+  releaseBurst();await page.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
+  assert.equal(burstReads,2);assert.equal(burstMaximum,1);
+  for(const handle of [stableLanguageOption,stableSceneButton,stableWorkspace]){assert.equal(await handle.evaluate(e=>e.isConnected),true);await handle.dispose();}
+  assert.equal(await page.locator("#language").evaluate(select=>select===document.activeElement),true);
+  assert.equal(await page.locator("#title").innerText(),"Synthetic refreshed title");
+  await page.unroute("**/state.json");await refreshBoard();
+  assert.equal(await page.locator("#title").innerText(),board.title);
   // Exercise attention states using the real host's sanitized metadata shape.
   const view=await page.evaluate(()=>fetch("state.json").then(r=>r.json()));
+  if(view.revision>0){
+    await page.route("**/state.json",route=>route.fulfill({json:{...view,revision:view.revision-1,basis_sha256:"stale-header",title:"Stale title"}}));
+    await refreshBoard();assert.equal(await page.locator("#title").innerText(),board.title);
+    await page.unroute("**/state.json");
+  }
+  await page.route("**/state.json",route=>route.fulfill({json:{...view,board_pin:"f".repeat(64),title:"Wrong source"}}));
+  await refreshBoard();assert.equal(await page.locator("#title").innerText(),board.title);
+  assert.match(await page.locator("#connection").innerText(),/Disconnected/);
+  await page.unroute("**/state.json");await refreshBoard();
+
   view.cues.find(c=>c.language==="en").preview=null;
   view.tasks["redraw-c002"]={state:"needs-recovery",label:"Observation needs attention"};
   view.basis_sha256="attention-test";view.revision+=10;
   await page.route("**/state.json",route=>route.fulfill({json:view}));
-  await page.locator("#refresh").click();
+  await refreshBoard();
   const cueItem=page.locator(`[data-attention="cue:${view.cues.find(c=>c.language==="en").id}"]`);
   await cueItem.waitFor();await cueItem.click();
   assert.equal(await page.locator("#cue-sheet").isVisible(),true);
@@ -539,7 +581,7 @@ try {
   assert.match(await page.locator("#review-position").innerText(),/1 of 1.*redraw-c002/);
   view.observation_mode="snapshot";view.tasks["redraw-c002"]={state:"not-observed",label:"Not observed"};
   view.basis_sha256="snapshot-test";view.revision++;
-  await page.locator("#refresh").click();
+  await refreshBoard();
   await page.locator("#overview-description").filter({hasText:"Snapshot; journals are not observed"}).waitFor();
   assert.equal(await page.locator('[data-attention="task:redraw-c002"]').count(),0);
   assert.match(await page.locator("#review-position").innerText(),/Outside current queue.*redraw-c002/);
@@ -573,9 +615,8 @@ try {
 
     const applyObservation=async basis=>{
       view.basis_sha256=basis;view.revision++;
-      const previousNav=await page.locator("#scenes button").first().elementHandle();
-      await page.locator("#refresh").evaluate(b=>b.click());
-      await page.waitForFunction(b=>!b.isConnected,previousNav);await previousNav.dispose();
+
+      await refreshBoard();
     };
     await page.locator("#language").selectOption("es");await page.locator("#cue-tab").click();
     const auditionPlayer=page.locator(".cue-candidate audio");
@@ -653,9 +694,9 @@ try {
 
   const updateView=async basis=>{
     view.basis_sha256=basis;view.revision++;
-    const oldNav=await page.locator("#scenes button").first().elementHandle();
-    await page.locator("#refresh").evaluate(b=>b.click());
-    await page.waitForFunction(b=>!b.isConnected,oldNav);await oldNav.dispose();
+
+    await refreshBoard();
+
   };
   await page.locator("#scenes").getByRole("button",{name:"All scenes",exact:true}).click();
   await page.locator("#story-tab").click();
@@ -700,9 +741,73 @@ try {
   assert.match(await taskRow.innerText(),/Updated task observation/);
   delete view.tasks["redraw-c002"];await updateView("removed-focused-task");
   assert.equal(await page.locator(".tasks-section h2").evaluate(heading=>heading===document.activeElement),true);
+
+  // Compare committed pre-pagination rendering with the new bounded view using
+  // the same sanitized synthetic metadata and real guarded preview routes.
+  const large=await page.evaluate(()=>fetch("state.json").then(r=>r.json()));
+  large.title="Synthetic 3,000-item board";large.tasks={};large.approvals=[];large.cue_candidates=[];
+  large.scenes=[{id:"large-a",title:"Large scene A"},{id:"large-b",title:"Large scene B"}];
+  const template=structuredClone(large.units.find(unit=>unit.versions.some(version=>version.designation==="selected")));
+  template.versions=template.versions.filter(version=>version.designation==="selected");
+  // Pick a declared preview that remains available in the synthetic host.
+  for(const version of template.versions)version.preview=beforeBurst.units.find(unit=>unit.id==="event-2").versions.find(version=>version.designation==="selected").preview;
+  template.versions[0].asset=beforeBurst.units.find(unit=>unit.id==="event-2").versions.find(version=>version.designation==="selected").asset;
+  large.units=Array.from({length:3000},(_,i)=>({...structuredClone(template),id:`large-${i}`,display_id:`L${i+1}`,semantic_id:`large-event-${i}`,title:`Large item ${i}`,scene_id:i<1500?"large-a":"large-b"}));
+  large.basis_sha256="large-board";large.revision++;
+  const baselineCode=process.env.REEL_BENCHMARK_BASE?execFileSync("git",["show",`${process.env.REEL_BENCHMARK_BASE}:crates/reel-workflow-ui/src/board.js`],{cwd:path.resolve("../../../.."),encoding:"utf8"}):null;
+  const measure=async baseline=>{
+    const viewer=await browser.newPage({viewport:{width:1440,height:1100}});viewer.on("pageerror",error=>errors.push(error.message));
+    await viewer.route("**/state.json",route=>route.fulfill({json:large}));
+    if(baseline)await viewer.route("**/board.js",route=>route.fulfill({body:baselineCode,contentType:"application/javascript"}));
+    const start=performance.now();await viewer.goto(url);
+    await viewer.waitForFunction(expected=>document.querySelectorAll(".unit-card").length===expected,baseline?3000:60);
+    return {viewer,metrics:{cards:await viewer.locator(".unit-card").count(),nodes:await viewer.locator("body *").count(),elapsed_ms:Math.round(performance.now()-start)}};
+  };
+  const baseline=baselineCode?await measure(true):null;if(baseline)await baseline.viewer.close();
+  const bounded=await measure(false),scale=bounded.viewer;
+  assert.equal(bounded.metrics.cards,60);if(baseline)assert.ok(bounded.metrics.nodes<baseline.metrics.nodes);
+  await scale.locator("#board-page-status").filter({hasText:"Page 1 of 50"}).waitFor();
+  await scale.locator("#audio").evaluate(async audio=>{audio.loop=true;await audio.play();audio.currentTime=1;});
+  const scaleAudio=await scale.locator("#audio").getAttribute("src");
+  await scale.locator("#board-next").click();
+  assert.match(await scale.locator("#board-page-status").innerText(),/Items 61–120.*Page 2 of 50/);
+  assert.equal(await scale.locator(".unit-card").count(),60);
+  assert.equal(await scale.locator("#audio").evaluate(audio=>audio.paused),false);
+  assert.equal(await scale.locator("#audio").getAttribute("src"),scaleAudio);
+  await scale.locator("#search").fill("large-event-2999");
+  assert.equal(await scale.locator(".unit-card").count(),1);assert.equal(await scale.locator("#board-pages").isVisible(),false);
+  await scale.locator("#search").press("Escape");assert.equal(await scale.locator(".unit-card").count(),60);
+  await scale.locator("#audio").evaluate(audio=>audio.pause());
+  const target=large.units.at(-1),span=target.spans.find(span=>span.language==="es");
+  const targetReference=referenceValue(target,target.versions[0],span,undefined,undefined,{data:large,pin,language:"es"});
+  await scale.locator("#open-reference").click();await scale.locator("#reference-input").fill(JSON.stringify(targetReference));await scale.locator("#apply-reference").click();
+  await scale.locator('[data-unit="large-2999"] .card-title').waitFor();
+  assert.match(await scale.locator("#board-page-status").innerText(),/Page 25 of 25/);
+  assert.equal(await scale.locator(".unit-card").count(),60);
+
+  // Shrinking observations clamp the page and restore focus from hidden controls.
+  const allLargeUnits=large.units;large.units=large.units.slice(0,1510);large.basis_sha256="shrunk-board";large.revision++;
+  await scale.locator("#board-previous").focus();await scale.locator("#refresh").evaluate(button=>button.click());
+  await scale.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
+  assert.equal(await scale.locator(".unit-card").count(),10);assert.equal(await scale.locator("#board-pages").isVisible(),false);
+  assert.equal(await scale.locator("#story-tab").evaluate(tab=>tab===document.activeElement),true);
+  large.units=allLargeUnits;
+  // The card limit is global even when the board has many small scenes.
+  large.scenes=Array.from({length:100},(_,i)=>({id:`partition-${i}`,title:`Partition ${i}`}));
+  large.units.forEach((unit,i)=>unit.scene_id=`partition-${Math.floor(i/30)}`);large.basis_sha256="many-scenes";large.revision++;
+  await scale.locator("#scenes").getByRole("button",{name:"All scenes",exact:true}).click();
+  await scale.locator("#refresh").evaluate(button=>button.click());await scale.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
+  assert.equal(await scale.locator(".unit-card").count(),60);assert.equal(await scale.locator(".scene-group").count(),2);
+  await scale.locator("#collapse-scenes").click();assert.equal(await scale.locator(".unit-card").count(),0);
+  await scale.locator("#expand-scenes").click();assert.equal(await scale.locator(".unit-card").count(),60);
+  await scale.setViewportSize({width:360,height:800});await scale.locator("#board-pages").scrollIntoViewIfNeeded();
+  assert.equal(await scale.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  if(artifacts){await scale.screenshot({path:path.join(artifacts,"large-board-mobile.png")});writeFileSync(path.join(artifacts,"large-board-metrics.json"),JSON.stringify({baseline:baseline?.metrics,bounded:bounded.metrics},null,2));}
+  console.log("Synthetic 3,000-item rendering:",JSON.stringify({baseline:baseline?.metrics,bounded:bounded.metrics}));
+  await scale.close();
   assert.deepEqual(errors,[]);
   assert.equal(readFileSync(boardPath,"utf8"),raw);
-  console.log("PASS: targeted card/inspector/activity updates, exact preview retention, current-data navigation, focused task removal, audition continuity through live retention/search/scenes/tabs, exact recording retirement, hidden-playback controls, selected-clock invalidation, selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
+  console.log("PASS: serialized/coalesced refresh, stable headers, stale/pin refusal, 60-card global paging, off-page reference reveal, targeted card/inspector/activity updates, exact preview retention, current-data navigation, focused task removal, audition continuity through live retention/search/scenes/tabs, exact recording retirement, hidden-playback controls, selected-clock invalidation, selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
 } catch(error) {
   if(artifacts&&page){
     await page.screenshot({path:path.join(artifacts,"failure.png"),fullPage:true}).catch(()=>{});

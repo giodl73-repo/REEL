@@ -228,7 +228,12 @@ fn snapshot_http_verifies_real_previews_and_freezes_independent_bilingual_metada
     assert!(body(&host.request("media/cel2", "GET", ""), 409).is_empty());
     fs::write(root.join("board.json"), b"changed board after startup").unwrap();
     assert_eq!(host.request("state.json", "GET", ""), response);
-    for module in ["board-references.mjs", "board-index.mjs", "board-cues.mjs"] {
+    for module in [
+        "board-references.mjs",
+        "board-index.mjs",
+        "board-cues.mjs",
+        "board-observer.mjs",
+    ] {
         let response = host.request(module, "GET", "");
         assert!(response.starts_with(b"HTTP/1.1 200"));
         assert!(

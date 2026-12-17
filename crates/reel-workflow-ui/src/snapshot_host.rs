@@ -132,6 +132,10 @@ impl Viewer {
                 include_bytes!("board-cues.mjs"),
                 "application/javascript; charset=utf-8",
             ),
+            "board-observer.mjs" => (
+                include_bytes!("board-observer.mjs"),
+                "application/javascript; charset=utf-8",
+            ),
             "board.css" => (include_bytes!("board.css"), "text/css; charset=utf-8"),
             "state.json" => (&self.data, "application/json; charset=utf-8"),
             _ => {

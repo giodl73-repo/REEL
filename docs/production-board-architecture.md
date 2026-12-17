@@ -13,6 +13,7 @@ engine, execution API or registration contract.
 | Windows host / Unix snapshot host | Scoped transport and sanitized observations | Explicit embedded resources and guarded media access |
 | `board-references.mjs` | Picture, comparison and recording reference construction/resolution | Explicit `{data, pin, language}` context; no browser state, DOM or I/O |
 | `board-index.mjs` | Language-local joins, search fields and derived indexes | Sanitized board metadata; no media reads or project writes |
+| `board-observer.mjs` | Serialized refresh scheduling and observation acceptance | Poll/manual intents and pinned metadata; no DOM, media reads or project writes |
 | `board-cues.mjs` | Persistent cue rows, audition players and playback controls | Explicit current query data, selected-audio pause boundary and view callbacks |
 | `board.js` | Navigation, dialogs, clipboard, focus, selected playback and board rendering | Captures current context at the UI boundary; applies resolved targets |
 
@@ -81,39 +82,66 @@ actions. Removed identities leave the maps; removing a focused activity row move
 focus to the activity heading. Explicit Refresh retries failed card/inspector
 images in their existing elements, without refreshing frozen comparisons.
 
-This reduces DOM and media churn. It still visits visible metadata during a
-render and does not establish a delta protocol or large-project windowing.
+This reduces DOM and media churn. It still visits matching metadata during a
+render and does not establish a delta protocol.
+
+## Coalesced observations and bounded storyboard
+
+The refresh queue permits one metadata read at a time. Polls join that read;
+manual refresh bursts request at most one trailing forced read. A new manual
+request during that trailing read can request another read, without overlap.
+Reads have a 15-second abort deadline and failures preserve the last accepted
+view. This deadline cancels only the metadata request, never workflow jobs.
+Board pins must match, lower revisions are ignored and the observation basis
+determines content invalidation. Refresh remains busy until its queue drains.
+
+Language options, scene navigation and workspace labels retain unchanged nodes
+and focus. Scene buttons resolve current identities and expose their active
+scope with `aria-current`.
+
+The storyboard pages matching items in scene order, with at most 60 cards across
+all scenes on a page. Scene counts explain partial pages. Search and overview
+counts still use all matching metadata. Scene, language and search changes reset
+the page; exact imported references and review/overview navigation reveal their
+target page. Paging preserves selected playback. Observations clamp a removed
+page, and disabled or hidden paging controls hand focus to a usable status/tab.
+Collapsed scenes retain their lazy card behavior within the page.
+
+This bounds storyboard DOM, not metadata transport, index construction, cue-sheet
+DOM or every render pass. The host's existing declaration limits are unchanged.
+A 3,000-item intercepted synthetic view probes browser behavior beyond the
+native 2,048-unit declaration limit; it does not qualify native project scale.
 
 ## Next architectural increments
 
 These are proposed follow-ups, not implemented guarantees. Deliver each with
 focused qualification before broadening it.
 
-1. **Coalesce observation and header work.** Separate observation acceptance from
-   render scheduling, merge redundant refreshes and preserve unchanged header
-   controls. Keep source/basis ordering, frozen comparisons and reference
-   validation against the latest accepted basis explicit.
-2. **Bound visible work.** Measure large synthetic boards before choosing scene
-   windowing or paging. Set budgets for rendered nodes, index work, preview
-   requests and playback continuity. Preserve accessible navigation to offscreen
-   targets and reveal exact imported references. Current collapsed-scene laziness
-   does not establish episode-scale qualification.
-3. **Share view capabilities across formats.** Keep exact assets, candidates,
+Observation coalescing, stable headers and globally bounded storyboard paging
+are implemented above. Remaining priorities:
+
+1. **Measure remaining metadata work.** Profile full observation transfer,
+   language-index construction and cue-sheet rendering at admitted native limits.
+   Establish repeatable latency and preview-request budgets before choosing
+   further caching or windowing. Browser paging alone does not establish
+   episode-scale qualification.
+2. **Share view capabilities across formats.** Keep exact assets, candidates,
    source context and observations common. Add format adapters for presentation
    labels, target navigation and media controls only where actual behavior
    differs. Avoid a speculative universal entity or action schema.
-4. **Qualify catalogue handoff.** Reuse the reference resolver at the local view
+3. **Qualify catalogue handoff.** Reuse the reference resolver at the local view
    boundary when a trusted registration/launch contract exists. Tool enrollment,
    return navigation, public receipts and executable actions require their own
    upstream contracts; pasted private references do not provide them.
 
 ## Qualification
 
-`node --test crates/reel-workflow-ui/tests/board-model.test.mjs` exercises the
-domain modules without a browser or Rust build. Frozen fixtures check that
+`node --test crates/reel-workflow-ui/tests/board-model.test.mjs crates/reel-workflow-ui/tests/board-observer.test.mjs`
+exercises the domain modules without a browser or Rust build. Frozen fixtures check that
 builders, resolution and indexing work without mutating board metadata; cases
 cover exact assets, ambiguity, legacy identities, language clocks and cache
-invalidation. The tests do not establish native source validity or media custody.
+invalidation, page bounds/exact-target reveal, refresh coalescing and observation
+ordering. The tests do not establish native source validity or media custody.
 
 The browser suite runs those checks before real-host interaction tests. Native
 Rust transport tests check capability scoping and JavaScript MIME types for the

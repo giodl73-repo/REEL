@@ -317,3 +317,49 @@ review is claimed.
 This reduces DOM/media churn without changing source transport. Rendering still
 visits visible metadata; observation coalescing, header-control reconciliation
 and large-project windowing remain explicit follow-ups.
+
+## Coalesced refresh and bounded storyboard — 2026-12-17
+
+`board-observer.mjs` now serializes metadata reads and separates pin/revision/basis
+acceptance from UI effects. Polls join an active read; manual bursts schedule one
+trailing forced read. A 15-second metadata deadline preserves the last view and
+never cancels workflow jobs. Refresh exposes busy state through the entire drain.
+Language options, scene buttons and workspace labels retain unchanged nodes;
+scene navigation exposes its active scope.
+
+Storyboard paging bounds card DOM to 60 items globally across scenes. Search and
+counts still cover matching metadata. Imported exact references and overview or
+review targets reveal their page. Page changes preserve selected playback; scene,
+language and search changes reset the page. Shrinking observations clamp the page
+and restore focus when its pager becomes hidden or disabled.
+
+Editor lens: off-page exact references remain reachable without changing asset
+selection or selected-take clocks. Platform/audience lens: retained header focus,
+page status, keyboard fallback and the wrapped 360px pager were checked.
+Rights/provenance lens: stale revisions and changed board pins cannot replace the
+accepted view; frozen comparisons and current exact-reference validation remain
+intact. These are engineering lenses, not human approvals.
+
+Qualification: 16 DOM-free Node tests and the expanded Edge browser suite pass
+against the rebuilt Windows guarded host. A held metadata response plus 20 manual
+clicks produces exactly two reads with maximum concurrency one. Native changes
+are limited to explicit embedded module routes; 9 focused Windows board/host
+tests, formatting, Clippy with warnings denied, syntax and diff checks pass.
+Unix-only snapshot route tests are updated but were not executed on Windows.
+
+The optional comparison uses pre-paging commit
+`f3adbe2e3422815ee06d6e01494a1e7c98d8ee9d` with identical intercepted sanitized
+3,000-item metadata and real guarded preview routes. The final single run measured
+3,000 cards / 48,217 DOM nodes / 747 ms before and 60 cards / 1,172 nodes / 237 ms
+after. Earlier runs varied; these timings are illustrative, not production latency
+guarantees. The intercepted view exceeds the native 2,048-unit declaration limit
+and does not qualify native loading or episode-scale operation. Metadata transfer,
+index construction and cue-sheet work still cover the declared board. Browser
+checks also cover full-data search, final-page exact reference reveal, page
+removal/focus, 100 small scenes, collapse/expand, playback and narrow overflow.
+
+Manual closeout and incremental focus-path review found no actionable findings.
+The earlier `codex review --uncommitted` attempt failed with `model_not_found`;
+it was not retried and no automated clean-review result is claimed. Private
+screenshots and metrics remain in ignored `.local` artifacts. This change is
+local component qualification, with no upstream integration or publication.
