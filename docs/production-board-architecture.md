@@ -58,15 +58,41 @@ when available to preserve media state; on older browsers an affected active
 player is paused with an explanation. This compatibility fallback never
 restarts a recording. The cue component has no selected-clock seek operation.
 
+## Targeted board updates
+
+Scene groups and shot cards retain their roots through observations. Card titles,
+task labels, preview badges and version controls update independently. Exact
+asset/preview identity determines whether an image is replaced; adding a version
+or updating a task does not reload the existing selected picture. Collapse and
+filtering still dispose unrendered cards, keeping their prior lazy behavior.
+Retained handlers resolve the current unit before navigation or version viewing.
+
+The inspector compares its displayed and copied dependencies: current item and
+language, visible versions, chosen version, source context, cue/review spans,
+transcript/rate, targets and related approval evidence. Unrelated observations
+leave its controls intact. Relevant changes reconcile rebuilt details while
+keeping an unchanged exact preview connected, preserving an expanded Source &
+lineage disclosure and any still-declared panel target on the same item/language.
+Approval references remain subject-specific and authority remains unverified.
+
+Activity rows and overview buttons are keyed by current task/review identity.
+Their displayed text updates in place, and review buttons resolve current queue
+actions. Removed identities leave the maps; removing a focused activity row moves
+focus to the activity heading. Explicit Refresh retries failed card/inspector
+images in their existing elements, without refreshing frozen comparisons.
+
+This reduces DOM and media churn. It still visits visible metadata during a
+render and does not establish a delta protocol or large-project windowing.
+
 ## Next architectural increments
 
 These are proposed follow-ups, not implemented guarantees. Deliver each with
 focused qualification before broadening it.
 
-1. **Update affected sections.** Separate observation acceptance, derived-state
-   invalidation and rendering. Compare stable item identities before rebuilding
-   cards, inspector, cues or activity; coalesce redundant refreshes. Preserve
-   frozen comparisons and reference validation against the latest accepted basis.
+1. **Coalesce observation and header work.** Separate observation acceptance from
+   render scheduling, merge redundant refreshes and preserve unchanged header
+   controls. Keep source/basis ordering, frozen comparisons and reference
+   validation against the latest accepted basis explicit.
 2. **Bound visible work.** Measure large synthetic boards before choosing scene
    windowing or paging. Set budgets for rendered nodes, index work, preview
    requests and playback continuity. Preserve accessible navigation to offscreen

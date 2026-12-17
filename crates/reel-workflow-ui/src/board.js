@@ -6,7 +6,8 @@ import {createCueSheet} from "./board-cues.mjs";
   const $ = id => document.getElementById(id);
   const state = {data:null, language:null, scene:null, unit:null, versions:new Map(), cue:null, epoch:0, revision:0, board:null, poll:null, query:[], collapsed:new Set(), searchCollapsed:new Set(), index:null};
   const audio = $("audio");
-  const cards = new Map();
+  const cards = new Map(),cardParts=new WeakMap(),sceneGroups=new Map(),taskRows=new Map(),attentionButtons=new Map();
+  let inspectorSignature=null,inspectorIdentity=null,inspectorPreviewKey=null;
   let comparison = null;
   let attentionItems = [];
   let review = null;
@@ -14,6 +15,14 @@ import {createCueSheet} from "./board-cues.mjs";
   let pendingSeek = null;
   let selectedPlayback = null;
   const node = (tag, cls, text) => {const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  const setText=(element,value)=>{const text=String(value??"");if(element.textContent!==text)element.textContent=text;};
+  function reconcile(parent,desired) {
+    const keep=new Set(desired);for(const child of [...parent.children])if(!keep.has(child))child.remove();
+    let cursor=parent.firstElementChild;
+    for(const child of desired){if(child===cursor){cursor=cursor.nextElementSibling;continue;}
+      if(child.parentNode===parent&&parent.moveBefore)parent.moveBefore(child,cursor);else parent.insertBefore(child,cursor);
+    }
+  }
   const clock = seconds => `${String(Math.floor(seconds/60)).padStart(2,"0")}:${(seconds%60).toFixed(2).padStart(5,"0")}`;
   const versions = unit => unit.versions.filter(v=>!v.language || v.language===state.language);
   function chosen(unit) {
@@ -48,16 +57,19 @@ import {createCueSheet} from "./board-cues.mjs";
     return holder;
   }
   function versionButtons(unit) {
+    const unitId=unit.id;
     const strip=node("div","version-strip");
     for(const version of versions(unit)){
+      const versionId=version.id;
       const button=node("button",`version-chip${chosen(unit)?.id===version.id?" active":""}`,version.label);
       button.dataset.version=version.id;button.setAttribute("aria-label",`${unit.display_id}: ${version.label}, ${designation(version)}`);
       button.addEventListener("click",()=>{
+        const current=state.index.unitById.get(unitId);if(!current||!versions(current).some(v=>v.id===versionId))return;
         const inspector=$("inspector").contains(button),focused=document.activeElement===button;
-        state.versions.set(unit.id,version.id);state.unit=unit.id;
-        const previous=cards.get(unit.id);if(previous?.isConnected)previous.replaceWith(unitCard(unit));
+        state.versions.set(unitId,versionId);state.unit=unitId;
+        if(cards.has(current.id))unitCard(current);
         focusCards();renderInspector();highlight();
-        if(focused){const root=inspector?$("inspector"):cards.get(unit.id);[...root.querySelectorAll(".version-chip")].find(b=>b.dataset.version===version.id)?.focus({preventScroll:true});}
+        if(focused){const root=inspector?$("inspector"):cards.get(unitId);[...root.querySelectorAll(".version-chip")].find(b=>b.dataset.version===versionId)?.focus({preventScroll:true});}
       });strip.append(button);
     }
     return strip;
@@ -71,35 +83,64 @@ import {createCueSheet} from "./board-cues.mjs";
     if(span){setCue(span.cue_id);seekCue(span.start_sample);}
   }
   function unitCard(unit) {
-    const version=chosen(unit),card=node("article",`unit-card${state.unit===unit.id?" focused":""}`);card.dataset.unit=unit.id;
-    if(state.data.format!=="spoken"){
-      const preview=image(version);preview.setAttribute("role","button");preview.tabIndex=0;preview.setAttribute("aria-label",`Inspect ${unit.display_id}: ${unit.title}`);
-      preview.addEventListener("click",()=>selectUnit(unit));preview.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectUnit(unit);}});
-      preview.append(node("span",`preview-badge ${version?.designation||"waiting"}`,version?designation(version):"Planned"));card.append(preview);
+    const unitId=unit.id;
+    let card=cards.get(unit.id),parts=card&&cardParts.get(card);
+    if(!card){
+      card=node("article","unit-card");card.dataset.unit=unit.id;
+      const body=node("div","card-body"),title=node("button","card-title"),id=node("strong"),name=node("span");
+      title.append(id,name);title.addEventListener("click",()=>{const current=state.index.unitById.get(unitId);if(current)selectUnit(current);});
+      const meta=node("div","card-meta"),story=node("span"),task=node("span");meta.append(story,task);body.append(title,meta);card.append(body);
+      parts={body,id,name,story,task};cards.set(unit.id,card);cardParts.set(card,parts);
     }
-    const body=node("div","card-body"),title=node("button","card-title");title.append(node("strong","",unit.display_id),node("span","",unit.title));title.addEventListener("click",()=>selectUnit(unit));body.append(title);
-    const meta=node("div","card-meta"),task=state.data.tasks[unit.task];meta.append(node("span","",unit.story_id),node("span","",task?.label||`${versions(unit).length} version${versions(unit).length===1?"":"s"}`));body.append(meta);
-    card.append(body,versionButtons(unit));cards.set(unit.id,card);return card;
+    const version=chosen(unit),visible=versions(unit);
+    if(state.data.format!=="spoken"){
+      const key=JSON.stringify([version?.asset,version?.preview]);
+      if(key!==parts.previewKey){
+        const preview=image(version);preview.setAttribute("role","button");preview.tabIndex=0;
+        const inspect=()=>{const current=state.index.unitById.get(unitId);if(current)selectUnit(current);};
+        preview.addEventListener("click",inspect);preview.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();inspect();}});
+        parts.badge=node("span");preview.append(parts.badge);
+        if(parts.preview)parts.preview.replaceWith(preview);else card.insertBefore(preview,parts.body);
+        parts.preview=preview;parts.previewKey=key;
+      }
+      const label=`Inspect ${unit.display_id}: ${unit.title}`;if(parts.preview.getAttribute("aria-label")!==label)parts.preview.setAttribute("aria-label",label);
+      const badgeClass=`preview-badge ${version?.designation||"waiting"}`;if(parts.badge.className!==badgeClass)parts.badge.className=badgeClass;setText(parts.badge,version?designation(version):"Planned");
+      const img=parts.preview.querySelector("img");if(img&&img.alt!==`${version.label} preview`)img.alt=`${version.label} preview`;
+    }else if(parts.preview){parts.preview.remove();parts.preview=null;parts.previewKey=null;}
+    setText(parts.id,unit.display_id);setText(parts.name,unit.title);setText(parts.story,unit.story_id);
+    setText(parts.task,state.data.tasks[unit.task]?.label||`${visible.length} version${visible.length===1?"":"s"}`);
+    const key=JSON.stringify([state.language,unit.display_id,visible.map(v=>[v.id,v.label,v.designation]),version?.id]);
+    if(key!==parts.versionKey){
+      const strip=versionButtons(unit);if(parts.strip)parts.strip.replaceWith(strip);else card.append(strip);
+      parts.strip=strip;parts.versionKey=key;
+    }
+    card.classList.toggle("focused",state.unit===unit.id);return card;
   }
   function renderGrid() {
-    const container=$("storyboard");container.replaceChildren();cards.clear();
-    for(const scene of state.data.scenes){if(state.scene && state.scene!==scene.id)continue;
-      const units=filteredUnits(scene);
-      if(!units.length)continue;
-      const group=node("details","scene-group");group.dataset.scene=scene.id;group.open=!(state.query.length?state.searchCollapsed:state.collapsed).has(scene.id);
-      const heading=node("summary","scene-heading");heading.append(node("span","",scene.title),node("small","",`${units.length} ${unitName()}${units.length===1?"":"s"}`));group.append(heading);
-      const grid=node("div","grid");
-      const fill=()=>{for(const unit of units)grid.append(unitCard(unit));};
-      if(group.open)fill();group.append(grid);container.append(group);
-      let wasOpen=group.open;
-      group.addEventListener("toggle",()=>{
-        if(!group.isConnected||group.open===wasOpen)return;wasOpen=group.open;
-        if(group.open){state.collapsed.delete(scene.id);state.searchCollapsed.delete(scene.id);fill();}else{state.collapsed.add(scene.id);state.searchCollapsed.add(scene.id);for(const unit of units)cards.delete(unit.id);grid.replaceChildren();}
-        highlight();
-      });
+    const container=$("storyboard"),desired=[],visibleCards=new Set(),visibleScenes=new Set();
+    for(const scene of state.data.scenes){if(state.scene&&state.scene!==scene.id)continue;
+      const units=filteredUnits(scene);if(!units.length)continue;
+      let record=sceneGroups.get(scene.id);
+      if(!record){
+        const group=node("details","scene-group"),heading=node("summary","scene-heading"),title=node("span"),count=node("small"),grid=node("div","grid");
+        group.dataset.scene=scene.id;heading.append(title,count);group.append(heading,grid);
+        record={group,title,count,grid};sceneGroups.set(scene.id,record);
+        group.addEventListener("toggle",()=>{
+          if(!group.isConnected||group.open===record.wasOpen)return;
+          for(const set of [state.collapsed,state.searchCollapsed]){if(group.open)set.delete(scene.id);else set.add(scene.id);}
+          renderGrid();
+        });
+      }
+      const open=!(state.query.length?state.searchCollapsed:state.collapsed).has(scene.id);
+      record.wasOpen=open;record.group.open=open;
+      setText(record.title,scene.title);setText(record.count,`${units.length} ${unitName()}${units.length===1?"":"s"}`);
+      const children=open?units.map(unit=>{visibleCards.add(unit.id);return unitCard(unit);}):[];
+      reconcile(record.grid,children);desired.push(record.group);visibleScenes.add(scene.id);
     }
-    if(!container.children.length)container.append(node("p","browse-empty","No matching items in this scene and language. Clear the search or choose All scenes."));
-    highlight();
+    for(const id of sceneGroups.keys())if(!visibleScenes.has(id))sceneGroups.delete(id);
+    for(const id of cards.keys())if(!visibleCards.has(id))cards.delete(id);
+    if(!desired.length)desired.push(node("p","browse-empty","No matching items in this scene and language. Clear the search or choose All scenes."));
+    reconcile(container,desired);highlight();
   }
   const referenceContext=()=>({data:state.data,pin:state.board,language:state.language});
   const referenceValue=(unit,version,span,review,target,context=referenceContext())=>buildVersionReference(unit,version,span,review,target,context);
@@ -196,14 +237,31 @@ import {createCueSheet} from "./board-cues.mjs";
   }
   function renderInspector() {
     const name=unitName();
-    const unit=state.index.unitById.get(state.unit),root=$("inspector");root.replaceChildren();if(!unit){root.append(node("p","muted",`Choose a ${name} to inspect its versions and cue.`));return;}
+    const unit=state.index.unitById.get(state.unit),container=$("inspector"),selected=unit&&chosen(unit);
+    const linked=unit?.spans.find(span=>span.language===state.language),linkedCue=state.index.cueById.get(linked?.cue_id);
+    const relatedApprovals=(state.data.approvals||[]).filter(approval=>approval.subject.logical_id===selected?.asset.logical_id);
+    const identity=JSON.stringify([unit?.id,state.language]);
+    const signature=JSON.stringify([[state.data.project,state.data.work_id,state.data.source_commit,state.board,state.language],state.data.format,unit&&{id:unit.id,scene_id:unit.scene_id,story_id:unit.story_id,display_id:unit.display_id,semantic_id:unit.semantic_id,title:unit.title,versions:versions(unit),span:linked,review:unit.review_spans?.find(span=>span.language===state.language),targets:unit.review_targets},selected?.id,linkedCue&&[linkedCue.id,linkedCue.text,linkedCue.sample_rate],relatedApprovals]);
+    if(signature===inspectorSignature)return;
+    const sameItem=identity===inspectorIdentity,sourceOpen=sameItem&&container.querySelector("details")?.open;
+    const targetValue=sameItem&&container.querySelector('select[aria-label="Panel or lettering ID"]')?.value;
+    inspectorIdentity=identity;inspectorSignature=signature;
+    const root=node("div");
+    if(!unit){root.append(node("p","muted",`Choose a ${name} to inspect its versions and cue.`));reconcile(container,[...root.children]);inspectorPreviewKey=null;return;}
+    const previewKey=JSON.stringify([state.data.format,selected?.asset,selected?.preview]);
+    const retainedPreview=previewKey===inspectorPreviewKey?container.querySelector(".detail-image"):null;
+    inspectorPreviewKey=previewKey;
+    let previewPlaceholder;
     const version=chosen(unit);root.append(node("h2","",unit.display_id),node("p","muted",unit.title));
-    if(state.data.format!=="spoken"){root.append(image(version,"preview-button detail-image"));}
+    if(state.data.format!=="spoken"){
+      previewPlaceholder=retainedPreview?node("span"):image(version,"preview-button detail-image");root.append(previewPlaceholder);
+      const img=retainedPreview?.querySelector("img");if(img)img.alt=`${version.label} preview`;
+    }
     if(version)root.append(node("span",`pill ${version.designation}`,designation(version)));
     root.append(versionButtons(unit));
     if(state.data.format!=="spoken"&&versions(unit).length>1){
       const compare=node("button","browse-button compare-button","Compare versions");compare.id="compare-versions";
-      compare.addEventListener("click",()=>openComparison(unit,compare));root.append(compare);
+      compare.addEventListener("click",()=>{const current=state.index.unitById.get(unit.id);if(current)openComparison(current,compare);});root.append(compare);
     }
     const span=unit.spans.find(s=>s.language===state.language),cue=state.index.cueById.get(span?.cue_id);
     if(cue){root.append(node("h3","","CUE · "+cue.id),node("p","transcript",cue.text),node("p","muted",`${name[0].toUpperCase()+name.slice(1)} starts at ${clock(span.start_sample/cue.sample_rate)} on this cue’s clock.`));}
@@ -223,6 +281,7 @@ import {createCueSheet} from "./board-cues.mjs";
           option.value=target;
           select.append(option);
         }
+        if(targetValue&&unit.review_targets.includes(targetValue))select.value=targetValue;
         const panelReference=node("div");
         const renderTarget=()=>panelReference.replaceChildren(reviewReference(unit,version,span,review,select.value));
         select.addEventListener("change",renderTarget);
@@ -230,11 +289,12 @@ import {createCueSheet} from "./board-cues.mjs";
         root.append(select,panelReference);
       }
     }
-    const details=node("details");details.append(node("summary","","Source & lineage"));const list=node("dl");
+    const details=node("details");details.open=!!sourceOpen;details.append(node("summary","","Source & lineage"));const list=node("dl");
     const approvals=(state.data.approvals||[]).filter(a=>a.subject.logical_id===version?.asset.logical_id);
     const recorded=version?.approval_reference || approvals.some(a=>exactSubject(a.subject,version?.asset));
     for(const [label,value] of [["Story",unit.story_id],["Semantic event",unit.semantic_id],["Asset",version?.asset.logical_id],["SHA-256",version?.asset.sha256],["Approval",recorded?"Reference recorded; authority not verified by this viewer.":"No approval reference on this version."]]){if(value){list.append(node("dt","",label),node("dd","",value));}}details.append(list);root.append(details);
     for(const approval of approvals){const exact=exactSubject(approval.subject,version?.asset);list.append(node("dt","",exact?"Approval reference · exact subject, authority unverified":"Approval reference · different subject, does not approve this version"),node("dd","",`${approval.subject.logical_id} · ${approval.subject.sha256}`),node("dt","","Evidence"),node("dd","",`${approval.evidence.logical_id} · ${approval.evidence.sha256}`));}
+    reconcile(container,[...root.children].map(child=>child===previewPlaceholder&&retainedPreview?retainedPreview:child));
   }
   function seekCue(sample) {
     const cue = activeCue();
@@ -267,7 +327,23 @@ import {createCueSheet} from "./board-cues.mjs";
     onReveal:()=>{$("search").value="";state.query=[];state.scene=null;render();showTab(true);$("cue-tab").focus({preventScroll:true});},
   });
   function renderCues(){cueSheet.render({data:state.data,pin:state.board,index:state.index,visible:filteredCues()});}
-  function renderTasks(){const root=$("tasks");root.replaceChildren();for(const [id,task] of Object.entries(state.data.tasks)){const row=node("div","task");row.append(node("span","task-icon",task.state==="retained-recorded"?"◇":"◷"));const text=node("div");text.append(node("strong","",id),node("small","",task.attempt_id||task.code||(state.data.observation_mode==="snapshot"?"Journal not observed in snapshot mode":"Waiting for a journal observation")));row.append(text,node("span",`pill ${task.state==="waiting"?"waiting":""}`,task.label));root.append(row);}if(!root.children.length)root.append(node("p","muted","No workflow journals are attached to this view."));}
+  function renderTasks(){
+    const root=$("tasks"),desired=[],keys=new Set();
+    for(const [id,task] of Object.entries(state.data.tasks)){
+      let record=taskRows.get(id);
+      if(!record){
+        const row=node("div","task"),icon=node("span","task-icon"),text=node("div"),title=node("strong","",id),detail=node("small"),status=node("span");
+        row.dataset.task=id;text.append(title,detail);row.append(icon,text,status);record={row,icon,detail,status};taskRows.set(id,record);
+      }
+      setText(record.icon,task.state==="retained-recorded"?"◇":"◷");
+      setText(record.detail,task.attempt_id||task.code||(state.data.observation_mode==="snapshot"?"Journal not observed in snapshot mode":"Waiting for a journal observation"));
+      record.status.className=`pill ${task.state==="waiting"?"waiting":""}`;setText(record.status,task.label);
+      desired.push(record.row);keys.add(id);
+    }
+    for(const id of taskRows.keys())if(!keys.has(id))taskRows.delete(id);
+    if(!desired.length)desired.push(node("p","muted","No workflow journals are attached to this view."));
+    reconcile(root,desired);
+  }
   function showTab(cues) {
     $("storyboard").hidden=cues;$("cue-sheet").hidden=!cues;
     $("story-tab").setAttribute("aria-selected",String(!cues));
@@ -298,6 +374,7 @@ import {createCueSheet} from "./board-cues.mjs";
     const active=document.activeElement;
     if(!active||active.closest("#comparison"))return ()=>{};
     const card=active.closest(".unit-card"),group=active.closest(".scene-group");
+    const task=active.closest("#tasks [data-task]");
     const nav=active.closest("#scenes button"),inspector=$("inspector").contains(active);
     const unitId=card?.dataset.unit||(inspector?state.unit:null),versionId=active.dataset.version;
     const versionIn=root=>[...(root?.querySelectorAll(".version-chip")||[])].find(button=>button.dataset.version===versionId);
@@ -306,6 +383,7 @@ import {createCueSheet} from "./board-cues.mjs";
     if(recording){const key=recording.dataset.recording,tag=active.tagName;locate=()=>[...$("cue-sheet").querySelectorAll("[data-recording]")].find(item=>item.dataset.recording===key)?.querySelector(tag);}
     else if(audition){const key=audition.dataset.audition;locate=()=>[...$("cue-sheet").querySelectorAll("[data-audition]")].find(item=>item.dataset.audition===key)?.querySelector("audio");}
     else if(cueRow){const id=cueRow.dataset.cue;locate=()=>[...$("cue-sheet").querySelectorAll(".cue-row")].find(item=>item.dataset.cue===id);}
+    else if(task){const id=task.dataset.task;locate=()=>taskRows.get(id)?.row;}
     else if(nav){const id=nav.dataset.scene;locate=()=>[...$("scenes").children].find(button=>button.dataset.scene===id);}
     else if(group&&active.tagName==="SUMMARY"){
       const id=group.dataset.scene;locate=()=>[...$("storyboard").children].find(item=>item.dataset.scene===id)?.querySelector("summary");
@@ -321,14 +399,14 @@ import {createCueSheet} from "./board-cues.mjs";
     if(!locate)return ()=>{};
     return ()=>{
       if(active.isConnected&&!active.disabled&&!active.closest("[hidden]"))return;
-      const fallback=(recording||cueRow||audition)?($("audition-playback").hidden?$("cue-tab"):$("audition-context")):cards.get(unitId)?.querySelector(".card-title")||$("story-tab");
+      const activityHeading=$("tasks").previousElementSibling.querySelector("h2");activityHeading.tabIndex=-1;
+      const fallback=task?activityHeading:(recording||cueRow||audition)?($("audition-playback").hidden?$("cue-tab"):$("audition-context")):cards.get(unitId)?.querySelector(".card-title")||$("story-tab");
       const target=locate();(target&&!target.disabled&&!target.closest("[hidden]")?target:fallback).focus({preventScroll:true});
     };
   }
   function renderOverview() {
     const data=state.data, root=$("attention-items");
     const focusKey=root.contains(document.activeElement)?document.activeElement.dataset.attention:null;
-    root.replaceChildren();
     const cues=state.index.cues;
     const visibleUnits=state.index.units;
     const allVersions=visibleUnits.flatMap(versions);
@@ -368,15 +446,21 @@ import {createCueSheet} from "./board-cues.mjs";
     }
     const filter=$("review-filter").value;
     attentionItems=allItems.filter(item=>filter==="all"||item.kinds.includes(filter));
+    const buttons=[],keys=new Set();
     for(const item of attentionItems){
-      const button=node("button","attention-item");button.dataset.attention=item.key;
-      button.append(node("strong","",item.title),node("span","",item.reason));
-      button.addEventListener("click",()=>openReviewItem(item));root.append(button);
+      let button=attentionButtons.get(item.key);
+      if(!button){
+        button=node("button","attention-item");button.dataset.attention=item.key;button.append(node("strong"),node("span"));
+        const key=item.key;button.addEventListener("click",()=>openReviewItem(attentionItems.find(current=>current.key===key)));attentionButtons.set(key,button);
+      }
+      setText(button.firstElementChild,item.title);setText(button.lastElementChild,item.reason);buttons.push(button);keys.add(item.key);
     }
+    for(const key of attentionButtons.keys())if(!keys.has(key))attentionButtons.delete(key);
     const count=attentionItems.length;
     $("start-review").disabled=!count;$("start-review").textContent=`Review queue (${count})`;
     $("attention-summary").textContent=count?`${count} item${count===1?"":"s"} to review${filter==="all"?"":` · ${allItems.length} total`}`:"No items in this review filter";
-    if(!count)root.append(node("p","muted","Choose another review filter to see other items. Media availability and approval authority have not been verified by this overview."));
+    if(!count)buttons.push(node("p","muted","Choose another review filter to see other items. Media availability and approval authority have not been verified by this overview."));
+    reconcile(root,buttons);
     if(focusKey)([...root.children].find(b=>b.dataset.attention===focusKey)||$("attention-summary")).focus({preventScroll:true});
     renderReviewNavigation();
   }
@@ -388,7 +472,7 @@ import {createCueSheet} from "./board-cues.mjs";
   }
   async function refresh(force=false){const epoch=++state.epoch;try{const response=await fetch("state.json",{cache:"no-store"});if(!response.ok)throw new Error("Workspace observation unavailable");const data=await response.json();if(epoch!==state.epoch)return;
       if(state.board&&state.board!==data.board_pin)throw new Error("Source changed. Reopen the pinned workspace.");if(data.revision<state.revision) return;const changed=!state.data||state.data.basis_sha256!==data.basis_sha256;state.board=data.board_pin;state.revision=data.revision;state.data=data;state.language ||=data.languages[0].id;state.unit ||=data.units[0]?.id;
-      const uncertain=Object.values(data.tasks).some(t=>["updating","needs-recovery","unavailable"].includes(t.state));$("connection").classList.toggle("warn",uncertain);$("connection").textContent=data.observation_mode==="snapshot"?"Snapshot view. Reopen to load changes. Live journal observations unavailable.":uncertain?"Connected · Some observations need attention. Existing references remain visible.":"● Connected · Read-only observations update automatically";if(changed||force)render();
+      const uncertain=Object.values(data.tasks).some(t=>["updating","needs-recovery","unavailable"].includes(t.state));$("connection").classList.toggle("warn",uncertain);$("connection").textContent=data.observation_mode==="snapshot"?"Snapshot view. Reopen to load changes. Live journal observations unavailable.":uncertain?"Connected · Some observations need attention. Existing references remain visible.":"● Connected · Read-only observations update automatically";if(changed||force)render();if(force)for(const img of document.querySelectorAll("#storyboard img[hidden], #inspector img[hidden]")){img.hidden=false;img.src=img.getAttribute("src");}
     }catch(error){if(epoch!==state.epoch)return;$("connection").classList.add("warn");$("connection").textContent="Disconnected · Last view preserved. Reopen the host if its session expired. Jobs continue independently.";}}
   $("language").addEventListener("change",e=>{audio.pause();review=null;state.language=e.target.value;state.cue=null;render();});$("refresh").addEventListener("click",()=>refresh(true));
   $("review-filter").addEventListener("change",()=>{if(state.data)renderOverview();});
@@ -410,7 +494,7 @@ import {createCueSheet} from "./board-cues.mjs";
     if(!state.data)return;
     for(const scene of state.data.scenes)if(!state.scene||state.scene===scene.id){for(const set of [state.collapsed,state.searchCollapsed]){if(collapsed)set.add(scene.id);else set.delete(scene.id);}}
     // Explicit collapse/expand also works during a search.
-    for(const group of $("storyboard").children)if(group.tagName==="DETAILS")group.open=!collapsed;
+    renderGrid();
   });
   $("story-tab").addEventListener("click",()=>showTab(false));
   $("cue-tab").addEventListener("click",()=>showTab(true));

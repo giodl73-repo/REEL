@@ -62,6 +62,13 @@ show, pause or resume a hidden audition. Changed/missing/ambiguous recordings an
 language changes pause and unload the old player with an explanation. Replacement
 media stays paused. Selected-take clock changes do not seek an audition.
 
+Storyboard cards and scene groups now update in place. Unchanged exact picture
+previews survive version additions and task observations. Inspector controls stay
+intact on unrelated changes; relevant detail updates preserve an unchanged
+preview and expanded source disclosure. Activity and overview rows retain stable
+identity, and their actions resolve current metadata. Explicit Refresh retries
+failed board/inspector images without replacing the image elements.
+
 ## What the board shows
 
 - **Open reference** accepts a pasted picture, comparison or recording reference,
