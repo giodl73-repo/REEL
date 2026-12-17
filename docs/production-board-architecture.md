@@ -101,6 +101,24 @@ view. This deadline cancels only the metadata request, never workflow jobs.
 Board pins must match, lower revisions are ignored and the observation basis
 determines content invalidation. Refresh remains busy until its queue drains.
 
+Both hosts attach a strong SHA-256 ETag to the exact serialized `state.json`
+representation, including its revision. The browser sends `If-None-Match` only
+for its last accepted tagged response. A matching 304 reuses that in-memory view
+without downloading or parsing JSON. It still updates connection status; an
+explicit Refresh still renders and retries failed visible previews. A 304 with
+no accepted body or a mismatched tag is refused and clears the validator so the
+next read requests a full representation. Untagged hosts remain compatible.
+
+Windows observations run before validator comparison, using the existing 750ms
+throttle and guarded journal reads. Unchanged bases reuse immutable serialized
+bytes; responses borrow an `Arc` after releasing the observation mutex. Changed
+content commits a new body, revision and validator together after the byte-limit
+check. Conditional requests do not create a new freshness interval or hide
+changed/recovery observations. Snapshot sessions compare their fixed body.
+Capability/Host/Origin checks precede either path. Responses remain `no-store`;
+the UI retains one observation in memory, without introducing persistent caching.
+Media integrity checks and their response behavior are unchanged.
+
 Language options, scene navigation and workspace labels retain unchanged nodes
 and focus. Scene buttons resolve current identities and expose their active
 scope with `aria-current`.
@@ -126,12 +144,11 @@ focused qualification before broadening it.
 Observation coalescing, stable headers and globally bounded storyboard paging
 are implemented above. Remaining priorities:
 
-1. **Reduce unchanged observation transport.** The repeatable native-admitted
-   benchmark now measures metadata, indexes, cue rendering and preview requests.
-   Two 2,048-unit fixtures transfer about 1.5–2.1 MB per unchanged observation.
-   Investigate conditional metadata responses while preserving journal reads,
-   pin/revision ordering, error recovery and explicit preview retries. Measure
-   mounted cue-sheet work before choosing further windowing. Browser paging and
+1. **Bound remaining mounted-view work.** Conditional responses now avoid the
+   1.5–2.1 MB unchanged JSON bodies in the native-admitted fixtures. Host journal
+   observation and basis construction still run on their existing schedule;
+   changed metadata still transfers in full. Profile these and mounted cue-sheet
+   work before introducing further caching or windowing. Browser paging and
    deferred cue mounting alone do not establish episode-scale qualification.
 2. **Share view capabilities across formats.** Keep exact assets, candidates,
    source context and observations common. Add format adapters for presentation
@@ -163,8 +180,8 @@ Five fresh contexts per profile measure 2,048 units with shared bilingual cues
 or 2,048 monolingual cues. Test-only decorators time the host's actual embedded
 index and cue APIs; a fetch decorator separates body reading and JSON parsing.
 No timing globals ship in the application. Deterministic budgets cover 60 cards,
-zero never-opened cue groups, index reuse and no repeat preview requests on
-unchanged refreshes. Timings are diagnostics, with median, nearest-rank p95 and
+zero never-opened cue groups, index reuse, body-free unchanged refreshes and no
+repeat preview requests. Timings are diagnostics, with median, nearest-rank p95 and
 maximum recorded separately. Native declaration admission is established for
 these synthetic fixtures; real project assembly, native asset custody and other
 platforms still require their own qualification.

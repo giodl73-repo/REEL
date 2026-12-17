@@ -18,6 +18,20 @@ pub struct Request {
     pub head: bool,
     pub path: String,
     pub range: Option<String>,
+    pub if_none_match: Option<String>,
+}
+impl Request {
+    /// If-None-Match uses weak comparison for GET/HEAD. Callers must still
+    /// validate the current resource before considering a conditional response.
+    pub fn matches_etag(&self, etag: &str) -> bool {
+        self.if_none_match.as_deref().is_some_and(|value| {
+            value == "*"
+                || value.split(',').any(|item| {
+                    let item = item.trim();
+                    item.strip_prefix("W/").unwrap_or(item) == etag
+                })
+        })
+    }
 }
 pub fn request(raw: &[u8], host: &str, token: &str) -> std::result::Result<Request, u16> {
     if raw.len() > HEADER_LIMIT {
@@ -54,6 +68,7 @@ pub fn request(raw: &[u8], host: &str, token: &str) -> std::result::Result<Reque
                 "host",
                 "origin",
                 "range",
+                "if-none-match",
                 "content-length",
                 "transfer-encoding",
             ]
@@ -87,6 +102,7 @@ pub fn request(raw: &[u8], host: &str, token: &str) -> std::result::Result<Reque
         head: line[0] == "HEAD",
         path: path.into(),
         range: headers.get("range").map(|s| s.to_string()),
+        if_none_match: headers.get("if-none-match").map(|s| s.to_string()),
     })
 }
 /// Read a bounded HTTP header; Windows accepted sockets may inherit nonblocking.
@@ -168,6 +184,7 @@ pub fn response(
     let reason = match status {
         200 => "OK",
         206 => "Partial Content",
+        304 => "Not Modified",
         400 => "Bad Request",
         403 => "Forbidden",
         404 => "Not Found",
@@ -211,4 +228,54 @@ pub fn open_browser(url: &str) -> crate::Result<()> {
         let _ = child.wait();
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn conditional_headers_preserve_scoping_and_reject_duplicates() {
+        let parse = |headers: &str| {
+            request(
+                format!("GET /secret/state.json HTTP/1.1\r\nHost: local\r\n{headers}\r\n")
+                    .as_bytes(),
+                "local",
+                "secret",
+            )
+        };
+        for value in [
+            "\"current\"",
+            "W/\"current\"",
+            "\"old\", W/\"current\"",
+            "*",
+        ] {
+            let request = parse(&format!("If-None-Match: {value}\r\n")).unwrap();
+            assert!(request.matches_etag("\"current\""));
+        }
+        for value in ["\"old\"", "current", "w/\"current\"", ""] {
+            assert!(
+                !parse(&format!("If-None-Match: {value}\r\n"))
+                    .unwrap()
+                    .matches_etag("\"current\"")
+            );
+        }
+        assert_eq!(
+            parse("If-None-Match: \"a\"\r\nif-none-match: \"b\"\r\n").unwrap_err(),
+            400
+        );
+        assert_eq!(
+            parse("If-None-Match: *\r\nOrigin: https://outside.invalid\r\n").unwrap_err(),
+            403
+        );
+        assert_eq!(
+            request(
+                b"GET /wrong/state.json HTTP/1.1\r\nHost: local\r\nIf-None-Match: *\r\n\r\n",
+                "local",
+                "secret"
+            )
+            .unwrap_err(),
+            404
+        );
+    }
 }

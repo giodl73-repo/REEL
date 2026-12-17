@@ -57,6 +57,11 @@ Both hosts embed and serve the modules within their existing capability scope.
 manual bursts request a trailing refresh. A 15-second request deadline preserves
 the last view on failure without cancelling jobs. Lower revisions and changed
 board pins cannot replace the accepted view. Header controls retain their nodes.
+Both hosts return exact metadata validators. Unchanged refreshes use body-free
+304 responses and the last accepted in-memory view; Windows still checks live
+journals on its existing schedule. Explicit Refresh still retries failed
+previews. An invalid or unsolicited 304 triggers a full read on the next attempt.
+Responses remain private and `no-store`; no persistent cache is introduced.
 See [architecture and next increments](../../docs/production-board-architecture.md)
 for ownership boundaries, qualification limits and the follow-up sequence.
 

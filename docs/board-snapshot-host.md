@@ -35,6 +35,12 @@ the session **Snapshot view. Reopen to load changes.** Journal watches are
 explicitly not observed. Returned journal candidates are not discovered; an
 explicitly declared candidate remains visibly unselected.
 
+`state.json` exposes a strong ETag for its fixed serialized representation.
+Matching `If-None-Match` requests receive a body-free 304 after the usual session,
+Host and Origin checks. The browser reuses only its last accepted in-memory body;
+this does not load new metadata or begin journal observation. Responses remain
+`no-store`. Preview validation and immutable-buffer behavior are unchanged.
+
 Only a requested, declared preview opens. The host uses Unix no-follow and
 nonblocking flags, checks the held object is an ordinary file of the declared
 length, and reads/verifies its full length and SHA-256 into a private buffer.

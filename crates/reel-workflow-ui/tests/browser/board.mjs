@@ -62,6 +62,28 @@ try {
   await page.waitForFunction(()=>[...document.querySelectorAll("#storyboard img")].some(i=>i.naturalWidth===640));
   await page.waitForFunction(()=>document.getElementById("audio").readyState>=1);
   assert.equal(await page.locator("#audio").evaluate(a=>a.paused),true);
+  const isMetadata=response=>new URL(response.url()).pathname.endsWith("/state.json");
+  const unchangedResponse=page.waitForResponse(isMetadata);await refreshBoard();
+  const unchanged=await unchangedResponse;assert.equal(unchanged.status(),304);
+  assert.equal(unchanged.headers().etag,unchanged.request().headers()["if-none-match"]);
+  // A failed observation can reconnect via 304 without losing the accepted view.
+  await page.route("**/state.json",route=>route.fulfill({status:503}),{times:1});
+  await refreshBoard();assert.match(await page.locator("#connection").innerText(),/Disconnected/);
+  const reconnectResponse=page.waitForResponse(isMetadata);await refreshBoard();
+  assert.equal((await reconnectResponse).status(),304);assert.match(await page.locator("#connection").innerText(),/Connected|Snapshot view/);
+  // A mismatched 304 cannot confirm a different observation; retry without a tag.
+  await page.route("**/state.json",route=>route.fulfill({status:304,headers:{ETag:`"${"f".repeat(64)}"`}}),{times:1});
+  await refreshBoard();assert.match(await page.locator("#connection").innerText(),/Disconnected/);
+  const fullRetry=page.waitForResponse(isMetadata);await refreshBoard();
+  const retried=await fullRetry;assert.equal(retried.status(),200);assert.equal(retried.request().headers()["if-none-match"],undefined);
+  // A first-read 304 has no accepted body to reuse.
+  const emptyViewer=await browser.newPage();emptyViewer.on("pageerror",error=>errors.push(error.message));
+  await emptyViewer.route("**/state.json",route=>route.fulfill({status:304,headers:{ETag:unchanged.headers().etag}}),{times:1});
+  await emptyViewer.goto(url);await emptyViewer.locator("#connection").filter({hasText:"Disconnected"}).waitFor();
+  assert.equal(await emptyViewer.locator(".unit-card").count(),0);
+  const firstRetry=emptyViewer.waitForResponse(isMetadata);await emptyViewer.locator("#refresh").click();
+  const firstFull=await firstRetry;assert.equal(firstFull.status(),200);assert.equal(firstFull.request().headers()["if-none-match"],undefined);
+  await emptyViewer.locator(".unit-card").first().waitFor();await emptyViewer.close();
   assert.equal(await page.locator(".cue-group").count(),0,"Never-opened cue sheet stays unmounted.");
   // First reveal uses the current filters, not an eagerly captured initial view.
   await page.locator("#search").fill("CAFE");

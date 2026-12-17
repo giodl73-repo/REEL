@@ -4,6 +4,7 @@ pub mod control;
 pub mod film;
 #[cfg(windows)]
 pub mod host;
+mod metadata;
 pub mod model;
 pub mod overview;
 #[cfg(any(target_os = "macos", target_os = "linux"))]

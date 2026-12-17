@@ -461,3 +461,132 @@ fn actual_host_is_lazy_capability_scoped_and_range_reads_verified_bytes() {
     assert!(get(&authority, &route("media/cel2"), "GET", "").starts_with(b"HTTP/1.1 409"));
     assert!(get(&authority, &route("media/private"), "GET", "").starts_with(b"HTTP/1.1 404"));
 }
+
+#[cfg(windows)]
+#[test]
+fn conditional_observations_preserve_freshness_framing_and_scope() {
+    let (_temp, root, board) = board();
+    let pin = reel_workflow::digest(&fs::read(root.join("board.json")).unwrap());
+    let (_child, authority, token) = host(&root, &pin);
+    let route = format!("/{token}/state.json");
+    fn parts(raw: &[u8]) -> (&str, &[u8]) {
+        let split = raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        (
+            std::str::from_utf8(&raw[..split]).unwrap(),
+            &raw[split + 4..],
+        )
+    }
+    fn etag(raw: &[u8]) -> &str {
+        parts(raw)
+            .0
+            .lines()
+            .find_map(|line| line.strip_prefix("ETag: "))
+            .unwrap()
+    }
+    let original = get(&authority, &route, "GET", "");
+    let original_body = parts(&original).1;
+    let tag = etag(&original);
+    assert_eq!(tag, format!("\"{}\"", reel_workflow::digest(original_body)));
+    let conditional = format!("If-None-Match: {tag}\r\n");
+    for method in ["GET", "HEAD"] {
+        let response = get(&authority, &route, method, &conditional);
+        let (headers, body) = parts(&response);
+        assert!(headers.starts_with("HTTP/1.1 304 Not Modified"));
+        assert!(headers.contains("Cache-Control: no-store"));
+        assert!(headers.contains(&format!("Content-Length: {}", original_body.len())));
+        assert_eq!(etag(&response), tag);
+        assert!(body.is_empty());
+    }
+    let head = get(&authority, &route, "HEAD", "");
+    assert!(head.starts_with(b"HTTP/1.1 200"));
+    assert!(parts(&head).1.is_empty());
+    let miss = get(&authority, &route, "GET", "If-None-Match: \"other\"\r\n");
+    assert_eq!(parts(&miss).1, original_body);
+    let weak = get(
+        &authority,
+        &route,
+        "GET",
+        &format!("If-None-Match: \"old\", W/{tag}\r\nRange: bytes=0-9\r\n"),
+    );
+    assert!(weak.starts_with(b"HTTP/1.1 304"));
+    assert!(parts(&weak).1.is_empty());
+    let partial = get(
+        &authority,
+        &route,
+        "GET",
+        "If-None-Match: \"other\"\r\nRange: bytes=0-9\r\n",
+    );
+    assert!(partial.starts_with(b"HTTP/1.1 206"));
+    assert_eq!(parts(&partial).1, &original_body[..10]);
+    assert_eq!(etag(&partial), tag);
+    assert!(
+        get(
+            &authority,
+            &route,
+            "GET",
+            "If-None-Match: *\r\nOrigin: https://outside.invalid\r\n"
+        )
+        .starts_with(b"HTTP/1.1 403")
+    );
+    assert!(get(&authority, "/wrong/state.json", "GET", &conditional).starts_with(b"HTTP/1.1 404"));
+    assert!(
+        get(
+            &authority,
+            &route,
+            "GET",
+            &format!("{conditional}{conditional}")
+        )
+        .starts_with(b"HTTP/1.1 400")
+    );
+    // Conditional metadata must not change media integrity or static resources.
+    assert!(
+        get(
+            &authority,
+            &format!("/{token}/board.js"),
+            "GET",
+            "If-None-Match: *\r\n"
+        )
+        .starts_with(b"HTTP/1.1 200")
+    );
+    let media = get(
+        &authority,
+        &format!("/{token}/media/cel1"),
+        "GET",
+        "If-None-Match: *\r\n",
+    );
+    assert_eq!(parts(&media).1, fs::read(root.join("cel-1.png")).unwrap());
+
+    support::advance(&root, false);
+    let start = std::time::Instant::now();
+    let changed = loop {
+        let response = get(&authority, &route, "GET", &conditional);
+        if response.starts_with(b"HTTP/1.1 200") {
+            break response;
+        }
+        assert!(response.starts_with(b"HTTP/1.1 304"));
+        assert!(start.elapsed() < Duration::from_secs(5));
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    assert_ne!(etag(&changed), tag);
+    let view: Value = serde_json::from_slice(parts(&changed).1).unwrap();
+    assert!(
+        view["revision"].as_u64().unwrap()
+            > serde_json::from_slice::<Value>(original_body).unwrap()["revision"]
+                .as_u64()
+                .unwrap()
+    );
+    assert_eq!(view["units"][1]["versions"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        view["units"][1]["versions"][0]["asset"],
+        board["units"][1]["versions"][0]["asset"]
+    );
+    assert!(
+        get(
+            &authority,
+            &route,
+            "GET",
+            &format!("If-None-Match: {}\r\n", etag(&changed))
+        )
+        .starts_with(b"HTTP/1.1 304")
+    );
+}

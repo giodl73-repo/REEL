@@ -521,11 +521,22 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
   function render(){const restoreFocus=preserveBoardFocus();indexView();renderHeader();
     renderGrid();renderInspector();renderCues();renderTasks();renderOverview();renderBrowseStatus();setCue(state.cue||state.data.cues.find(c=>c.language===state.language)?.id);updateComparisonStatus();$("open-reference").disabled=false;restoreFocus();
   }
+  let observationTag=null;
   async function observe(force){
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
     try{
-      const response=await fetch("state.json",{cache:"no-store",signal:controller.signal});if(!response.ok)throw new Error("Workspace observation unavailable");const data=await response.json();
+      const requestedTag=state.data&&observationTag;
+      const response=await fetch("state.json",{cache:"no-store",signal:controller.signal,...(requestedTag?{headers:{"If-None-Match":requestedTag}}:{})});
+      const tag=response.headers.get("ETag");let data;
+      if(response.status===304){
+        if(!requestedTag||tag!==requestedTag){observationTag=null;throw new Error("Unmatched observation validator");}
+        data=state.data;
+      }else{
+        if(!response.ok)throw new Error("Workspace observation unavailable");
+        data=await response.json();
+      }
       const change=observationChange(state.data,data);if(change==="stale")return;
+      observationTag=/^"[a-f0-9]{64}"$/.test(tag||"")?tag:null;
       state.board=data.board_pin;state.data=data;state.language ||=data.languages[0].id;state.unit ||=data.units[0]?.id;
       const uncertain=Object.values(data.tasks).some(t=>["updating","needs-recovery","unavailable"].includes(t.state));$("connection").classList.toggle("warn",uncertain);
       setText($("connection"),data.observation_mode==="snapshot"?"Snapshot view. Reopen to load changes. Live journal observations unavailable.":uncertain?"Connected · Some observations need attention. Existing references remain visible.":"● Connected · Read-only observations update automatically");

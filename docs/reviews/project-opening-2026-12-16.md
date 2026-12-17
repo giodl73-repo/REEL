@@ -414,3 +414,56 @@ suite and both five-run native performance profiles pass. Syntax and diff checks
 pass. Manual closeout review found no actionable findings. The earlier
 `codex review --uncommitted` CLI failure (`model_not_found`) remains; it was not
 retried and no automated clean-review result is claimed.
+
+## Conditional observation transport — 2026-12-17
+
+Both hosts now expose a strong SHA-256 ETag for the exact serialized observation,
+including its revision. `If-None-Match` is considered only after capability,
+Host/Origin and method parsing. The Windows host refreshes guarded journal
+observations on the existing 750ms schedule before comparing validators. It
+reuses immutable serialized bytes for unchanged bases and releases its state
+mutex before writing borrowed `Arc` bytes to the socket. Changed metadata commits
+body, revision and validator together after the existing size bound. Snapshot
+metadata remains fixed and does not begin observing journals.
+
+A matching response is 304 with no payload, an exact ETag and the full
+representation's Content-Length as permitted by HTTP. Conditional evaluation
+precedes range handling. Responses retain `Cache-Control: no-store`; media and
+static-resource behavior remain unchanged. The shared loopback parser exposes
+the bounded conditional header, rejects duplicate validators and supports weak
+comparison, validator lists and wildcard matching for GET/HEAD.
+
+The browser sends only its last accepted observation's tag. Stale revisions and
+wrong board pins cannot install a validator. A matching 304 reuses in-memory data,
+restores connection status after a failed read and still allows explicit Refresh
+to rerender and retry failed images. An unsolicited or mismatched 304 preserves
+the last view, clears the tag and requests a full representation next time.
+Untagged full observations still work. No persistent or cross-session cache is
+introduced, and frozen comparisons retain their captured context.
+
+In both five-run native-admitted profiles, each viewer received one full JSON
+body followed by six unchanged, body-free manual refreshes. The shared-cue and
+2,048-cue full bodies remain 1,482,976 and 2,084,243 bytes respectively; each
+unchanged refresh now transfers zero JSON body bytes and does no JSON parsing.
+HTTP headers still transfer, host observation/basis construction still runs on
+its prior schedule, and changed state transfers in full. Initial previews stay
+at two requests and unchanged refreshes add none before or after cue mounting.
+These are synthetic Windows/Edge measurements, not general latency guarantees.
+
+Editor lens: actual journal candidate updates invalidate the tag without
+changing selected assets or clocks. Platform/audience lens: connection recovery,
+first-read/mismatched 304 fallback, retained focus/playback and failed-preview
+retry are exercised. Rights/provenance lens: response tags cover sanitized bytes
+behind the existing scoped session; no paths, source text or capabilities enter
+committed reports. The role lenses are not human approvals.
+
+Qualification: all 16 Windows UI Rust tests, one focused shared-parser test,
+11 editor-host regression tests, 16 Node checks, the full Edge interaction suite
+and both five-run performance profiles pass. Formatting, Clippy with warnings
+denied and JavaScript syntax/diff checks pass. Unix-only snapshot conditional
+tests were added and manually reviewed, but were not executed on Windows.
+Manual closeout review found no actionable findings. The earlier
+`codex review --uncommitted` CLI failure (`model_not_found`) remains; it was not
+retried and no automated clean-review result is claimed. Private numeric
+artifacts remain under ignored `.local`; no publication or upstream integration
+qualification is implied.
