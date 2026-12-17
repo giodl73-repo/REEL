@@ -493,6 +493,7 @@ fn actual_host_is_lazy_capability_scoped_and_range_reads_verified_bytes() {
         "board-index.mjs",
         "board-cues.mjs",
         "board-markers.mjs",
+        "board-attention.mjs",
         "board-observer.mjs",
     ] {
         let response = get(&authority, &route(module), "GET", "");

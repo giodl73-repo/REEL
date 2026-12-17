@@ -742,3 +742,52 @@ real project assembly. Manual closeout review found no actionable findings.
 The earlier `codex review --uncommitted` CLI `model_not_found` failure was not
 retried; no automated clean-review result is claimed. Private before/after
 artifacts remain under ignored `.local`.
+
+## Bounded overview review list — 2026-12-17
+
+`board-attention.mjs` now owns the overview list's keyed buttons, 60-item pages
+and focus handling. Counts and the complete filtered review queue remain in the
+UI. The list creates no review buttons before first opening; afterward it keeps
+only the current page, including while collapsed. Explicit queue actions reveal
+the corresponding page without opening a closed list. Queue Previous/Next still
+traverses all matching items. Button clicks resolve the current key/action, and
+page browsing alone never opens an item or touches a media clock.
+
+Language/filter changes reset paging. Observations clamp removed pages and keep
+a surviving focused key visible after reordering, preserving its button node.
+Removed items and disabled/hidden paging controls move focus to a usable page
+status or summary. Both hosts embed the module through explicit scoped routes.
+
+An intercepted 130-item browser fixture checks closed-list deferral alongside
+full queue startup, boundary-crossing queue navigation, current candidate opens,
+clock preservation during paging, language/filter reset, updated label handlers,
+node/focus continuity, focused-key reorder, shrink/removal focus and disabled
+controls. The wrapped 360px pager is checked for overflow and visually inspected.
+These copied candidates qualify UI behavior; real journal/output binding remains
+covered by native tests and the candidate-load profile.
+
+The performance harness now measures both unopened and opened overview DOM.
+It requires zero initial review buttons, then at most 60 after first opening,
+retained nodes through mounted refreshes, and the existing index/preview/304
+budgets. Review caught a benchmark expectation that omitted the single-watch
+profile's one returned candidate; its expected count and retention check were
+corrected. No product-code finding was raised.
+
+In the five-run native 1,024-candidate profile, initial DOM decreases from the
+preceding slice's 4,610 nodes to 1,542. After opening both cue sheet and overview,
+the new view has 1,738 nodes and 60 review buttons, versus the previous 4,626
+nodes with all 1,024 review buttons already allocated. The full queue still
+contains all 1,024 candidates. Each context retains two initial selected-preview
+requests, zero repeat previews, one index build and six body-free unchanged
+metadata reads after its initial full response. Timing remains diagnostic; no
+host journal, metadata size or production latency improvement is inferred.
+
+Qualification: rebuilt Windows host, 11 focused native board tests, 18 Node
+checks, Clippy with warnings denied, formatting, syntax/diff checks, the expanded
+Edge interaction suite and all five five-run native profiles pass. The 360px
+pager screenshot was visually inspected. Unix module routes/tests are updated
+but were not executed on Windows. Manual closeout has no remaining actionable
+findings after correcting the benchmark expectation. The prior
+`codex review --uncommitted` CLI `model_not_found` failure was not retried; no
+automated clean-review result is claimed. Private screenshots and metrics remain
+under ignored `.local` artifacts.

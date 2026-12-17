@@ -193,6 +193,23 @@ assets remain exact. The native regression separately reverses the unit array
 and reuses display IDs to ensure candidate placement follows exact unit IDs.
 This checks 32 watches, not the 128-watch/16 MiB observation maxima.
 
+Every performance context requires zero overview review buttons before first
+opening. After mounting the cue sheet it opens the overview: the candidate-load
+profile must show exactly 60 review buttons, the single-watch profile one, and
+the fixed-board profiles none.
+`opened_overview_buttons` and `opened_overview_nodes` record this separately from
+initial and cue-mounted DOM counts. Unchanged refreshes retain the same first
+review button and still issue no repeat preview requests. These bounds cover
+list DOM; counts and full queue construction continue using all current metadata.
+
+An intercepted 130-item overview fixture checks closed-list deferral alongside
+full queue startup, 60-button pages, clock preservation while paging, queue
+crossings that reveal off-page items, current candidate navigation, language/
+filter resets, stable node/focus updates, focused-key reordering, page clamping
+and removal focus, disabled controls and the 360px pager layout. Its synthetic
+candidate copies test browser behavior; native returned-result projection remains
+qualified separately by the real-journal candidate-load profile and Rust tests.
+
 `shared-long-text` adds a native-admitted 11,500-byte synthetic transcript to
 each of the four shared cues. It checks a query spanning transcript and item
 identity (`CAFE unit-2047`), and bounds the distinct normalized source character

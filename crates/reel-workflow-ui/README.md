@@ -76,6 +76,9 @@ once for its basis, then adds bounded revision metadata to those same bytes.
 ETags still hash the exact final response. The snapshot host uses the same path.
 Windows candidate pictures resolve through an exact unit-ID lookup built once
 from pinned unit order, avoiding a full unit scan for every returned output.
+The overview defers review-item buttons until first opened and shows at most
+60 per page. Counts and queue navigation cover all matching items. Paging
+preserves playback; current queue actions reveal their corresponding list page.
 See [architecture and next increments](../../docs/production-board-architecture.md)
 for ownership boundaries, qualification limits and the follow-up sequence.
 

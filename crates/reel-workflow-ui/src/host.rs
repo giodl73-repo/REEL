@@ -551,6 +551,10 @@ impl Viewer {
                 include_bytes!("board-markers.mjs").to_vec(),
                 "application/javascript; charset=utf-8",
             ),
+            "board-attention.mjs" => (
+                include_bytes!("board-attention.mjs").to_vec(),
+                "application/javascript; charset=utf-8",
+            ),
             "board-observer.mjs" => (
                 include_bytes!("board-observer.mjs").to_vec(),
                 "application/javascript; charset=utf-8",

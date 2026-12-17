@@ -2,13 +2,14 @@ import {referenceValue as buildVersionReference, recordingKey, comparisonReferen
 import {searchable, matchesSearch, createViewIndexCache, boardPage} from "./board-index.mjs";
 import {createCueSheet} from "./board-cues.mjs";
 import {createMarkerStrip} from "./board-markers.mjs";
+import {createAttentionList} from "./board-attention.mjs";
 import {createRefreshQueue, observationChange} from "./board-observer.mjs";
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
   const state = {data:null, language:null, scene:null, unit:null, versions:new Map(), cue:null, page:0, pageTarget:undefined, board:null, poll:null, query:[], collapsed:new Set(), searchCollapsed:new Set(), index:null};
   const audio = $("audio");
-  const cards = new Map(),cardParts=new WeakMap(),sceneGroups=new Map(),taskRows=new Map(),attentionButtons=new Map();
+  const cards = new Map(),cardParts=new WeakMap(),sceneGroups=new Map(),taskRows=new Map();
   let inspectorSignature=null,inspectorIdentity=null,inspectorPreviewKey=null;
   let comparison = null;
   let attentionItems = [];
@@ -394,7 +395,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
   }
   function openReviewItem(item, control) {
     if(!item)return;
-    review={key:item.key,title:item.title};item.action();renderReviewNavigation();
+    review={key:item.key,title:item.title};attentionList.reveal(item.key);item.action();renderReviewNavigation();
     if(control)(control.disabled?$("review-position"):control).focus({preventScroll:true});
   }
   function preserveBoardFocus() {
@@ -431,9 +432,10 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
       const target=locate();(target&&!target.disabled&&!target.closest("[hidden]")?target:fallback).focus({preventScroll:true});
     };
   }
+  const attentionList=createAttentionList({root:$("attention-items"),details:$("attention"),pages:$("attention-pages"),
+    onOpen:key=>openReviewItem(attentionItems.find(item=>item.key===key))});
   function renderOverview() {
-    const data=state.data, root=$("attention-items");
-    const focusKey=root.contains(document.activeElement)?document.activeElement.dataset.attention:null;
+    const data=state.data;
     const cues=state.index.cues;
     const visibleUnits=state.index.units;
     const allVersions=visibleUnits.flatMap(versions);
@@ -473,22 +475,10 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
     }
     const filter=$("review-filter").value;
     attentionItems=allItems.filter(item=>filter==="all"||item.kinds.includes(filter));
-    const buttons=[],keys=new Set();
-    for(const item of attentionItems){
-      let button=attentionButtons.get(item.key);
-      if(!button){
-        button=node("button","attention-item");button.dataset.attention=item.key;button.append(node("strong"),node("span"));
-        const key=item.key;button.addEventListener("click",()=>openReviewItem(attentionItems.find(current=>current.key===key)));attentionButtons.set(key,button);
-      }
-      setText(button.firstElementChild,item.title);setText(button.lastElementChild,item.reason);buttons.push(button);keys.add(item.key);
-    }
-    for(const key of attentionButtons.keys())if(!keys.has(key))attentionButtons.delete(key);
+    attentionList.update(attentionItems,`${state.language}:${filter}`);
     const count=attentionItems.length;
     $("start-review").disabled=!count;$("start-review").textContent=`Review queue (${count})`;
     $("attention-summary").textContent=count?`${count} item${count===1?"":"s"} to review${filter==="all"?"":` · ${allItems.length} total`}`:"No items in this review filter";
-    if(!count)buttons.push(node("p","muted","Choose another review filter to see other items. Media availability and approval authority have not been verified by this overview."));
-    reconcile(root,buttons);
-    if(focusKey)([...root.children].find(b=>b.dataset.attention===focusKey)||$("attention-summary")).focus({preventScroll:true});
     renderReviewNavigation();
   }
   function renderHeader() {
