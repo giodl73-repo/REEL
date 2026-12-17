@@ -165,7 +165,8 @@ impl Watcher {
 struct State {
     watchers: BTreeMap<String, Watcher>,
     resources: BTreeMap<String, Media>,
-    data: Vec<u8>,
+    data: Arc<[u8]>,
+    etag: String,
     basis: String,
     revision: u64,
     refreshed: Option<Instant>,
@@ -179,7 +180,8 @@ impl State {
                 .map(|k| (k.clone(), Watcher::new()))
                 .collect(),
             resources: board.media.clone(),
-            data: vec![],
+            data: Arc::from([]),
+            etag: String::new(),
             basis: String::new(),
             revision: 0,
             refreshed: None,
@@ -270,15 +272,18 @@ impl State {
             &serde_json::to_vec(&view).map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?,
         );
         if basis != self.basis {
-            self.revision += 1;
+            let revision = self.revision + 1;
+            view["revision"] = json!(revision);
+            view["basis_sha256"] = json!(basis);
+            let data = serde_json::to_vec(&view)
+                .map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?;
+            if data.len() as u64 > MAX_CONTROL_BYTES {
+                return Err(error(ErrorKind::Budget, "board-view-bytes"));
+            }
+            self.etag = format!("\"{}\"", reel_workflow::digest(&data));
+            self.data = data.into();
+            self.revision = revision;
             self.basis = basis;
-        }
-        view["revision"] = json!(self.revision);
-        view["basis_sha256"] = json!(self.basis);
-        self.data =
-            serde_json::to_vec(&view).map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?;
-        if self.data.len() as u64 > MAX_CONTROL_BYTES {
-            return Err(error(ErrorKind::Budget, "board-view-bytes"));
         }
         self.refreshed = Some(Instant::now());
         Ok(())
@@ -350,12 +355,15 @@ impl Viewer {
         }
     }
     pub fn view(&self) -> Result<Vec<u8>> {
+        self.observation().map(|(data, _)| data.to_vec())
+    }
+    fn observation(&self) -> Result<(Arc<[u8]>, String)> {
         let mut state = self
             .state
             .lock()
             .map_err(|_| error(ErrorKind::Busy, "board-observation-busy"))?;
         state.refresh(&self.source)?;
-        Ok(state.data.clone())
+        Ok((Arc::clone(&state.data), state.etag.clone()))
     }
     fn preview(&self, key: &str, deadline: Instant) -> Result<Arc<OpenMedia>> {
         if let Some(media) = self
@@ -401,6 +409,12 @@ impl Viewer {
                 return Ok(false);
             }
         };
+        if request.path == "state.json" {
+            // Observe journals before comparing validators. Keep the existing
+            // 750ms observation throttle; release the mutex before socket writes.
+            let (data, etag) = self.observation()?;
+            return crate::metadata::send(stream, &request, &data, &etag, deadline);
+        }
         if let Some(key) = request.path.strip_prefix("media/") {
             let resource = match self.preview(key, deadline) {
                 Ok(r) => r,
@@ -506,7 +520,6 @@ impl Viewer {
                 include_bytes!("board.css").to_vec(),
                 "text/css; charset=utf-8",
             ),
-            "state.json" => (self.view()?, "application/json; charset=utf-8"),
             _ => {
                 loopback::response(stream, 404, "text/plain", 0, "").map_err(io_error)?;
                 return Ok(false);

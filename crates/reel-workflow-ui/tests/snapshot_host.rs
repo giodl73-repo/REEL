@@ -85,7 +85,7 @@ impl Host {
             assert!(reader.read_until(b'\n', &mut result).unwrap() > 0);
         }
         let header = String::from_utf8_lossy(&result);
-        let bytes: usize = if request.starts_with("HEAD ") {
+        let bytes: usize = if request.starts_with("HEAD ") || header.starts_with("HTTP/1.1 304 ") {
             0
         } else {
             header
@@ -127,6 +127,71 @@ fn body(response: &[u8], status: u16) -> &[u8] {
     );
     let end = response.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
     &response[end + 4..]
+}
+
+#[test]
+fn snapshot_conditional_metadata_is_body_free_and_remains_scoped() {
+    let (_temp, root, _board) = fixture();
+    let host = Host::start(&root, 4, 5);
+    let original = host.request("state.json", "GET", "");
+    let data = body(&original, 200);
+    let tag = format!("\"{}\"", reel_workflow::digest(data));
+    assert!(String::from_utf8_lossy(&original).contains(&format!("ETag: {tag}\r\n")));
+    for method in ["GET", "HEAD"] {
+        let response = host.request("state.json", method, &format!("If-None-Match: {tag}\r\n"));
+        assert!(body(&response, 304).is_empty());
+        let header = String::from_utf8_lossy(&response);
+        assert!(header.contains(&format!("Content-Length: {}\r\n", data.len())));
+        assert!(header.contains("Cache-Control: no-store\r\n"));
+    }
+    assert_eq!(
+        body(
+            &host.request("state.json", "GET", "If-None-Match: \"wrong\"\r\n"),
+            200
+        ),
+        data
+    );
+    assert!(
+        body(
+            &host.request(
+                "state.json",
+                "GET",
+                &format!("If-None-Match: W/{tag}\r\nRange: bytes=0-9\r\n")
+            ),
+            304
+        )
+        .is_empty()
+    );
+    body(
+        &host.request(
+            "state.json",
+            "GET",
+            "If-None-Match: *\r\nOrigin: https://outside.invalid\r\n",
+        ),
+        403,
+    );
+    body(
+        &host.raw(&format!(
+            "GET /wrong/state.json HTTP/1.1\r\nHost: {}\r\nIf-None-Match: *\r\n\r\n",
+            host.authority
+        )),
+        404,
+    );
+    assert!(
+        body(
+            &host.request("board.js", "GET", "If-None-Match: *\r\n"),
+            200
+        )
+        .starts_with(b"import")
+    );
+    support::advance(&root, false);
+    assert!(
+        body(
+            &host.request("state.json", "GET", &format!("If-None-Match: {tag}\r\n")),
+            304
+        )
+        .is_empty()
+    );
 }
 
 #[test]

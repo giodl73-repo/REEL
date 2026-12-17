@@ -73,10 +73,14 @@ async function instrument(page) {
       const start=performance.now(),response=await fetchOriginal(...args);
       if(String(args[0])!=="state.json")return response;
       const headers=performance.now();
+      if(response.status===304){
+        __boardPerformance.metadata.push({status:304,headers_ms:headers-start,body_ms:0,parse_ms:0,bytes:0});
+        return response;
+      }
       response.json=async()=>{
         const readStart=performance.now(),text=await response.text(),parseStart=performance.now();
         const value=JSON.parse(text);
-        __boardPerformance.metadata.push({headers_ms:headers-start,body_ms:parseStart-readStart,parse_ms:performance.now()-parseStart,bytes:new TextEncoder().encode(text).length});
+        __boardPerformance.metadata.push({status:response.status,headers_ms:headers-start,body_ms:parseStart-readStart,parse_ms:performance.now()-parseStart,bytes:new TextEncoder().encode(text).length});
         return value;
       };
       return response;
@@ -165,6 +169,8 @@ try{
           });
           assert.equal(await page.locator(".unit-card").count(),1);
           const current=await page.evaluate(()=>structuredClone(__boardPerformance));
+          assert.equal(current.metadata.filter(m=>m.status===200).length,1,"Unchanged observations transfer their JSON body only once.");
+          assert.ok(current.metadata.filter(m=>m.status===304).length>=6,"Every unchanged manual refresh is body-free.");
           assert.equal(current.index.filter(i=>!i.hit).length,1,"Unchanged observations reuse their language index.");
           assert.deepEqual(errors,[]);
           runs.push({usable_ms:usable,nodes,revealed_nodes:revealedNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current});
@@ -172,7 +178,7 @@ try{
       }
       const report={profile:manyCues?"2048-cues":"shared-cues",units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
         first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
-        metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
+        metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),full_metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.filter(m=>m.status===200).map(m=>m.bytes))),not_modified_responses:summary(runs.map(r=>r.current.metadata.filter(m=>m.status===304).length)),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
         initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),
         initial_cues_ms:summary(runs.flatMap(r=>r.initial.cues)),first_reveal_cues_ms:summary(runs.map(r=>r.current.cues[0])),subsequent_cues_ms:summary(runs.flatMap(r=>r.current.cues.slice(1))),hidden_refresh_ms:summary(runs.flatMap(r=>r.hidden_refresh_ms)),mounted_refresh_ms:summary(runs.flatMap(r=>r.mounted_refresh_ms)),search_ms:summary(runs.map(r=>r.search_ms))};
       reports.push(report);console.log(JSON.stringify(report));

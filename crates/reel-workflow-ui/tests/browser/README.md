@@ -115,6 +115,9 @@ summaries also survive refresh while their card DOM stays empty.
 Refresh checks hold one metadata response while issuing 20 manual requests,
 asserting two reads and maximum concurrency one. They retain header nodes and
 language focus, reject stale revisions and changed pins, and verify recovery.
+Real-host checks assert conditional request/response tags, reconnect through a
+304, refusal of mismatched/first-read 304s and a following unconditioned full read.
+Existing failed-image recovery checks also run through conditional Refresh.
 The model suite separately checks queued forced promotion, poll joining,
 trailing reads, rejection recovery and basis-based acceptance.
 
@@ -166,10 +169,19 @@ nearest-rank p95 and maximum include sample counts; five-run p95 is the maximum,
 not an estimate of production tail latency. Wall-clock values are reported rather
 than used as noisy CI limits.
 
+`metadata_bytes` includes zero-byte 304 responses; `full_metadata_bytes` reports
+the initial full JSON size separately, and `not_modified_responses` counts each
+context's conditional responses. Header timings still include actual native
+observation work when its existing throttle expires. A 304 is recorded without
+calling `json()` or consuming a payload. Initial loading and changed metadata
+remain full transfers.
+
 Structural budgets are enforced: exactly 60 initial cards, no cue-group DOM
 before opening (including after manual refresh), at most two initial preview
 requests (one shared image and selected audio), zero repeat preview requests on
 unchanged refresh before or after mounting, and one language-index build.
+Each context must receive exactly one full JSON observation and at least six
+body-free 304s for its unchanged manual refreshes.
 First reveal must expose the full declared language cue count. The regular
 browser suite separately checks filtered first reveal and an opposite-language
 recording import before first opening, alongside persistent audition playback.

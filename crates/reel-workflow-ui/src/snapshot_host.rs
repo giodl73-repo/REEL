@@ -73,6 +73,7 @@ fn io_error(_: std::io::Error) -> reel_workflow::Error {
 
 struct Viewer {
     data: Vec<u8>,
+    etag: String,
     previews: Store,
 }
 impl Viewer {
@@ -90,6 +91,9 @@ impl Viewer {
                 return Ok(false);
             }
         };
+        if request.path == "state.json" {
+            return crate::metadata::send(stream, &request, &self.data, &self.etag, deadline);
+        }
         if let Some(key) = request.path.strip_prefix("media/") {
             let resource = match self.previews.preview(key, deadline) {
                 Ok(resource) => resource,
@@ -137,7 +141,6 @@ impl Viewer {
                 "application/javascript; charset=utf-8",
             ),
             "board.css" => (include_bytes!("board.css"), "text/css; charset=utf-8"),
-            "state.json" => (&self.data, "application/json; charset=utf-8"),
             _ => {
                 loopback::response(stream, 404, "text/plain", 0, "").map_err(io_error)?;
                 return Ok(false);
@@ -210,6 +213,7 @@ pub fn serve(path: &Path, pin: &str, options: Options) -> Result<()> {
     let board = control::check(path, pin)?;
     let data = public_view(&board, pin)?;
     let viewer = Arc::new(Viewer {
+        etag: format!("\"{}\"", reel_workflow::digest(&data)),
         data,
         previews: Store::new(board.media),
     });
@@ -330,6 +334,7 @@ mod tests {
         };
         let viewer = Arc::new(Viewer {
             data: b"{}".to_vec(),
+            etag: format!("\"{}\"", reel_workflow::digest(b"{}")),
             previews: Store::new(BTreeMap::from([("sound".into(), descriptor)])),
         });
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
