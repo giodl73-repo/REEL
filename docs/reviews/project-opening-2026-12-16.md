@@ -167,3 +167,30 @@ generation, provider request or project write is implied by opening a reference.
 Manual code review found no actionable issues in identity resolution, dialog
 lifecycle, reference transport, or language isolation. The earlier automated CLI
 review failure remains unresolved; no automated clean-review result is claimed.
+
+
+## Recording references — 2026-12-17
+
+Editor: cue-sheet controls copy and reopen exact selected takes and returned
+recordings through `reel.workflow-cue-reference.v1`. The recording asset is
+separate from the selected-take/sample-clock context; returned recordings also
+identify their observed task. Opening clears conflicting scope/search, reveals
+the cue language and exact recording, pauses players and focuses its copy control.
+It neither selects an audition nor seeks the selected take with audition timing.
+Platform/audience: recording controls retain keyboard focus through rerenders;
+clipboard denial provides selectable JSON. Desktop and 360px screenshots were
+inspected. Missing, changed and ambiguous auditions and changed selected clock
+context are rejected without navigation. Rights/provenance: references omit
+transcript text, preview capabilities and paths; they use current sanitized
+metadata and the original board pin, with no supplied URL fetches or writes.
+
+Qualification: 15 Rust tests passed (2 library, 9 board, 4 film), as did formatting,
+Clippy with warnings denied, JavaScript syntax and the synthetic Edge browser
+suite. The browser suite now prepares a synthetic speech journal before pinning
+the board, imports a real two-second returned WAV, and checks playback isolation
+from the six-second selected take. Removed/duplicate observation checks use
+intercepted sanitized states, distinct from real-host journal qualification.
+Manual closeout review found no actionable findings. The previously attempted
+`codex review --uncommitted` remains unavailable because the configured CLI model
+returned `model_not_found`; it was not retried and no automated clean result is
+claimed. This is local component qualification only.

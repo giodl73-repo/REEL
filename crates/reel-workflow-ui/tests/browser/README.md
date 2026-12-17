@@ -73,3 +73,12 @@ untrusted URL that is never fetched. An earlier-basis pair reopens only against
 matching current versions and re-copies with the current basis. Intercepted view
 updates additionally remove a version and duplicate an item's legacy identity,
 checking refusal of missing/ambiguous targets and disambiguation by exact unit ID.
+
+
+Recording references check selected-take round trips, clipboard denial, language
+navigation and selected-clock mismatch refusal. On Windows the synthetic example
+prepares a cue journal before pinning, then imports a real two-second returned
+WAV during the session. Checks cover exact audition task/asset matching, separate
+playback clocks, mutual playback pausing, no autoplay/seek on open, copy-control
+focus across rerenders and the 360px layout. Intercepted sanitized observations
+add duplicate/removed audition refusal. Source board bytes remain unchanged.

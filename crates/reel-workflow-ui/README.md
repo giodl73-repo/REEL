@@ -47,7 +47,7 @@ continues to use its original guarded file provider and live observations.
 
 ## What the board shows
 
-- **Open reference** accepts a pasted single-version or comparison reference,
+- **Open reference** accepts a pasted picture, comparison or recording reference,
   bounded to 32,768 characters. It checks project/work/source, board pin when
   supplied (required for comparisons), unit identity, language, exact version
   artifacts and designations, and declared clock/target context. Invalid,
@@ -61,6 +61,16 @@ continues to use its original guarded file provider and live observations.
   filters, language and playback intact. Older observation bases are not treated
   as verified history: the exact assets must still match current observations,
   a notice explains an earlier basis, and any new copy uses the current basis.
+
+- The cue sheet copies exact selected-take and returned-audition references
+  (`reel.workflow-cue-reference.v1`). Each includes the pinned board, cue identity
+  and language, selected take/sample clock, and recording asset; an audition also
+  identifies its observed task. Opening reveals the exact cue or audition, clears
+  conflicting filters, pauses playback and focuses its copy control. It never
+  seeks using audition timing, autoplays, or selects a returned recording.
+  Missing, changed or ambiguous recordings and changed selected clock context
+  are refused. Preview URLs, paths and transcript text are excluded. Recording
+  references are private review context, not approval or custody evidence.
 
 - A language-scoped review queue built from the overview's existing references.
   Filter unselected candidates, absent preview/version declarations, or journal
