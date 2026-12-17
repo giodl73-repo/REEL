@@ -1,7 +1,8 @@
 import {cueReferenceValue, recordingKey} from "./board-references.mjs";
+import {boardPage} from "./board-index.mjs";
 
 // Owns cue-sheet DOM and audition players, never the selected recording's clock.
-export function createCueSheet({root, playback, selectedAudio, onSelect, onReveal, copyReference, clock}) {
+export function createCueSheet({root, pages, tab, playback, selectedAudio, onSelect, onReveal, copyReference, clock}) {
   const document=root.ownerDocument;
   const node=(tag,cls,text)=>{const item=document.createElement(tag);if(cls)item.className=cls;if(text!==undefined)item.textContent=text;return item;};
   const groups=new Map();
@@ -10,13 +11,22 @@ export function createCueSheet({root, playback, selectedAudio, onSelect, onRevea
   const toggle=playback.querySelector('[data-action="toggle"]');
   const dismiss=playback.querySelector('[data-action="dismiss"]');
   const empty=node("p","browse-empty","No matching cues in this scene and language. Clear the search or choose All scenes.");
-  let active=null,notice="";
+  const previous=pages.querySelector('[data-action="previous"]'),next=pages.querySelector('[data-action="next"]'),position=pages.querySelector("p");
+  let active=null,notice="",page=0,pageCount=1,scope=null,current=null;
+
+  function updateVisibility() {
+    pages.hidden=root.hidden||!current||pageCount<=1;
+    const focused=document.activeElement;
+    if((focused===previous||focused===next)&&(focused.disabled||pages.hidden)||focused===position&&pages.hidden){
+      (pages.hidden?tab:position).focus({preventScroll:true});
+    }
+  }
 
   function updatePlayback() {
     playback.hidden=!active&&!notice;
     show.hidden=toggle.hidden=!active;dismiss.hidden=!!active;
     if(active){
-      context.textContent=`${active.player.paused?"Paused":"Playing"} audition · ${active.title.textContent} · Unselected recording. ${active.group.root.hidden?"Outside current filters. ":""}Uses its own playback clock.`;
+      context.textContent=`${active.player.paused?"Paused":"Playing"} audition · ${active.title.textContent} · Unselected recording. ${active.group.root.hidden?"Outside current page or filters. ":""}Uses its own playback clock.`;
       toggle.textContent=active.player.paused?"Resume audition":"Pause audition";
     }else context.textContent=notice;
     if((document.activeElement===show&&show.hidden)||(document.activeElement===toggle&&toggle.hidden))context.focus({preventScroll:true});
@@ -90,8 +100,16 @@ export function createCueSheet({root, playback, selectedAudio, onSelect, onRevea
     record.reference.querySelector("button").disabled=ambiguous||!!record.reference.querySelector("textarea");
     synchronize(record.root,[record.title,record.status,...(record.player?[record.player]:[]),record.reference]);
   }
-  function render({data,pin,index,visible}) {
-    const visibleIds=new Set(visible.map(cue=>cue.id));
+  function render(options) {
+    const {data,pin,index,visible}=options;
+    if(scope!==options.scope){page=0;scope=options.scope;}
+    current={...options,targetId:undefined};
+    const slice=boardPage(visible,page,options.targetId);
+    page=slice.page;pageCount=slice.pages;
+    const text=`Cues ${slice.total?slice.start+1:0}–${slice.start+slice.units.length} of ${slice.total} · Page ${page+1} of ${pageCount}`;
+    if(position.textContent!==text)position.textContent=text;
+    previous.disabled=page===0;next.disabled=page===pageCount-1;updateVisibility();
+    const visibleIds=new Set(slice.units.map(cue=>cue.id));
     const cueKeys=new Set(index.cues.map(cue=>JSON.stringify([cue.language,cue.id])));
     for(const [key,group] of groups)if(!cueKeys.has(key)){
       for(const record of group.auditions.values())retire(record,"The audition is no longer available in this language or observation. Playback paused; no replacement was started.");
@@ -102,6 +120,7 @@ export function createCueSheet({root, playback, selectedAudio, onSelect, onRevea
       const key=JSON.stringify([cue.language,cue.id]);
       let group=groups.get(key);
       if(!group&&!visibleIds.has(cue.id))continue;
+      if(group&&!visibleIds.has(cue.id)&&!group.auditions.size){group.root.remove();groups.delete(key);continue;}
       if(!group){group=makeGroup(cue);groups.set(key,group);}
       group.root.hidden=!visibleIds.has(cue.id);
       group.title.textContent=cue.title;group.duration.textContent=` · ${clock(cue.samples/cue.sample_rate)}`;group.text.textContent=cue.text;
@@ -126,6 +145,9 @@ export function createCueSheet({root, playback, selectedAudio, onSelect, onRevea
         }
         updateAudition(record,cue,entry.candidate,entry.ambiguous,{data,pin});children.push(record.root);
       }
+      // Retain already-instantiated auditions across pages/filters, including
+      // paused players. Ordinary off-page cue rows do not accumulate as history.
+      if(group.root.hidden&&!group.auditions.size){group.root.remove();groups.delete(key);continue;}
       synchronize(group.root,children);desired.push(group.root);
     }
     if(!visible.length)desired.push(empty);
@@ -133,7 +155,7 @@ export function createCueSheet({root, playback, selectedAudio, onSelect, onRevea
   }
   show.addEventListener("click",()=>{
     if(!active)return;
-    onReveal();
+    onReveal(active.cueId);
     active?.player.focus();active?.player.scrollIntoView({block:"center"});
   });
   toggle.addEventListener("click",async()=>{
@@ -144,6 +166,11 @@ export function createCueSheet({root, playback, selectedAudio, onSelect, onRevea
     }
   });
   dismiss.addEventListener("click",()=>{notice="";updatePlayback();onReveal();});
+  for(const [button,delta] of [[previous,-1],[next,1]])button.addEventListener("click",()=>{
+    if(!current)return;
+    page+=delta;render(current);root.scrollIntoView({block:"start"});
+  });
+  function reveal(cueId){if(current)render({...current,targetId:cueId});}
   function pauseAll(){for(const group of groups.values())for(const record of group.auditions.values())record.player?.pause();}
-  return {render,pauseAll};
+  return {render,pauseAll,reveal,updateVisibility};
 }

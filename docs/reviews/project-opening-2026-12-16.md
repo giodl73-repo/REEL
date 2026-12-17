@@ -467,3 +467,50 @@ Manual closeout review found no actionable findings. The earlier
 retried and no automated clean-review result is claimed. Private numeric
 artifacts remain under ignored `.local`; no publication or upstream integration
 qualification is implied.
+
+## Paged cue sheet with persistent auditions — 2026-12-17
+
+`board-cues.mjs` now owns a 60-cue page and uses the existing DOM-free page slice
+helper shared with the storyboard. Language, scene and search changes reset the
+page; observations clamp it, and tab switches preserve it. Imported recording
+references, overview actions and Show audition reveal the exact target page.
+Pager controls expose counts/status and restore focus to the status or supplied
+tab when a control becomes disabled or hidden.
+
+Ordinary off-page cue groups are disposed rather than accumulated. Instantiated
+audition groups remain connected and hidden outside the page/filters, preserving
+playing and paused elements and positions. They continue reconciling against the
+current language observation: removed, changed or ambiguous recordings still
+retire; an empty off-page group is then disposed. This is a 60-visible-cue bound
+plus retained audition groups, not a universal bound on DOM nodes or media.
+The component receives its pager and fallback tab explicitly and exposes reveal
+and visibility operations; it does not navigate selected-take clocks itself.
+
+Editor lens: actual returned WAV playback survives leaving its cue page with no
+new load, and Show audition returns to the same player/focus. Exact recording
+imports and overview actions reach the last page. Platform/audience lens: page
+bounds, language/scene/search reset, selected playback continuity, tab visibility,
+disabled-control focus and page removal are checked. The wrapped 360px pager was
+visually inspected. Rights/provenance lens: off-page auditions remain subject to
+exact current-identity retirement, and imported references do not select assets,
+seek auditions or infer approval. These roles remain engineering lenses.
+
+The final five-run native-admitted 2,048-cue profile renders 60 cue groups with
+1,704 total nodes after opening, versus 2,048 groups / 17,604 nodes in the previous
+profile. Median synchronous first reveal is 2.5 ms (2.2 ms inside cue rendering),
+versus approximately 20 ms in the preceding batch. Subsequent cue renders have
+a 1.3 ms median in this run. Timings are local instrumented Windows/Edge
+diagnostics, not production latency guarantees. Full metadata/index and selected
+marker work remain; instantiated audition groups retain their documented bound
+exception. Each viewer still receives one full metadata body followed by six
+body-free unchanged refreshes and zero repeat preview requests.
+
+Qualification: rebuilt Windows host, 16 Node checks, the expanded Edge interaction
+suite and both five-run native performance profiles pass. The separate 130-cue
+intercepted navigation fixture reuses real host audio but retargets sanitized
+copies; it does not qualify native journal-to-cue binding for those copies.
+JavaScript syntax and diff checks pass. No Rust transport or model logic changed.
+Manual closeout and the small explicit-tab follow-up review found no actionable
+findings. The previously attempted `codex review --uncommitted` remains unavailable
+with `model_not_found`; it was not retried and no automated clean result is
+claimed. Private screenshots/metrics remain under ignored `.local` artifacts.

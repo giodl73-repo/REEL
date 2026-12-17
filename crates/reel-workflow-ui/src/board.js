@@ -235,7 +235,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
       cueSheet.pauseAll();
       if(state.language!==match.cue.language)state.cue=null;
       state.language=match.cue.language;state.scene=null;$("search").value="";state.query=[];
-      showTab(true);render();setCue(match.cue.id);
+      showTab(true);render();cueSheet.reveal(match.cue.id);setCue(match.cue.id);
       // Auditions keep their own media clock. Opening never seeks or plays either recording.
       const key=recordingKey(match.cue,match.candidate);
       const control=[...$("cue-sheet").querySelectorAll("[data-recording]")].find(item=>item.dataset.recording===key);
@@ -338,16 +338,16 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
     for(const card of $("storyboard").querySelectorAll(".unit-card")){const unit=state.index.unitById.get(card.dataset.unit);card.classList.toggle("is-playing",!audio.paused&&unit.spans.some(s=>s.language===state.language&&s.cue_id===cue.id&&sample>=s.start_sample&&sample<s.end_sample));}
     const active=cue.markers.filter(m=>m.sample<=sample).at(-1);for(const button of $("markers").children)button.classList.toggle("active",Number(button.dataset.sample)===active?.sample);
   }
-  const cueSheet=createCueSheet({root:$("cue-sheet"),playback:$("audition-playback"),selectedAudio:audio,copyReference,clock,
+  const cueSheet=createCueSheet({root:$("cue-sheet"),pages:$("cue-pages"),tab:$("cue-tab"),playback:$("audition-playback"),selectedAudio:audio,copyReference,clock,
     onSelect:id=>{setCue(id);audio.scrollIntoView({block:"center",behavior:"smooth"});},
-    onReveal:()=>{$("search").value="";state.query=[];state.scene=null;render();showTab(true);$("cue-tab").focus({preventScroll:true});},
+    onReveal:id=>{$("search").value="";state.query=[];state.scene=null;render();showTab(true);if(id)cueSheet.reveal(id);$("cue-tab").focus({preventScroll:true});},
   });
   let cuesMounted=false;
   function renderCues(){
     // Defer never-opened cue DOM. Once mounted, reconcile even while hidden so
     // exact audition retirement and persistent playback remain independent of tabs.
     if(!cuesMounted&&$("cue-sheet").hidden)return;
-    cuesMounted=true;cueSheet.render({data:state.data,pin:state.board,index:state.index,visible:filteredCues()});
+    cuesMounted=true;cueSheet.render({data:state.data,pin:state.board,index:state.index,visible:filteredCues(),scope:JSON.stringify([state.language,state.scene,state.query])});
   }
   function renderTasks(){
     const root=$("tasks"),desired=[],keys=new Set();
@@ -374,6 +374,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
     $("scene-controls").hidden=cues;
     $("board-pages").hidden=cues||!state.data||$("board-next").disabled&&$("board-previous").disabled;
     if(cues&&!cuesMounted&&state.data){indexView();renderCues();}
+    cueSheet.updateVisibility();
   }
   function renderReviewNavigation() {
     $("review-navigation").hidden=!review;
@@ -460,7 +461,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
       const candidates=(state.index.candidates.get(cue.id)||[]).length;
       const reasons=[],kinds=[];if(!cue.preview){reasons.push("No selected recording preview declared");kinds.push("missing");}
       if(candidates){reasons.push(`${candidates} unselected recording${candidates===1?"":"s"}`);kinds.push("candidates");}
-      if(reasons.length)add(`cue:${cue.id}`,cue.title,reasons.join(" · "),kinds,()=>{$("search").value="";state.query=[];state.scene=null;render();showTab(true);setCue(cue.id);audio.focus();audio.scrollIntoView({block:"center"});});
+      if(reasons.length)add(`cue:${cue.id}`,cue.title,reasons.join(" · "),kinds,()=>{$("search").value="";state.query=[];state.scene=null;render();showTab(true);cueSheet.reveal(cue.id);setCue(cue.id);audio.focus();audio.scrollIntoView({block:"center"});});
     }
     for(const [id,task] of Object.entries(data.tasks)){
       if(["updating","needs-recovery","unavailable"].includes(task.state))add(`task:${id}`,id,task.label,["observations"],()=>{
