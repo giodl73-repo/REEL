@@ -64,6 +64,10 @@ previews. An invalid or unsolicited 304 triggers a full read on the next attempt
 Responses remain private and `no-store`; no persistent cache is introduced.
 Pinned Windows boards without journal watches reuse their first serialized
 metadata body; watched boards continue checking their declared journals.
+After those guarded checks, unchanged task observations and exact retained
+results/languages reuse the previous projection, avoiding full-board serialization
+and hashing. Recovery transitions still change the observation; a failed
+projection never advances the reuse key.
 See [architecture and next increments](../../docs/production-board-architecture.md)
 for ownership boundaries, qualification limits and the follow-up sequence.
 

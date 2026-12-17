@@ -153,6 +153,16 @@ Capability/Host/Origin checks precede either path. Responses remain `no-store`;
 the UI retains one observation in memory, without introducing persistent caching.
 Media integrity checks and their response behavior are unchanged.
 
+Watched Windows sessions also reuse the full projection when freshly validated
+inputs match the last successful projection. The key covers sanitized task
+observations and exact retained results/languages, including candidates retained
+during observation errors. Every eligible refresh still opens and validates all
+declared journals under the existing guards and shared byte budget; file counts
+and modification times do not determine reuse. An unchanged key avoids board
+conversion, candidate projection, full serialization and basis hashing. Changed
+inputs commit their key and media bindings only after successful projection and
+the response byte-limit check. Failure leaves the previous successful key intact.
+
 Language options, scene navigation and workspace labels retain unchanged nodes
 and focus. Scene buttons resolve current identities and expose their active
 scope with `aria-current`.
@@ -181,7 +191,7 @@ are implemented above. Remaining priorities:
 1. **Measure remaining source and media work.** Storyboard and cue paging now
    bound ordinary visible item DOM; instantiated audition groups retain their
    playback exception. Conditional responses avoid unchanged JSON bodies. Host
-   watched-journal observation/basis construction, full changed metadata and
+   guarded journal reads, full changed metadata and
    audition-heavy observations still need their own budgets before
    further caching or windowing. Current paging does not establish episode-scale
    qualification.
@@ -212,7 +222,11 @@ does not qualify the Unix-only snapshot transport tests.
 The optional `npm run test:performance` browser command admits synthetic boards
 through the native `check` and hosting commands, without intercepted metadata.
 Five fresh contexts per profile measure 2,048 units with shared bilingual cues
-or 2,048 monolingual cues. Test-only decorators time the host's actual embedded
+or 2,048 monolingual cues. A third Windows profile adds a real returned-result
+journal to the shared-cue board. It disables only the board's automatic polling
+in the test browser and spaces manual reads beyond the 750ms host throttle, so
+each measures guarded observation rather than throttle reuse. No metadata is
+intercepted. Test-only decorators time the host's actual embedded
 index and cue APIs; a fetch decorator separates body reading and JSON parsing.
 No timing globals ship in the application. Deterministic budgets cover 60 cards,
 zero never-opened cue groups, index reuse, body-free unchanged refreshes and no

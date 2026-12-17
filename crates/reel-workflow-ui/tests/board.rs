@@ -590,4 +590,46 @@ fn conditional_observations_preserve_freshness_framing_and_scope() {
         )
         .starts_with(b"HTTP/1.1 304")
     );
+    // Exercise the post-throttle reuse path, rather than only the immediate
+    // throttle. Recovery must still be observed with a retained exact result.
+    std::thread::sleep(Duration::from_millis(800));
+    let unchanged = get(&authority, &route, "GET", "");
+    assert_eq!(parts(&unchanged).1, parts(&changed).1);
+    fs::write(root.join("journal/extra-a"), b"unexpected").unwrap();
+    fs::write(root.join("journal/extra-b"), b"unexpected").unwrap();
+    std::thread::sleep(Duration::from_millis(800));
+    let recovery = get(
+        &authority,
+        &route,
+        "GET",
+        &format!("If-None-Match: {}\r\n", etag(&changed)),
+    );
+    assert!(recovery.starts_with(b"HTTP/1.1 200"));
+    let recovery_view: Value = serde_json::from_slice(parts(&recovery).1).unwrap();
+    assert_eq!(
+        recovery_view["tasks"]["redraw-c002"]["state"],
+        "needs-recovery"
+    );
+    assert_eq!(recovery_view["units"], view["units"]);
+    assert_ne!(etag(&recovery), etag(&changed));
+    std::thread::sleep(Duration::from_millis(800));
+    assert!(
+        get(
+            &authority,
+            &route,
+            "GET",
+            &format!("If-None-Match: {}\r\n", etag(&recovery)),
+        )
+        .starts_with(b"HTTP/1.1 304")
+    );
+    fs::remove_file(root.join("journal/extra-a")).unwrap();
+    fs::remove_file(root.join("journal/extra-b")).unwrap();
+    std::thread::sleep(Duration::from_millis(800));
+    let restored = get(&authority, &route, "GET", "");
+    let restored_view: Value = serde_json::from_slice(parts(&restored).1).unwrap();
+    assert_eq!(restored_view["tasks"], view["tasks"]);
+    assert_eq!(restored_view["units"], view["units"]);
+    assert!(
+        restored_view["revision"].as_u64().unwrap() > recovery_view["revision"].as_u64().unwrap()
+    );
 }
