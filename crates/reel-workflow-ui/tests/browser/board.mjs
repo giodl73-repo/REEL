@@ -66,7 +66,7 @@ try {
   await search.fill("CAFE");
   assert.equal(await page.locator(".unit-card").count(),1);
   assert.match(await page.locator("#browse-results").innerText(),/1 of 4 cels.*1 of 2 cues/);
-  assert.equal(await page.locator("#cue-sheet .cue-row").count(),1);
+  assert.equal(await page.locator("#cue-sheet > .cue-group:not([hidden]) > .cue-row").count(),1);
   await search.fill("C004 terrace");assert.equal(await page.locator(".unit-card").count(),1);
   await search.fill("afterglow");assert.equal(await page.locator(".unit-card").count(),1);
   await search.fill("no such shot");
@@ -98,7 +98,7 @@ try {
   await page.locator("#card-size").selectOption("comfortable");
   await page.locator("#scenes").getByRole("button",{name:"02 · Afterglow"}).click();
   assert.equal(await page.locator(".unit-card").count(),1);
-  assert.equal(await page.locator("#cue-sheet .cue-row").count(),1);
+  assert.equal(await page.locator("#cue-sheet > .cue-group:not([hidden]) > .cue-row").count(),1);
   await search.fill("harbor");assert.equal(await page.locator(".unit-card").count(),0);
   // Overview navigation must reveal targets hidden by both search and scene scope.
   await page.locator('[data-attention="version:event-1:v0"]').click();
@@ -380,9 +380,52 @@ try {
     await page.waitForFunction(()=>document.querySelector(".cue-candidate audio").currentTime>0.1);
     assert.equal(await page.locator("#audio").evaluate(a=>a.paused),true);
     assert.equal(await player.evaluate(a=>a.duration),2);
+    const retainedPlayer=await player.elementHandle();
+    const auditionSource=await player.getAttribute("src");
+    let auditionRequests=0;
+    const countAudition=request=>{if(new URL(request.url()).pathname.endsWith(auditionSource))auditionRequests++;};
+    page.on("request",countAudition);
+    await player.evaluate(a=>{a.loop=true;a.__loads=0;a.addEventListener("loadstart",()=>a.__loads++);});
+    // Real journal retention changes task metadata without replacing the audition.
+    execFileSync(example,["retain-audition",root]);
+    await page.locator("#tasks .task").filter({hasText:"record-opening-es"}).getByText("Retention recorded",{exact:true}).waitFor();
+    assert.equal(await retainedPlayer.evaluate(a=>a.isConnected&&!a.paused),true);
+    await search.fill("hide-all-recordings");
+    assert.equal(await retainedPlayer.evaluate(a=>a.isConnected&&!a.paused),true);
+    await page.locator("#audition-context").filter({hasText:"Outside current filters"}).waitFor();
+    if(artifacts){
+      await page.locator("#audition-playback").scrollIntoViewIfNeeded();
+      await page.screenshot({path:path.join(artifacts,"audition-hidden-desktop.png")});
+      await page.setViewportSize({width:360,height:800});
+      await page.locator("#audition-playback").scrollIntoViewIfNeeded();
+      await page.screenshot({path:path.join(artifacts,"audition-hidden-mobile.png")});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await page.setViewportSize({width:1440,height:1100});
+    }
+
+    await page.locator('#audition-playback [data-action="toggle"]').click();
+    const pausedAt=await retainedPlayer.evaluate(a=>a.currentTime);
+    assert.ok(pausedAt>0);
+    await page.locator("#scenes").getByRole("button",{name:"02 · Afterglow"}).click();
+    assert.equal(await retainedPlayer.evaluate(a=>a.currentTime),pausedAt);
+    await page.locator('#audition-playback [data-action="show"]').click();
+    assert.equal(await search.inputValue(),"");
+    assert.equal(await retainedPlayer.evaluate(a=>a===document.activeElement),true);
+    assert.equal(await retainedPlayer.evaluate(a=>a.currentTime),pausedAt);
+    await page.locator('#audition-playback [data-action="toggle"]').click();
+    await page.waitForFunction(()=>!document.querySelector(".cue-candidate audio").paused);
+    await page.locator("#story-tab").click();
+    assert.equal(await retainedPlayer.evaluate(a=>!a.paused),true);
+    assert.equal(await page.locator("#audition-playback").isVisible(),true);
+    await page.locator('#audition-playback [data-action="show"]').click();
+    assert.equal(await retainedPlayer.evaluate(a=>a.__loads),0);
+    assert.equal(auditionRequests,0);page.off("request",countAudition);
+    await retainedPlayer.dispose();
+
     await page.locator("#audio").evaluate(async a=>{await a.play();a.currentTime=1;});
     assert.equal(await player.evaluate(a=>a.paused),true);
     await page.locator("#audio").evaluate(a=>a.pause());
+    await player.evaluate(a=>a.loop=false);
     await audition.getByRole("button",{name:"Copy audition reference"}).click();
     auditionReference=await page.evaluate(()=>window.__reviewReference);
     assert.deepEqual(auditionReference.selected_context,selectedReference.selected_context);
@@ -399,8 +442,10 @@ try {
     assert.equal(await audition.locator("audio").evaluate(a=>a.paused),true);
     // Live rerender retains keyboard position on the exact recording copy control.
     const oldControl=await audition.getByRole("button",{name:"Copy audition reference"}).elementHandle();
+    const oldScene=await page.locator("#scenes button").first().elementHandle();
     await page.locator("#refresh").evaluate(b=>b.click());
-    await page.waitForFunction(b=>!b.isConnected,oldControl);await oldControl.dispose();
+    await page.waitForFunction(b=>!b.isConnected,oldScene);await oldScene.dispose();
+    assert.equal(await oldControl.evaluate(b=>b.isConnected),true);await oldControl.dispose();
     assert.equal(await audition.getByRole("button",{name:"Copy audition reference"}).evaluate(b=>b===document.activeElement),true);
     const recordingBackground=await page.evaluate(()=>({language:document.getElementById("language").value,audio:document.getElementById("audio").getAttribute("src"),time:document.getElementById("audio").currentTime}));
     const rejectRecording=async ref=>{
@@ -418,6 +463,13 @@ try {
     await pasteReference(auditionReference);await page.waitForFunction(()=>document.activeElement?.textContent==="Copy audition reference");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     if(artifacts)await page.screenshot({path:path.join(artifacts,"recording-reference-mobile.png")});
+    const priorLanguagePlayer=await player.elementHandle();
+    await player.evaluate(async a=>{a.loop=true;await a.play();});
+    await page.locator("#language").selectOption("en");
+    assert.equal(await priorLanguagePlayer.evaluate(a=>!a.isConnected&&a.paused&&!a.hasAttribute("src")),true);
+    await page.locator("#audition-context").filter({hasText:"no longer available in this language"}).waitFor();
+    await priorLanguagePlayer.dispose();
+
   }
   await page.locator("#language").selectOption("en");
   await pasteReference(selectedReference);
@@ -493,7 +545,71 @@ try {
   // Sanitized observation changes must not substitute removed/ambiguous auditions.
   if(auditionReference){
     const candidate=view.cue_candidates.find(c=>c.task===auditionReference.recording.task);
-    view.cue_candidates.push(structuredClone(candidate));view.basis_sha256="ambiguous-audition";view.revision++;
+
+    const applyObservation=async basis=>{
+      view.basis_sha256=basis;view.revision++;
+      const previousNav=await page.locator("#scenes button").first().elementHandle();
+      await page.locator("#refresh").evaluate(b=>b.click());
+      await page.waitForFunction(b=>!b.isConnected,previousNav);await previousNav.dispose();
+    };
+    await page.locator("#language").selectOption("es");await page.locator("#cue-tab").click();
+    const auditionPlayer=page.locator(".cue-candidate audio");
+    await auditionPlayer.evaluate(async a=>{a.loop=true;await a.play();a.currentTime=0.4;a.__loads=0;a.addEventListener("loadstart",()=>a.__loads++);});
+    const originalPlayer=await auditionPlayer.elementHandle();
+    await auditionPlayer.focus();
+    candidate.label="Renamed audition";candidate.asset=Object.fromEntries(Object.entries(candidate.asset).reverse());
+    await applyObservation("renamed-audition");
+    assert.equal(await originalPlayer.evaluate(a=>a.isConnected&&!a.paused&&a===document.activeElement&&a.__loads===0),true);
+
+    // New earlier results and a reordered list keep the same exact player.
+    const earlier={...structuredClone(candidate),task:"earlier-synthetic-watch",label:"Earlier audition"};
+    view.cue_candidates.unshift(earlier);await applyObservation("earlier-audition-inserted");
+    assert.equal(await originalPlayer.evaluate(a=>a.isConnected&&!a.paused&&a.__loads===0),true);
+    view.cue_candidates.reverse();await applyObservation("audition-order-changed");
+    if(await page.evaluate(()=>!!Element.prototype.moveBefore))assert.equal(await originalPlayer.evaluate(a=>!a.paused&&a.__loads===0),true);
+    else{await page.locator("#audition-context").filter({hasText:"order changed"}).waitFor();await originalPlayer.evaluate(a=>a.play());}
+    view.cue_candidates=view.cue_candidates.filter(c=>c.task!==earlier.task);await applyObservation("earlier-audition-removed");
+    // Updating selected context refreshes copied references without restarting the audition.
+    const selectedCue=view.cues.find(c=>c.id==="cue-1"&&c.language==="es");
+    selectedCue.samples++;await applyObservation("selected-clock-during-audition");
+    assert.equal(await originalPlayer.evaluate(a=>a.isConnected&&!a.paused&&a.__loads===0),true);
+    await page.getByRole("button",{name:"Copy audition reference"}).click();
+    assert.equal((await page.evaluate(()=>window.__reviewReference)).selected_context.samples,144001);
+    const preview=candidate.preview;candidate.preview=null;
+    await auditionPlayer.focus();await applyObservation("missing-audition-preview");
+    assert.equal(await originalPlayer.evaluate(a=>!a.isConnected&&a.paused&&!a.hasAttribute("src")),true);
+    await page.locator("#audition-context").filter({hasText:"preview changed"}).waitFor();
+    assert.equal(await page.locator("#audition-context").evaluate(e=>e===document.activeElement),true);
+    assert.equal(await page.locator(".cue-candidate audio").count(),0);
+    candidate.preview=preview;selectedCue.samples--;await applyObservation("restored-audition-preview");
+    assert.equal(await auditionPlayer.evaluate(a=>a.paused&&a.currentTime===0),true);
+    const beforeReplacement=await auditionPlayer.elementHandle();
+    await auditionPlayer.evaluate(async a=>{a.loop=true;await a.play();});
+    const originalAsset=structuredClone(candidate.asset);
+    candidate.asset={...candidate.asset,logical_id:"voice/synthetic-replacement"};
+    await applyObservation("changed-exact-audition");
+    assert.equal(await beforeReplacement.evaluate(a=>!a.isConnected&&a.paused&&!a.hasAttribute("src")),true);
+    assert.equal(await auditionPlayer.evaluate(a=>a.paused&&a.currentTime===0),true);
+    await page.locator("#audition-context").filter({hasText:"exact recording changed"}).waitFor();
+    await beforeReplacement.dispose();await originalPlayer.dispose();
+    candidate.asset=originalAsset;candidate.label="Returned Spanish audition";await applyObservation("restore-exact-audition");
+    // A changed selected asset at the same preview URL must also stop the selected dock.
+    const selectedTake=structuredClone(selectedCue.selected_take);
+    await page.locator("#audio").evaluate(async a=>{await a.play();a.currentTime=1;});
+    selectedCue.selected_take={...selectedCue.selected_take,logical_id:"voice/changed-selected"};
+    await applyObservation("changed-selected-asset");
+    assert.equal(await page.locator("#audio").evaluate(a=>a.paused&&a.currentTime===0),true);
+    selectedCue.selected_take=selectedTake;await applyObservation("restored-selected-asset");
+    await auditionPlayer.evaluate(async a=>{a.loop=true;await a.play();});
+    const ambiguousPlayer=await auditionPlayer.elementHandle();
+    await page.getByRole("button",{name:"Copy audition reference"}).focus();
+    view.cue_candidates.push(structuredClone(candidate));await applyObservation("ambiguous-audition");
+    assert.equal(await ambiguousPlayer.evaluate(a=>!a.isConnected&&a.paused&&!a.hasAttribute("src")),true);
+    assert.equal(await page.locator(".cue-candidate audio").count(),0);
+    assert.equal(await page.getByRole("button",{name:"Copy audition reference"}).first().isDisabled(),true);
+    assert.notEqual(await page.evaluate(()=>document.activeElement.tagName),"BODY");
+    await ambiguousPlayer.dispose();
+
     await page.locator("#language").selectOption("es");await page.locator("#cue-tab").click();
     await page.waitForFunction(()=>document.querySelectorAll(".cue-candidate").length===2);
     await pasteReference(auditionReference);await page.locator("#reference-error").filter({hasText:"ambiguous"}).waitFor();await page.locator("#cancel-reference").click();
@@ -511,7 +627,7 @@ try {
   await pasteReference(selectedReference);await page.locator("#reference-error").filter({hasText:"selected clock context has changed"}).waitFor();await page.locator("#cancel-reference").click();
   assert.deepEqual(errors,[]);
   assert.equal(readFileSync(boardPath,"utf8"),raw);
-  console.log("PASS: selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
+  console.log("PASS: audition continuity through live retention/search/scenes/tabs, exact recording retirement, hidden-playback controls, selected-clock invalidation, selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
 } catch(error) {
   if(artifacts&&page){
     await page.screenshot({path:path.join(artifacts,"failure.png"),fullPage:true}).catch(()=>{});
