@@ -66,6 +66,11 @@ automatically reveal their page. Scene/language/search changes reset paging,
 and page changes preserve selected playback. This bounds storyboard DOM only;
 metadata and cue-sheet processing still cover the declared board.
 
+The cue sheet creates its DOM on first opening, using the current language and
+filters. Recording references and overview navigation can open it directly.
+Once opened, it continues reconciling while hidden so auditions retain playback
+and changed or removed exact recordings are retired promptly.
+
 Auditions keep their exact player and playback position through unrelated
 observations, search, scene filters and tab switches. A persistent banner can
 show, pause or resume a hidden audition. Changed/missing/ambiguous recordings and
