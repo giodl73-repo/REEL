@@ -169,6 +169,18 @@ record watch count, post-throttle isolation and automatic polling explicitly.
 The waits are excluded from measured refresh latency. This fixture measures one
 small journal, not the 128-watch or 16 MiB observation limits.
 
+After the watched profile's UI checks, six separate protocol requests alternate
+unexpected journal entries and repair inside the disposable fixture. Each waits
+800ms before a request and requires a full 200 response, a newer revision, the
+exact response digest ETag, the expected recovery/publishing state and the
+retained candidate beside its unchanged selected asset. The final state is
+repaired before the next context starts. `changed_observation_ms` includes the
+native journal check, metadata encoding and loopback body transfer through
+Playwright's request client; it excludes the wait, assertions, JSON parsing and
+browser rendering. `changed_observation_bytes` reports those full response sizes.
+These are separate from the six unchanged manual UI refreshes and their
+one-full-body/six-304 budgets. Nonwatched profiles have zero changed samples.
+
 `shared-long-text` adds a native-admitted 11,500-byte synthetic transcript to
 each of the four shared cues. It checks a query spanning transcript and item
 identity (`CAFE unit-2047`), and bounds the distinct normalized source character

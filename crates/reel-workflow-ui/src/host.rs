@@ -295,18 +295,11 @@ impl State {
         view["board_pin"] = json!(source.pin);
         view["read_only"] = json!(true);
         view["approvals_verified"] = json!(false);
-        let basis = reel_workflow::digest(
-            &serde_json::to_vec(&view).map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?,
-        );
-        if basis != self.basis {
+        let encoded = crate::metadata::EncodedView::new(&view)?;
+        if encoded.basis != self.basis {
             let revision = self.revision + 1;
-            view["revision"] = json!(revision);
-            view["basis_sha256"] = json!(basis);
-            let data = serde_json::to_vec(&view)
-                .map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?;
-            if data.len() as u64 > MAX_CONTROL_BYTES {
-                return Err(error(ErrorKind::Budget, "board-view-bytes"));
-            }
+            let basis = encoded.basis.clone();
+            let data = encoded.finish(revision)?;
             self.etag = format!("\"{}\"", reel_workflow::digest(&data));
             self.data = data.into();
             self.revision = revision;

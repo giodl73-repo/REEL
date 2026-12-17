@@ -484,8 +484,22 @@ fn conditional_observations_preserve_freshness_framing_and_scope() {
             .find_map(|line| line.strip_prefix("ETag: "))
             .unwrap()
     }
+    fn assert_basis(body: &[u8]) {
+        let mut value: Value = serde_json::from_slice(body).unwrap();
+        let basis = value
+            .as_object_mut()
+            .unwrap()
+            .remove("basis_sha256")
+            .unwrap();
+        value.as_object_mut().unwrap().remove("revision");
+        assert_eq!(
+            basis,
+            reel_workflow::digest(&serde_json::to_vec(&value).unwrap())
+        );
+    }
     let original = get(&authority, &route, "GET", "");
     let original_body = parts(&original).1;
+    assert_basis(original_body);
     let tag = etag(&original);
     assert_eq!(tag, format!("\"{}\"", reel_workflow::digest(original_body)));
     let conditional = format!("If-None-Match: {tag}\r\n");
@@ -569,6 +583,7 @@ fn conditional_observations_preserve_freshness_framing_and_scope() {
         std::thread::sleep(Duration::from_millis(50));
     };
     assert_ne!(etag(&changed), tag);
+    assert_basis(parts(&changed).1);
     let view: Value = serde_json::from_slice(parts(&changed).1).unwrap();
     assert!(
         view["revision"].as_u64().unwrap()
@@ -606,6 +621,7 @@ fn conditional_observations_preserve_freshness_framing_and_scope() {
     );
     assert!(recovery.starts_with(b"HTTP/1.1 200"));
     let recovery_view: Value = serde_json::from_slice(parts(&recovery).1).unwrap();
+    assert_basis(parts(&recovery).1);
     assert_eq!(
         recovery_view["tasks"]["redraw-c002"]["state"],
         "needs-recovery"
@@ -627,6 +643,7 @@ fn conditional_observations_preserve_freshness_framing_and_scope() {
     std::thread::sleep(Duration::from_millis(800));
     let restored = get(&authority, &route, "GET", "");
     let restored_view: Value = serde_json::from_slice(parts(&restored).1).unwrap();
+    assert_basis(parts(&restored).1);
     assert_eq!(restored_view["tasks"], view["tasks"]);
     assert_eq!(restored_view["units"], view["units"]);
     assert!(

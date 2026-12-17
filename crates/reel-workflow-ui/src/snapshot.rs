@@ -1,5 +1,5 @@
 //! Cooperative immutable preview buffers, not native namespace/custody guards.
-use crate::{Board, MAX_CONTROL_BYTES, MAX_PREVIEW_BYTES, Media, error, mime};
+use crate::{Board, MAX_PREVIEW_BYTES, Media, error, mime};
 use reel_workflow::{ErrorKind, Result};
 use serde_json::json;
 use std::{
@@ -225,16 +225,7 @@ pub(crate) fn public_view(board: &Board, pin: &str) -> Result<Vec<u8>> {
     view["approvals_verified"] = json!(false);
     view["native_custody_verified"] = json!(false);
     view["observation_mode"] = json!("snapshot");
-    let basis =
-        serde_json::to_vec(&view).map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?;
-    view["basis_sha256"] = json!(reel_workflow::digest(&basis));
-    view["revision"] = json!(1);
-    let data =
-        serde_json::to_vec(&view).map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?;
-    if data.len() as u64 > MAX_CONTROL_BYTES {
-        return Err(error(ErrorKind::Budget, "board-view-bytes"));
-    }
-    Ok(data)
+    crate::metadata::EncodedView::new(&view)?.finish(1)
 }
 
 #[cfg(test)]
