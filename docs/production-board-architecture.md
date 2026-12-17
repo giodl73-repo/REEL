@@ -16,6 +16,7 @@ engine, execution API or registration contract.
 | `board-observer.mjs` | Serialized refresh scheduling and observation acceptance | Poll/manual intents and pinned metadata; no DOM, media reads or project writes |
 | `board-cues.mjs` | Persistent cue rows, audition players and playback controls | Explicit current query data, selected-audio pause boundary and view callbacks |
 | `board-markers.mjs` | Selected-cue marker pages, current-marker reveal and marker focus | Current cue metadata, selected sample position and an explicit seek callback; no player lifecycle or I/O |
+| `board-attention.mjs` | Bounded overview list, review-item pages and list focus | Complete current queue metadata and a key-only open callback; no asset selection, playback or review decisions |
 | `board.js` | Navigation, dialogs, clipboard, focus, selected playback and board rendering | Captures current context at the UI boundary; applies resolved targets |
 
 Reference resolution returns current exact board objects or throws an explained
@@ -46,6 +47,24 @@ Both hosts serve the modules as explicit embedded JavaScript resources under
 the existing session capability. Module paths are fixed in the application,
 with no filesystem or record-authored module resolution. The browser uses native
 ES modules; a bundler or framework is not required.
+
+## Overview review items
+
+The overview computes counts and the complete filtered review queue from current
+metadata. Its list defers button DOM until the overview is first opened, then
+retains at most 60 current-page buttons keyed by semantic review identity.
+Closing the overview retains that bounded mounted page. Language/filter changes
+reset paging; observations clamp removed pages and preserve a surviving focused
+key even when reordering moves it to another page. Removed items or disabled/
+hidden paging controls send focus to the page status or overview summary.
+
+Explicit queue actions reveal their corresponding list page without opening a
+closed overview. Previous/Next queue navigation still visits the full filtered
+queue, independently of the visible list slice. Page browsing itself never opens
+an item, seeks or plays media. Button clicks pass only their key to the UI, which
+resolves the latest current action. Exact selected/candidate rules and review
+decision authority are unchanged. Metadata/queue computation remains complete;
+this bounds list DOM, not all observation or overview work.
 
 ## Persistent recording playback
 
@@ -218,7 +237,7 @@ are implemented above. Remaining priorities:
 1. **Measure remaining source and media work.** Storyboard and cue paging now
    bound ordinary visible item DOM; instantiated audition groups retain their
    playback exception. Conditional responses avoid unchanged JSON bodies. Host
-   guarded journal reads, full changed metadata, candidate-heavy overview DOM and
+   guarded journal reads, full changed metadata and
    audition-heavy observations still need their own budgets before
    further caching or windowing. Current paging does not establish episode-scale
    qualification.
