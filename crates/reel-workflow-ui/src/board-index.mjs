@@ -19,6 +19,9 @@ export function boardPage(units,requested=0,targetId) {
   return {page,pages,total:units.length,start,units:units.slice(start,start+BOARD_PAGE_SIZE)};
 }
 export const searchable = values => values.filter(v=>v!=null).join(" ").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase();
+// Queries contain whitespace-delimited tokens. Each token may match a different
+// source; sharing those normalized strings avoids copying a transcript per item.
+export const matchesSearch = (sources,terms) => terms.every(term=>sources.some(text=>text.includes(term)));
 const visibleVersions=(unit,language)=>unit.versions.filter(version=>!version.language||version.language===language);
 export function buildViewIndex(data,language) {
   const cues=data.cues.filter(c=>c.language===language);
@@ -27,12 +30,14 @@ export function buildViewIndex(data,language) {
   const scenes=new Map(data.scenes.map(s=>[s.id,s]));
   const cueFields=c=>[c.id,c.semantic_id,c.title,c.text];
   const unitFields=u=>[u.id,u.display_id,u.story_id,u.semantic_id,u.title,scenes.get(u.scene_id)?.title,u.scene_id,...visibleVersions(u,language).flatMap(v=>[v.id,v.label,v.asset.logical_id])];
+  const cueText=new Map(cues.map(cue=>[cue.id,searchable(cueFields(cue))]));
+  const unitText=new Map(units.map(unit=>[unit.id,searchable(unitFields(unit))]));
   const cueUnits=new Map();
   for(const unit of units){
     if(!index.sceneUnits.has(unit.scene_id))index.sceneUnits.set(unit.scene_id,[]);
     index.sceneUnits.get(unit.scene_id).push(unit);
     const linked=unit.spans.filter(s=>s.language===language).map(s=>index.cueById.get(s.cue_id)).filter(Boolean);
-    index.unitSearch.set(unit.id,searchable([...unitFields(unit),...linked.flatMap(cueFields)]));
+    index.unitSearch.set(unit.id,[unitText.get(unit.id),...linked.map(cue=>cueText.get(cue.id))]);
     for(const cue of linked){
       if(!index.sceneCues.has(unit.scene_id))index.sceneCues.set(unit.scene_id,new Set());
       index.sceneCues.get(unit.scene_id).add(cue.id);
@@ -45,7 +50,7 @@ export function buildViewIndex(data,language) {
     if(!index.candidates.has(candidate.cue.id))index.candidates.set(candidate.cue.id,[]);
     index.candidates.get(candidate.cue.id).push(candidate);
   }
-  for(const cue of cues)index.cueSearch.set(cue.id,searchable([...cueFields(cue),...(cueUnits.get(cue.id)||[]).flatMap(unitFields),...(index.candidates.get(cue.id)||[]).map(c=>c.label)]));
+  for(const cue of cues)index.cueSearch.set(cue.id,[cueText.get(cue.id),...(cueUnits.get(cue.id)||[]).map(unit=>unitText.get(unit.id)),...(index.candidates.get(cue.id)||[]).map(c=>searchable([c.label]))]);
   return index;
 }
 

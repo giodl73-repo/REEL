@@ -17,7 +17,7 @@ const artifacts=process.env.REEL_QA_ARTIFACTS;
 let browser;
 const reports=[];
 
-function fixture(template,manyCues,watched) {
+function fixture(template,manyCues,watched,longText) {
   const board=structuredClone(template);
   board.title=manyCues?"Synthetic 2,048-cue board":"Synthetic shared-cue board";
   board.tasks={};board.approvals=[];
@@ -46,6 +46,7 @@ function fixture(template,manyCues,watched) {
     board.tasks["redraw-c002"].outputs["picture.png"].unit_id="unit-1";
     board.units[1].task="redraw-c002";
   }
+  if(longText)for(const cue of board.cues)cue.text="Mañana en el café. Shared transcript token. ".repeat(250);
   return board;
 }
 
@@ -111,7 +112,11 @@ async function instrument(page,manualOnly) {
         import {createViewIndexCache as create} from './board-index-implementation.mjs';
         export function createViewIndexCache(){const get=create(),seen=new WeakSet();return (...args)=>{
           const start=performance.now(),result=get(...args),hit=seen.has(result);seen.add(result);
-          __boardPerformance.index.push({ms:performance.now()-start,hit});return result;
+          const ms=performance.now()-start;
+          // Both legacy joined documents and shared source arrays are measured.
+          // Count normalized source characters, not engine heap allocation.
+          const sources=hit?[]:[...new Set([...result.unitSearch.values(),...result.cueSearch.values()].flat())];
+          __boardPerformance.index.push({ms,hit,...(hit?{}:{search_characters:sources.reduce((sum,text)=>sum+text.length,0)})});return result;
         };}
       `:`
         import {createCueSheet as create} from './board-cues-implementation.mjs';
@@ -133,15 +138,15 @@ try{
   execFileSync(example,["create",path.join(temporary,"sample")]);
   const template=JSON.parse(readFileSync(path.join(temporary,"sample","board.json")));
   browser=await chromium.launch({headless:true,...(process.env.REEL_BROWSER_PATH?{executablePath:process.env.REEL_BROWSER_PATH}:{})});
-  const profiles=[{manyCues:false,watched:false},{manyCues:true,watched:false}];
+  const profiles=[{manyCues:false,watched:false},{manyCues:true,watched:false},{manyCues:false,watched:false,longText:true}];
   // Unix snapshots do not observe journals. The Windows profile includes an
   // actual returned result and lets every refresh pass the native throttle.
   if(process.platform==="win32"){
     execFileSync(example,["advance",path.join(temporary,"sample")]);
     profiles.push({manyCues:false,watched:true});
   }
-  for(const {manyCues,watched} of profiles){
-    const board=fixture(template,manyCues,watched),raw=JSON.stringify(board),pin=createHash("sha256").update(raw).digest("hex");
+  for(const {manyCues,watched,longText} of profiles){
+    const board=fixture(template,manyCues,watched,longText),raw=JSON.stringify(board),pin=createHash("sha256").update(raw).digest("hex");
     const boardPath=path.join(temporary,"benchmark.json");writeFileSync(boardPath,raw);
     // Admission uses the native validator, not intercepted state responses.
     execFileSync(binary,["check",boardPath,pin]);
@@ -191,18 +196,23 @@ try{
             input.value="unit-2047";input.dispatchEvent(new Event("input"));return performance.now()-start;
           });
           assert.equal(await page.locator(".unit-card").count(),1);
+          if(longText){
+            await page.locator("#search").fill("CAFE unit-2047");
+            assert.equal(await page.locator(".unit-card").count(),1,"Search terms can match shared transcript and local item fields together.");
+          }
           const current=await page.evaluate(()=>structuredClone(__boardPerformance));
           assert.equal(current.metadata.filter(m=>m.status===200).length,1,"Unchanged observations transfer their JSON body only once.");
           assert.ok(current.metadata.filter(m=>m.status===304).length>=6,"Every unchanged manual refresh is body-free.");
           assert.equal(current.index.filter(i=>!i.hit).length,1,"Unchanged observations reuse their language index.");
+          if(longText)assert.ok(initial.index.filter(i=>!i.hit).every(i=>i.search_characters<=Buffer.byteLength(raw)),"Shared transcript search sources stay within this fixture's manifest-byte budget.");
           assert.deepEqual(errors,[]);
           runs.push({usable_ms:usable,nodes,marker_buttons:markerButtons,revealed_nodes:revealedNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current});
         }finally{await context.close();}
       }
-      const report={profile:watched?"watched-shared-cues":manyCues?"2048-cues":"shared-cues",journal_watches:Object.keys(board.tasks).length,post_throttle_refresh:watched,automatic_polling:!watched,units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
+      const report={profile:watched?"watched-shared-cues":longText?"shared-long-text":manyCues?"2048-cues":"shared-cues",journal_watches:Object.keys(board.tasks).length,post_throttle_refresh:watched,automatic_polling:!watched,units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
         first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),marker_buttons:summary(runs.map(r=>r.marker_buttons)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
         metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),full_metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.filter(m=>m.status===200).map(m=>m.bytes))),not_modified_responses:summary(runs.map(r=>r.current.metadata.filter(m=>m.status===304).length)),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
-        initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),
+        initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),search_characters:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.search_characters))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),
         initial_cues_ms:summary(runs.flatMap(r=>r.initial.cues)),first_reveal_cues_ms:summary(runs.map(r=>r.current.cues[0])),subsequent_cues_ms:summary(runs.flatMap(r=>r.current.cues.slice(1))),hidden_refresh_ms:summary(runs.flatMap(r=>r.hidden_refresh_ms)),mounted_refresh_ms:summary(runs.flatMap(r=>r.mounted_refresh_ms)),search_ms:summary(runs.map(r=>r.search_ms))};
       reports.push(report);console.log(JSON.stringify(report));
     }finally{await stopHost(host);}

@@ -1,5 +1,5 @@
 import {referenceValue as buildVersionReference, recordingKey, comparisonReferenceValue, matchReference as resolveReference} from "./board-references.mjs";
-import {searchable, createViewIndexCache, boardPage} from "./board-index.mjs";
+import {searchable, matchesSearch, createViewIndexCache, boardPage} from "./board-index.mjs";
 import {createCueSheet} from "./board-cues.mjs";
 import {createMarkerStrip} from "./board-markers.mjs";
 import {createRefreshQueue, observationChange} from "./board-observer.mjs";
@@ -40,7 +40,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
   const designation = v => v.designation==="candidate"?"Unselected candidate":v.designation==="selected"?"Selected reference":"Historical reference";
   const exactSubject = (a,b) => !!a && !!b && a.logical_id===b.logical_id && a.sha256===b.sha256 && a.bytes===b.bytes && a.media_type===b.media_type;
   const viewIndex=createViewIndexCache();
-  const matches = text => state.query.every(term=>text.includes(term));
+  const matches = sources => matchesSearch(sources,state.query);
   function indexView() {state.index=viewIndex(state.data,state.language);}
   const filteredUnits = scene => (state.index.sceneUnits.get(scene.id)||[]).filter(u=>matches(state.index.unitSearch.get(u.id)));
   const filteredCues = () => state.index.cues.filter(c=>(!state.scene||state.index.sceneCues.get(state.scene)?.has(c.id))&&matches(state.index.cueSearch.get(c.id)));
