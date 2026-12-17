@@ -84,7 +84,7 @@ focus across rerenders and the 360px layout. Intercepted sanitized observations
 add duplicate/removed audition refusal. Source board bytes remain unchanged.
 
 
-`npm test` first runs `npm run test:model`, the 16 DOM-free reference/index and
+`npm test` first runs `npm run test:model`, the 17 DOM-free reference/index and
 observer tests in `../board-model.test.mjs` and `../board-observer.test.mjs`,
 then starts the real-host browser suite. The model
 checks can run independently without building Rust or launching a browser.
@@ -196,3 +196,20 @@ page clamping/focus after removal and the 360px pager layout. Retained audition
 groups are an explicit exception to the 60-visible-cue bound. This intercepted
 navigation fixture does not establish native journal-to-cue binding for its
 retargeted copies; the performance fixtures above still use admitted metadata.
+
+A separate intercepted 130-marker view checks 60-button pages, retained node and
+focus identity on refresh, playback continuity while paging, current-marker
+reveal without seeking, exact selected-sample seeks, updated word/sample/rate handlers,
+disabled seeks without a preview, page clamping/focus recovery, language reset
+and the 360px marker controls. Its artificial marker words do not qualify native
+film alignment. The domain suite checks binary lookup at boundaries and duplicate
+sample positions against frozen input. Hosts serve the marker module through the
+same explicit scoped JavaScript routes as other board components.
+
+Native performance profiles enforce 60 marker buttons for the shared cue's
+1,024 markers, or one for the many-cue fixture's selected single-marker cue.
+They assert unchanged marker elements stay connected across refreshes and report
+`marker_buttons` separately from total nodes. Both fixtures have no journal
+watches, so later metadata reads reuse the pinned serialized body; this does not
+measure watched-journal polling cost. Changed/watched observation checks remain
+part of the native Rust and regular browser suites.

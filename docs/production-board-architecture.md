@@ -15,6 +15,7 @@ engine, execution API or registration contract.
 | `board-index.mjs` | Language-local joins, search fields and derived indexes | Sanitized board metadata; no media reads or project writes |
 | `board-observer.mjs` | Serialized refresh scheduling and observation acceptance | Poll/manual intents and pinned metadata; no DOM, media reads or project writes |
 | `board-cues.mjs` | Persistent cue rows, audition players and playback controls | Explicit current query data, selected-audio pause boundary and view callbacks |
+| `board-markers.mjs` | Selected-cue marker pages, current-marker reveal and marker focus | Current cue metadata, selected sample position and an explicit seek callback; no player lifecycle or I/O |
 | `board.js` | Navigation, dialogs, clipboard, focus, selected playback and board rendering | Captures current context at the UI boundary; applies resolved targets |
 
 Reference resolution returns current exact board objects or throws an explained
@@ -77,6 +78,23 @@ when available to preserve media state; on older browsers an affected active
 player is paused with an explanation. This compatibility fallback never
 restarts a recording. The cue component has no selected-clock seek operation.
 
+## Selected marker navigation
+
+`board-markers.mjs` keeps at most 60 selected-cue marker buttons, reusing the
+shared page helper. Buttons retain semantic identity and focus across unrelated
+observations; changed labels, sample positions and sample rates update in place.
+Only a marker click resolves the current semantic ID and passes its current
+sample to the UI's selected-recording seek boundary. Missing previews disable
+seeks. Cue/language identity changes reset paging; removed pages clamp and restore
+focus to a usable page status or supplied recording control.
+
+The playhead uses binary search over validated ordered sample positions, retaining
+the previous last-at-a-tie rule. Highlighting visits only rendered buttons, with
+no full filtered-marker allocation on each time update. Browsing pages never
+seeks or starts playback. Show current marker reveals and focuses the current
+marker page without changing the selected clock. It does not automatically move
+pages as playback progresses. Marker state has no audition-clock input.
+
 ## Targeted board updates
 
 Scene groups and shot cards retain their roots through observations. Card titles,
@@ -127,6 +145,10 @@ bytes; responses borrow an `Arc` after releasing the observation mutex. Changed
 content commits a new body, revision and validator together after the byte-limit
 check. Conditional requests do not create a new freshness interval or hide
 changed/recovery observations. Snapshot sessions compare their fixed body.
+For pinned boards with no declared journal watches, Windows reuses its first
+successfully serialized body without rebuilding the basis on later reads: those
+sessions have no mutable metadata input. Media requests still verify their own
+declared resources. Boards with watches retain the guarded observation path.
 Capability/Host/Origin checks precede either path. Responses remain `no-store`;
 the UI retains one observation in memory, without introducing persistent caching.
 Media integrity checks and their response behavior are unchanged.
@@ -159,8 +181,8 @@ are implemented above. Remaining priorities:
 1. **Measure remaining source and media work.** Storyboard and cue paging now
    bound ordinary visible item DOM; instantiated audition groups retain their
    playback exception. Conditional responses avoid unchanged JSON bodies. Host
-   journal observation/basis construction, full changed metadata, selected marker
-   strips and audition-heavy observations still need their own budgets before
+   watched-journal observation/basis construction, full changed metadata and
+   audition-heavy observations still need their own budgets before
    further caching or windowing. Current paging does not establish episode-scale
    qualification.
 2. **Share view capabilities across formats.** Keep exact assets, candidates,

@@ -1,5 +1,12 @@
 // Derived, language-local query data. Assets and clocks remain board-owned.
 export const BOARD_PAGE_SIZE=60;
+// Native cue markers are ordered by sample. Preserve the last marker at a tie,
+// matching the selected recording's existing sample-clock highlighting rule.
+export function markerPosition(markers,sample) {
+  let low=0,high=markers.length;
+  while(low<high){const middle=Math.floor((low+high)/2);if(markers[middle].sample<=sample)low=middle+1;else high=middle;}
+  return low-1;
+}
 export function boardPage(units,requested=0,targetId) {
   const pages=Math.max(1,Math.ceil(units.length/BOARD_PAGE_SIZE));
   let page=Number.isSafeInteger(requested)?Math.max(0,Math.min(requested,pages-1)):0;

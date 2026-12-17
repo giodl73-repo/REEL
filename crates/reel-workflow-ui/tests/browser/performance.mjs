@@ -140,6 +140,9 @@ try{
           await page.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
           await paint(page);const usable=performance.now()-start;
           assert.equal(await page.locator(".unit-card").count(),60);
+          const markerButtons=await page.locator("#markers button").count();
+          assert.equal(markerButtons,manyCues?1:60,"Selected marker DOM is bounded independently of cue length.");
+          const retainedMarker=await page.locator("#markers button").first().elementHandle();
           assert.equal(await page.locator(".cue-group").count(),0,"Never-opened cues must not allocate DOM.");
           await page.waitForFunction(()=>document.querySelector("#storyboard img")?.complete&&document.getElementById("audio").readyState>=1);
           const initial=await page.evaluate(()=>structuredClone(__boardPerformance));
@@ -162,6 +165,7 @@ try{
           assert.equal(await page.locator(".cue-group").count(),manyCues?60:2);
           const revealedNodes=await page.locator("body *").count();
           const mountedRefresh=await refreshTimes();
+          assert.equal(await retainedMarker.evaluate(button=>button.isConnected),true,"Unchanged observations preserve marker nodes.");await retainedMarker.dispose();
           assert.equal(previews,before,"Mounted refresh must not reload unchanged previews either.");
           const search=await page.evaluate(()=>{
             const input=document.getElementById("search"),start=performance.now();
@@ -173,11 +177,11 @@ try{
           assert.ok(current.metadata.filter(m=>m.status===304).length>=6,"Every unchanged manual refresh is body-free.");
           assert.equal(current.index.filter(i=>!i.hit).length,1,"Unchanged observations reuse their language index.");
           assert.deepEqual(errors,[]);
-          runs.push({usable_ms:usable,nodes,revealed_nodes:revealedNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current});
+          runs.push({usable_ms:usable,nodes,marker_buttons:markerButtons,revealed_nodes:revealedNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current});
         }finally{await context.close();}
       }
       const report={profile:manyCues?"2048-cues":"shared-cues",units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
-        first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
+        first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),marker_buttons:summary(runs.map(r=>r.marker_buttons)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
         metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),full_metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.filter(m=>m.status===200).map(m=>m.bytes))),not_modified_responses:summary(runs.map(r=>r.current.metadata.filter(m=>m.status===304).length)),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
         initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),
         initial_cues_ms:summary(runs.flatMap(r=>r.initial.cues)),first_reveal_cues_ms:summary(runs.map(r=>r.current.cues[0])),subsequent_cues_ms:summary(runs.flatMap(r=>r.current.cues.slice(1))),hidden_refresh_ms:summary(runs.flatMap(r=>r.hidden_refresh_ms)),mounted_refresh_ms:summary(runs.flatMap(r=>r.mounted_refresh_ms)),search_ms:summary(runs.map(r=>r.search_ms))};

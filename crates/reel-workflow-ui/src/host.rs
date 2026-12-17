@@ -188,6 +188,11 @@ impl State {
         }
     }
     fn refresh(&mut self, source: &Source) -> Result<()> {
+        // Pinned declarations cannot change during this session. With no
+        // journal watches there is no mutable metadata input to re-observe.
+        if !self.data.is_empty() && source.board.tasks.is_empty() {
+            return Ok(());
+        }
         if self
             .refreshed
             .is_some_and(|time| time.elapsed() < Duration::from_millis(750))
@@ -510,6 +515,10 @@ impl Viewer {
             ),
             "board-cues.mjs" => (
                 include_bytes!("board-cues.mjs").to_vec(),
+                "application/javascript; charset=utf-8",
+            ),
+            "board-markers.mjs" => (
+                include_bytes!("board-markers.mjs").to_vec(),
                 "application/javascript; charset=utf-8",
             ),
             "board-observer.mjs" => (
