@@ -13,6 +13,7 @@ const example=path.join(path.dirname(binary),"examples","synthetic"+(process.pla
 const temporary=mkdtempSync(path.join(tmpdir(),"reel-board-"));
 const root=path.join(temporary,"sample");
 execFileSync(example,["create",root]);
+if(process.platform==="win32")execFileSync(example,["prepare-audition",root]);
 const boardPath=path.join(root,"board.json");
 const board=JSON.parse(readFileSync(boardPath));
 // Test a missing declaration while retaining real selected picture/audio previews.
@@ -353,6 +354,72 @@ try {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.locator("#card-size").selectOption("comfortable");
   if(artifacts)await page.screenshot({path:path.join(artifacts,"mobile.png"),fullPage:true});
+  // Recording references use a real guarded returned WAV, with its own duration.
+  await page.setViewportSize({width:1440,height:1100});
+  await page.locator("#language").selectOption("es");
+  await page.locator("#cue-tab").click();
+  const selectedCopy=page.getByRole("button",{name:"Copy selected take reference",exact:true}).first();
+  await selectedCopy.click();
+  const selectedReference=await page.evaluate(()=>window.__reviewReference);
+  assert.equal(selectedReference.schema,"reel.workflow-cue-reference.v1");
+  assert.equal(selectedReference.selected_context.samples,144000);
+  assert.equal(selectedReference.recording.designation,"selected");
+  let auditionReference;
+  if(process.platform==="win32"){
+    execFileSync(example,["return-audition",root]);
+    const audition=page.locator(".cue-candidate").filter({hasText:"Returned Spanish audition"});
+    await audition.waitFor();
+    const player=audition.locator("audio");
+    await player.evaluate(a=>a.play());
+    await page.waitForFunction(()=>document.querySelector(".cue-candidate audio").currentTime>0.1);
+    assert.equal(await page.locator("#audio").evaluate(a=>a.paused),true);
+    assert.equal(await player.evaluate(a=>a.duration),2);
+    await page.locator("#audio").evaluate(async a=>{await a.play();a.currentTime=1;});
+    assert.equal(await player.evaluate(a=>a.paused),true);
+    await page.locator("#audio").evaluate(a=>a.pause());
+    await audition.getByRole("button",{name:"Copy audition reference"}).click();
+    auditionReference=await page.evaluate(()=>window.__reviewReference);
+    assert.deepEqual(auditionReference.selected_context,selectedReference.selected_context);
+    assert.equal(auditionReference.recording.task,"record-opening-es");
+    assert.equal(JSON.stringify(auditionReference).includes("preview"),false);
+    assert.equal(JSON.stringify(auditionReference).includes("journal"),false);
+    await search.fill("hide-all-recordings");
+    await pasteReference(auditionReference);
+    await page.waitForFunction(()=>document.activeElement?.textContent==="Copy audition reference");
+    assert.equal(await search.inputValue(),"");
+    assert.equal(await player.evaluate(a=>a.paused),true);
+    assert.equal(await page.locator("#audio").evaluate(a=>a.currentTime),1);
+    assert.equal(await page.locator("#audio").evaluate(a=>a.paused),true);
+    assert.equal(await audition.locator("audio").evaluate(a=>a.paused),true);
+    // Live rerender retains keyboard position on the exact recording copy control.
+    const oldControl=await audition.getByRole("button",{name:"Copy audition reference"}).elementHandle();
+    await page.locator("#refresh").evaluate(b=>b.click());
+    await page.waitForFunction(b=>!b.isConnected,oldControl);await oldControl.dispose();
+    assert.equal(await audition.getByRole("button",{name:"Copy audition reference"}).evaluate(b=>b===document.activeElement),true);
+    const recordingBackground=await page.evaluate(()=>({language:document.getElementById("language").value,audio:document.getElementById("audio").getAttribute("src"),time:document.getElementById("audio").currentTime}));
+    const rejectRecording=async ref=>{
+      await pasteReference(ref);await page.locator("#reference-error").filter({hasText:/changed|absent|match|Unsupported|missing/}).waitFor();
+      assert.deepEqual(await page.evaluate(()=>({language:document.getElementById("language").value,audio:document.getElementById("audio").getAttribute("src"),time:document.getElementById("audio").currentTime})),recordingBackground);
+      await page.locator("#cancel-reference").click();
+    };
+    const mutated=structuredClone(auditionReference);mutated.recording.asset.sha256="d".repeat(64);await rejectRecording(mutated);
+    await rejectRecording({...auditionReference,recording:{...auditionReference.recording,task:"wrong-watch"}});
+    await rejectRecording({...auditionReference,selected_context:{...auditionReference.selected_context,samples:48000}});
+    await rejectRecording({...auditionReference,cue:{...auditionReference.cue,language:"en"}});
+    await rejectRecording({...auditionReference,preview:"https://example.invalid/audio.wav"});
+    if(artifacts)await page.screenshot({path:path.join(artifacts,"recording-reference-desktop.png")});
+    await page.setViewportSize({width:360,height:800});
+    await pasteReference(auditionReference);await page.waitForFunction(()=>document.activeElement?.textContent==="Copy audition reference");
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    if(artifacts)await page.screenshot({path:path.join(artifacts,"recording-reference-mobile.png")});
+  }
+  await page.locator("#language").selectOption("en");
+  await pasteReference(selectedReference);
+  await page.waitForFunction(()=>document.activeElement?.textContent==="Copy selected take reference");
+  assert.equal(await page.locator("#language").inputValue(),"es");
+  assert.match(await page.locator("#cue-clock").innerText(),/ES.*144,000 samples/);
+  assert.equal(await page.locator("#audio").evaluate(a=>a.paused),true);
+  await page.locator("#language").selectOption("en");
   // Fail observations after a real view is present: preserve the last exact view.
   await page.route("**/state.json",route=>route.fulfill({status:503,body:"unavailable"}));
   await page.locator("#refresh").click();
@@ -417,9 +484,28 @@ try {
   await pasteReference(currentReference);
   await page.waitForFunction(()=>!document.getElementById("reference-dialog").open);
   assert.equal(await page.locator(".unit-card.focused").getAttribute("data-unit"),currentReference.unit_id);
+  // Sanitized observation changes must not substitute removed/ambiguous auditions.
+  if(auditionReference){
+    const candidate=view.cue_candidates.find(c=>c.task===auditionReference.recording.task);
+    view.cue_candidates.push(structuredClone(candidate));view.basis_sha256="ambiguous-audition";view.revision++;
+    await page.locator("#language").selectOption("es");await page.locator("#cue-tab").click();
+    await page.waitForFunction(()=>document.querySelectorAll(".cue-candidate").length===2);
+    await pasteReference(auditionReference);await page.locator("#reference-error").filter({hasText:"ambiguous"}).waitFor();await page.locator("#cancel-reference").click();
+    view.cue_candidates=[];view.basis_sha256="removed-audition";view.revision++;
+    await page.waitForFunction(()=>document.querySelectorAll(".cue-candidate").length===0);
+    await pasteReference(auditionReference);await page.locator("#reference-error").filter({hasText:"absent"}).waitFor();await page.locator("#cancel-reference").click();
+  }
+  await pasteReference(selectedReference);await page.waitForFunction(()=>document.activeElement?.textContent==="Copy selected take reference");
+  await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{throw new Error("Unavailable");}}}));
+  await selectedCopy.click();
+  assert.deepEqual(JSON.parse(await page.getByRole("textbox",{name:"Recording reference",exact:true}).inputValue()),selectedReference);
+  view.cues.find(c=>c.id===selectedReference.cue.id&&c.language==="es").samples++;
+  view.basis_sha256="changed-selected-clock";view.revision++;
+  await page.waitForFunction(()=>document.getElementById("cue-clock").textContent.includes("144,001"));
+  await pasteReference(selectedReference);await page.locator("#reference-error").filter({hasText:"selected clock context has changed"}).waitFor();await page.locator("#cancel-reference").click();
   assert.deepEqual(errors,[]);
   assert.equal(readFileSync(boardPath,"utf8"),raw);
-  console.log("PASS: exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
+  console.log("PASS: selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
 } finally {
   await browser?.close();
   if(host.pid&&host.exitCode===null){const exited=new Promise(resolve=>host.once("exit",resolve));host.kill();await exited;}

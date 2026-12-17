@@ -172,6 +172,34 @@
   function reviewReference(unit, version, span, review, target, context) {
     return copyReference(referenceValue(unit,version,span,review,target,context),target?`Copy reference for ${target}`:"Copy review reference","Review reference copied.");
   }
+  function cueReferenceValue(cue, candidate) {
+    return {
+      schema:"reel.workflow-cue-reference.v1",
+      project:state.data.project,work_id:state.data.work_id,source_commit:state.data.source_commit,board_pin:state.board,
+      cue:{id:cue.id,semantic_id:cue.semantic_id,language:cue.language},
+      selected_context:{take:cue.selected_take,sample_rate:cue.sample_rate,samples:cue.samples},
+      recording:candidate?{designation:"candidate",asset:candidate.asset,task:candidate.task}:{designation:"selected",asset:cue.selected_take},
+    };
+  }
+  const recordingKey=(cue,candidate)=>JSON.stringify([cue.language,cue.id,candidate?.task||null,candidate?.asset||cue.selected_take]);
+  function cueReference(cue,candidate) {
+    const control=copyReference(cueReferenceValue(cue,candidate),candidate?"Copy audition reference":"Copy selected take reference","Recording reference copied.","Recording reference");
+    control.dataset.recording=recordingKey(cue,candidate);
+    return control;
+  }
+  function matchCueReference(ref) {
+    const cues=state.data.cues.filter(cue=>sameValue(ref.cue,{id:cue.id,semantic_id:cue.semantic_id,language:cue.language}));
+    if(cues.length!==1)throw new Error("The referenced cue is missing or ambiguous in this board. No substitute was opened.");
+    const cue=cues[0];
+    let candidate;
+    if(ref.recording?.designation==="candidate"){
+      const candidates=state.data.cue_candidates.filter(item=>item.cue.id===cue.id&&item.cue.language===cue.language&&sameValue(ref.recording,{designation:"candidate",asset:item.asset,task:item.task}));
+      if(candidates.length!==1)throw new Error("The referenced audition is absent, changed or ambiguous. No substitute was opened.");
+      candidate=candidates[0];
+    }
+    if(!sameValue(ref,cueReferenceValue(cue,candidate)))throw new Error("The recording reference or selected clock context has changed. No timing was changed.");
+    return {cue,candidate};
+  }
   function renderComparisonReference() {
     const snapshot=comparison;
     const span=snapshot.unit.spans.find(s=>s.language===snapshot.language);
@@ -226,11 +254,13 @@
     let ref;try{ref=JSON.parse(raw);}catch{throw new Error("Paste a complete JSON review reference copied from REEL.");}
     if(!ref||typeof ref!=="object"||Array.isArray(ref))throw new Error("This is not a REEL review reference.");
     const pair=ref.schema==="reel.workflow-comparison-reference.v1";
+    const cueReference=ref.schema==="reel.workflow-cue-reference.v1";
     const common=["project","work_id","source_commit","board_pin","unit_id","scene_id","story_id","display_id","semantic_id","language","cue_span","scene_review_span"];
-    const allowed=[...common,...(pair?["schema","basis_sha256","versions"]:["version","review_target"])];
+    const allowed=cueReference?["schema","project","work_id","source_commit","board_pin","cue","selected_context","recording"]:[...common,...(pair?["schema","basis_sha256","versions"]:["version","review_target"])];
     if(Object.keys(ref).some(key=>!allowed.includes(key)))throw new Error("Unsupported reference fields or schema. Use a reference copied from this REEL viewer.");
     if(ref.project!==state.data.project||ref.work_id!==state.data.work_id||ref.source_commit!==state.data.source_commit)throw new Error("This reference belongs to a different project, work or source commit. Open its original workspace.");
-    if((pair||Object.hasOwn(ref,"board_pin"))&&ref.board_pin!==state.board)throw new Error("The board pin does not match this workspace. Open the original pinned board.");
+    if((pair||cueReference||Object.hasOwn(ref,"board_pin"))&&ref.board_pin!==state.board)throw new Error("The board pin does not match this workspace. Open the original pinned board.");
+    if(cueReference)return matchCueReference(ref);
     if(!state.data.languages.some(language=>language.id===ref.language))throw new Error("The reference language is not available in this board.");
     if(pair&&(typeof ref.basis_sha256!=="string"||!/^[a-f0-9]{64}$/.test(ref.basis_sha256)||state.data.format==="spoken"))throw new Error("This picture comparison reference is not supported by this board.");
     const units=state.data.units.filter(unit=>(!Object.hasOwn(ref,"unit_id")||unit.id===ref.unit_id)&&unit.scene_id===ref.scene_id&&unit.story_id===ref.story_id&&unit.display_id===ref.display_id&&unit.semantic_id===ref.semantic_id);
@@ -258,6 +288,17 @@
     return {unit,left,right,language:ref.language,target:ref.review_target,basis:ref.basis_sha256};
   }
   function showReference(match) {
+    if(match.cue){
+      review=null;audio.pause();
+      for(const player of $("cue-sheet").querySelectorAll("audio"))player.pause();
+      if(state.language!==match.cue.language)state.cue=null;
+      state.language=match.cue.language;state.scene=null;$("search").value="";state.query=[];
+      showTab(true);render();setCue(match.cue.id);
+      // Auditions keep their own media clock. Opening never seeks or plays either recording.
+      const key=recordingKey(match.cue,match.candidate);
+      const control=[...$("cue-sheet").querySelectorAll("[data-recording]")].find(item=>item.dataset.recording===key);
+      const target=control?.querySelector("button");target?.focus();target?.scrollIntoView({block:"center"});return;
+    }
     if(match.right){openComparison(match.unit,$("open-reference"),{left:match.left.id,right:match.right.id,language:match.language,basis:match.basis});return;}
     review=null;
     if(state.language!==match.language){audio.pause();state.cue=null;}
@@ -344,7 +385,8 @@
         setCue(cue.id);
         $("audio").scrollIntoView({block:"center", behavior:"smooth"});
       });
-      root.append(row);
+      row.dataset.cue=cue.id;
+      root.append(row,cueReference(cue));
 
       const candidates = state.index.candidates.get(cue.id)||[];
       for (const candidate of candidates) {
@@ -366,6 +408,7 @@
         } else {
           audition.append(node("p", "muted", "Recording preview unavailable."));
         }
+        audition.append(cueReference(cue,candidate));
         root.append(audition);
       }
     }
@@ -406,7 +449,10 @@
     const unitId=card?.dataset.unit||(inspector?state.unit:null),versionId=active.dataset.version;
     const versionIn=root=>[...(root?.querySelectorAll(".version-chip")||[])].find(button=>button.dataset.version===versionId);
     let locate;
-    if(nav){const id=nav.dataset.scene;locate=()=>[...$("scenes").children].find(button=>button.dataset.scene===id);}
+    const recording=active.closest("[data-recording]"),cueRow=active.closest(".cue-row");
+    if(recording){const key=recording.dataset.recording,tag=active.tagName;locate=()=>[...$("cue-sheet").querySelectorAll("[data-recording]")].find(item=>item.dataset.recording===key)?.querySelector(tag);}
+    else if(cueRow){const id=cueRow.dataset.cue;locate=()=>[...$("cue-sheet").querySelectorAll(".cue-row")].find(item=>item.dataset.cue===id);}
+    else if(nav){const id=nav.dataset.scene;locate=()=>[...$("scenes").children].find(button=>button.dataset.scene===id);}
     else if(group&&active.tagName==="SUMMARY"){
       const id=group.dataset.scene;locate=()=>[...$("storyboard").children].find(item=>item.dataset.scene===id)?.querySelector("summary");
     }else if(card){
