@@ -34,7 +34,7 @@ for(const original of [...board.cues]){
 const raw=JSON.stringify(board);writeFileSync(boardPath,raw);
 const pin=createHash("sha256").update(raw).digest("hex");
 const host=spawn(binary,[process.platform==="win32"?"serve":"serve-snapshot",boardPath,pin,"--max-seconds","120"],{stdio:["ignore","pipe","pipe"]});
-let browser;
+let browser, page;
 const artifacts=process.env.REEL_QA_ARTIFACTS;
 if(artifacts)mkdirSync(artifacts,{recursive:true});
 try {
@@ -46,7 +46,7 @@ try {
     host.once("error",()=>{clearTimeout(timer);reject(new Error("Unable to start board host. Build the binary and synthetic example first."));});
   });
   browser=await chromium.launch({headless:true,...(process.env.REEL_BROWSER_PATH?{executablePath:process.env.REEL_BROWSER_PATH}:{})});
-  const page=await browser.newPage({viewport:{width:1440,height:1100},reducedMotion:"reduce"});
+  page=await browser.newPage({viewport:{width:1440,height:1100},reducedMotion:"reduce"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(url);
   await page.locator("#title").filter({hasText:board.title}).waitFor();
@@ -276,7 +276,13 @@ try {
   const pasteReference=async reference=>{
     await page.locator("#open-reference").click();
     await page.locator("#reference-input").fill(typeof reference==="string"?reference:JSON.stringify(reference));
+    // Native dialog.open becomes false before its queued close handler applies
+    // navigation. Wait for that handler, not just the attribute, on success.
+    await page.locator("#reference-dialog").evaluate(dialog=>{
+      dialog.__referenceClosed=new Promise(resolve=>dialog.addEventListener("close",()=>resolve(),{once:true}));
+    });
     await page.locator("#apply-reference").click();
+    await page.locator("#reference-dialog").evaluate(dialog=>dialog.open?undefined:dialog.__referenceClosed);
   };
   await page.locator("#language").selectOption("es");
   await page.locator("#scenes").getByRole("button",{name:"02 · Afterglow"}).click();
@@ -506,6 +512,12 @@ try {
   assert.deepEqual(errors,[]);
   assert.equal(readFileSync(boardPath,"utf8"),raw);
   console.log("PASS: selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
+} catch(error) {
+  if(artifacts&&page){
+    await page.screenshot({path:path.join(artifacts,"failure.png"),fullPage:true}).catch(()=>{});
+    console.error(await page.evaluate(()=>({connection:document.getElementById("connection").textContent,language:document.getElementById("language").value,candidates:document.querySelectorAll(".cue-candidate").length,referenceError:document.getElementById("reference-error").textContent})).catch(()=>"Page unavailable"));
+  }
+  throw error;
 } finally {
   await browser?.close();
   if(host.pid&&host.exitCode===null){const exited=new Promise(resolve=>host.once("exit",resolve));host.kill();await exited;}

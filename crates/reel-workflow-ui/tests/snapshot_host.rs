@@ -228,6 +228,22 @@ fn snapshot_http_verifies_real_previews_and_freezes_independent_bilingual_metada
     assert!(body(&host.request("media/cel2", "GET", ""), 409).is_empty());
     fs::write(root.join("board.json"), b"changed board after startup").unwrap();
     assert_eq!(host.request("state.json", "GET", ""), response);
+    for module in ["board-references.mjs", "board-index.mjs"] {
+        let response = host.request(module, "GET", "");
+        assert!(response.starts_with(b"HTTP/1.1 200"));
+        assert!(
+            response
+                .windows(b"application/javascript".len())
+                .any(|part| part == b"application/javascript")
+        );
+        assert!(
+            host.raw(&format!(
+                "GET /wrong/{module} HTTP/1.1\r\nHost: {}\r\n\r\n",
+                host.authority
+            ))
+            .starts_with(b"HTTP/1.1 404")
+        );
+    }
     let js = host.request("board.js", "GET", "");
     assert!(
         String::from_utf8_lossy(body(&js, 200)).contains("Snapshot view. Reopen to load changes.")

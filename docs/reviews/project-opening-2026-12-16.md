@@ -194,3 +194,44 @@ Manual closeout review found no actionable findings. The previously attempted
 `codex review --uncommitted` remains unavailable because the configured CLI model
 returned `model_not_found`; it was not retried and no automated clean result is
 claimed. This is local component qualification only.
+
+
+## Board domain boundaries — 2026-12-17
+
+The browser now imports DOM-free modules for reference construction/resolution
+and language-local query indexes. The UI captures current board context and owns
+navigation, rendering, dialogs, clipboard and playback; the domain modules own
+no I/O or selection effects. The current-observation cache reuses declared
+language projections and drops all prior projections when the basis or board pin
+changes. It accepts no undeclared language keys. Both native hosts expose fixed
+embedded module routes under their existing session capability.
+
+Editor lens: reference schemas and language-specific selected/audition clocks
+remain unchanged. Platform/audience lens: shared query logic has direct tests,
+and the browser suite still checks real previews, narrow layout and focus.
+Rights/provenance lens: extraction retains exact identity checks, ambiguity
+refusal and sanitized metadata boundaries; imports do not introduce dynamic
+record-authored code loading, media scans or project writes.
+
+Eight DOM-free Node tests pass, covering reference round trips/refusals,
+nonmutation with frozen fixtures, shared format identity behavior, language-local
+search and cache reuse/invalidation/eviction. The 15 Windows Rust tests,
+formatting, Clippy with warnings denied and JavaScript syntax checks pass. Native
+host tests check the new modules' JavaScript MIME and capability scope. Unix-only
+snapshot route tests were extended but were not executed on Windows.
+
+The expanded Edge suite passes against the rebuilt host. During qualification,
+a late duplicate-audition check intermittently timed out. The paste helper
+previously observed `dialog.open === false` before the queued close handler
+finished its reference navigation, allowing the next language change to race
+that handler. It now registers a close promise before submitting and waits for
+the application handler; failure screenshots and synthetic structural diagnostics
+also improve investigation. Manual closeout review found no actionable issues.
+The earlier `codex review --uncommitted` model-not-found failure remains; no
+automated clean-review result is claimed.
+
+[Architecture and proposed increments](../production-board-architecture.md)
+record the next priorities: preserve exact media elements across unrelated
+updates, invalidate/render affected sections, measure and bound large-project
+work, then qualify format adapters and catalogue handoff contracts. This change
+does not claim large-project performance or upstream integration qualification.

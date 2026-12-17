@@ -45,6 +45,16 @@ See the [snapshot host contract](../../docs/board-snapshot-host.md) for commands
 resource bounds, failure behavior and qualification limits. Windows `serve`
 continues to use its original guarded file provider and live observations.
 
+## Browser architecture
+
+Exact reference rules (`board-references.mjs`) and language query projections
+(`board-index.mjs`) are DOM-free modules with explicit board context. The UI
+owns navigation, rendering and playback. Language indexes are reused within the
+current board pin/observation basis and discarded together on invalidation.
+Both hosts embed and serve the modules within their existing capability scope.
+See [architecture and next increments](../../docs/production-board-architecture.md)
+for ownership boundaries, qualification limits and the follow-up sequence.
+
 ## What the board shows
 
 - **Open reference** accepts a pasted picture, comparison or recording reference,

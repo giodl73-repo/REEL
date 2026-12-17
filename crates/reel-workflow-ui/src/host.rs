@@ -486,6 +486,14 @@ impl Viewer {
                 include_bytes!("board.js").to_vec(),
                 "application/javascript; charset=utf-8",
             ),
+            "board-references.mjs" => (
+                include_bytes!("board-references.mjs").to_vec(),
+                "application/javascript; charset=utf-8",
+            ),
+            "board-index.mjs" => (
+                include_bytes!("board-index.mjs").to_vec(),
+                "application/javascript; charset=utf-8",
+            ),
             "board.css" => (
                 include_bytes!("board.css").to_vec(),
                 "text/css; charset=utf-8",
