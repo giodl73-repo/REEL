@@ -82,3 +82,11 @@ WAV during the session. Checks cover exact audition task/asset matching, separat
 playback clocks, mutual playback pausing, no autoplay/seek on open, copy-control
 focus across rerenders and the 360px layout. Intercepted sanitized observations
 add duplicate/removed audition refusal. Source board bytes remain unchanged.
+
+
+`npm test` first runs `npm run test:model`, the DOM-free reference/index tests
+in `../board-model.test.mjs`, then starts the real-host browser suite. The model
+checks can run independently without building Rust or launching a browser.
+Language-index caching is checked for language reuse, changed basis/board pin,
+old-observation eviction and rejection of undeclared languages. Browser startup
+loads the shared modules through the host's capability-scoped resource routes.

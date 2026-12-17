@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {referenceValue, cueReferenceValue, comparisonReferenceValue, matchReference} from "../src/board-references.mjs";
+import {buildViewIndex, createViewIndexCache} from "../src/board-index.mjs";
+
+const asset=id=>({logical_id:id,sha256:"a".repeat(64),bytes:42,media_type:"audio/wav"});
+function fixture(format="film") {
+  const cues=["es","en"].map(language=>({id:"opening",semantic_id:"arrival",language,
+    title:`${language} cue`,text:language==="es"?"Mañana en el café":"Morning at the harbour",
+    selected_take:asset(`voice/${language}`),sample_rate:24000,samples:language==="es"?144000:192000,
+    markers:[],preview:`media/${language}`}));
+  const unit={id:"unit-1",scene_id:"scene-1",story_id:"story-1",display_id:"C001",semantic_id:"arrival",title:"Sail",
+    versions:[{id:"selected",designation:"selected",asset:asset("picture/shared")},
+      {id:"spanish",designation:"candidate",language:"es",label:"Spanish lettering",asset:asset("picture/es")}],
+    spans:cues.map(c=>({cue_id:c.id,language:c.language,start_sample:0,end_sample:c.samples})),review_targets:["panel-1"]};
+  const data={project:"synthetic",work_id:"harbour",source_commit:"b".repeat(40),board_pin:"c".repeat(64),basis_sha256:"d".repeat(64),
+    format,languages:[{id:"es"},{id:"en"}],scenes:[{id:"scene-1",title:"Harbour"}],units:[unit],cues,
+    cue_candidates:[{cue:{id:"opening",language:"es"},task:"record-es",asset:asset("voice/es/returned"),label:"Audición",preview:"media/audition"}]};
+  const context={data,pin:data.board_pin,language:"es"};
+  return {data,context,unit,cue:cues[0],candidate:data.cue_candidates[0]};
+}
+const resolve=(value,context)=>matchReference(JSON.stringify(value),context);
+function freeze(value) {
+  if(value&&typeof value==="object"){Object.freeze(value);for(const child of Object.values(value))freeze(child);}
+  return value;
+}
+
+test("picture references resolve the same exact native objects across presentation formats",()=>{
+  for(const format of ["film","comic","spoken"]){
+    const {context,unit}=fixture(format);freeze(context);
+    const ref=referenceValue(unit,unit.versions[0],unit.spans[0],undefined,"panel-1",context);
+    const match=resolve(ref,context);
+    assert.equal(match.unit,unit);assert.equal(match.left,unit.versions[0]);assert.equal(match.target,"panel-1");
+    assert.equal(match.language,"es");assert.equal(ref.board_pin,context.pin);
+  }
+});
+
+test("comparison origin basis does not substitute for current exact assets or language",()=>{
+  const {context,unit}=fixture();freeze(context);
+  const ref=comparisonReferenceValue(unit,unit.versions[0],unit.versions[1],{...context,basis:"e".repeat(64)});
+  const {a,b}=ref.versions;
+  assert.equal(resolve(ref,context).right,unit.versions[1]);
+  assert.equal(resolve(ref,context).basis,ref.basis_sha256);
+  assert.throws(()=>resolve({...ref,language:"en"},context),/absent|clock context/);
+  assert.throws(()=>resolve({...ref,versions:{a,b:{...b,designation:"selected"}}},context),/designation/);
+});
+
+test("legacy picture identity is accepted only when unique",()=>{
+  const {context,unit,data}=fixture();
+  const ref=referenceValue(unit,unit.versions[0],unit.spans[0],undefined,undefined,context);
+  delete ref.unit_id;delete ref.board_pin;
+  assert.equal(resolve(ref,context).unit,unit);
+  data.units.push({...unit,id:"unit-2"});
+  assert.throws(()=>resolve(ref,context),/ambiguous/);
+});
+
+test("recording references keep selected clock and returned task identity separate",()=>{
+  const {context,cue,candidate}=fixture();freeze(context);
+  const ref=cueReferenceValue(cue,candidate,context);
+  assert.equal(resolve(ref,context).candidate,candidate);
+  assert.equal(resolve(cueReferenceValue(cue,undefined,context),context).candidate,undefined);
+  for(const changed of [
+    {...ref,selected_context:{...ref.selected_context,samples:48000}},
+    {...ref,recording:{...ref.recording,task:"record-en"}},
+    {...ref,cue:{...ref.cue,language:"en"}},
+    {...ref,recording:{...ref.recording,asset:asset("voice/other")}},
+  ])assert.throws(()=>resolve(changed,context),/changed|absent/);
+  assert.equal(JSON.stringify(ref).includes("preview"),false);
+  assert.equal(JSON.stringify(ref).includes(cue.text),false);
+});
+
+test("missing and duplicate returned observations are refused",()=>{
+  const {context,data,cue,candidate}=fixture();
+  const ref=cueReferenceValue(cue,candidate,context);
+  data.cue_candidates.push(structuredClone(candidate));
+  assert.throws(()=>resolve(ref,context),/ambiguous/);
+  data.cue_candidates=[];assert.throws(()=>resolve(ref,context),/absent/);
+});
+
+test("reference boundary rejects untrusted transport and malformed or oversized data without I/O",()=>{
+  const {context,cue}=fixture();freeze(context);
+  const ref=cueReferenceValue(cue,undefined,context);
+  for(const value of [null,[],{}, {...ref,preview:"https://example.invalid/audio"},
+    {...ref,schema:"future.v9"},{...ref,project:"other"},{...ref,board_pin:"f".repeat(64)},
+    {...ref,recording:[]},{...ref,selected_context:{...ref.selected_context,take:null}}]){
+    assert.throws(()=>resolve(value,context));
+  }
+  assert.throws(()=>matchReference("{",context),/complete JSON/);
+  assert.throws(()=>matchReference(" ".repeat(32769),context),/too large/);
+  assert.throws(()=>matchReference("{}",{data:null}),/Open a workspace/);
+});
+
+test("language projections isolate cue clocks, candidates and translated versions",()=>{
+  const {data}=fixture();freeze(data);
+  const es=buildViewIndex(data,"es"),en=buildViewIndex(data,"en");
+  assert.equal(es.cueById.get("opening").samples,144000);
+  assert.equal(en.cueById.get("opening").samples,192000);
+  assert.equal(es.candidates.get("opening").length,1);assert.equal(en.candidates.size,0);
+  assert.match(es.unitSearch.get("unit-1"),/spanish lettering/);
+  assert.doesNotMatch(en.unitSearch.get("unit-1"),/spanish lettering/);
+  assert.match(es.unitSearch.get("unit-1"),/manana en el cafe/);
+  assert.doesNotMatch(en.unitSearch.get("unit-1"),/manana/);
+  assert.match(en.cueSearch.get("opening"),/c001/);
+  assert.match(es.cueSearch.get("opening"),/audicion/);
+  assert.deepEqual([...es.sceneCues.get("scene-1")],["opening"]);
+});
+
+test("index cache reuses languages only within the current pinned observation",()=>{
+  const {data}=fixture();const index=createViewIndexCache();
+  const es=index(data,"es"),en=index(data,"en");
+  assert.throws(()=>index(data,"unknown"),/not declared/);
+  assert.equal(index(structuredClone(data),"es"),es);assert.equal(index(data,"en"),en);
+  const next=structuredClone(data);next.basis_sha256="e".repeat(64);next.cues[0].samples++;
+  const updated=index(next,"es");assert.notEqual(updated,es);assert.equal(updated.cueById.get("opening").samples,144001);
+  assert.notEqual(index(next,"en"),en);
+  const pinned={...next,board_pin:"f".repeat(64)};assert.notEqual(index(pinned,"es"),updated);
+  // Returning to an old basis builds again; the cache does not retain past observations.
+  assert.notEqual(index(data,"es"),es);
+});

@@ -1,3 +1,5 @@
+import {referenceValue as buildVersionReference, cueReferenceValue as buildCueReference, comparisonReferenceValue, matchReference as resolveReference} from "./board-references.mjs";
+import {searchable, createViewIndexCache} from "./board-index.mjs";
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
@@ -22,38 +24,9 @@
   const unitName = () => ({comic:"page", spoken:"chapter"})[state.data.format] ?? "cel";
   const designation = v => v.designation==="candidate"?"Unselected candidate":v.designation==="selected"?"Selected reference":"Historical reference";
   const exactSubject = (a,b) => !!a && !!b && a.logical_id===b.logical_id && a.sha256===b.sha256 && a.bytes===b.bytes && a.media_type===b.media_type;
-  const searchable = values => values.filter(v=>v!=null).join(" ").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase();
+  const viewIndex=createViewIndexCache();
   const matches = text => state.query.every(term=>text.includes(term));
-  function indexView() {
-    if(state.index?.basis===state.data.basis_sha256&&state.index?.language===state.language)return;
-    const data=state.data;
-    const cues=data.cues.filter(c=>c.language===state.language);
-    const units=data.units.filter(u=>!u.spans.length||u.spans.some(s=>s.language===state.language));
-    const index={basis:data.basis_sha256,language:state.language,units,cues,unitById:new Map(data.units.map(u=>[u.id,u])),cueById:new Map(cues.map(c=>[c.id,c])),sceneUnits:new Map(),sceneCues:new Map(),unitSearch:new Map(),cueSearch:new Map(),candidates:new Map()};
-    const scenes=new Map(data.scenes.map(s=>[s.id,s]));
-    const cueFields=c=>[c.id,c.semantic_id,c.title,c.text];
-    const unitFields=u=>[u.id,u.display_id,u.story_id,u.semantic_id,u.title,scenes.get(u.scene_id)?.title,u.scene_id,...versions(u).flatMap(v=>[v.id,v.label,v.asset.logical_id])];
-    const cueUnits=new Map();
-    for(const unit of units){
-      if(!index.sceneUnits.has(unit.scene_id))index.sceneUnits.set(unit.scene_id,[]);
-      index.sceneUnits.get(unit.scene_id).push(unit);
-      const linked=unit.spans.filter(s=>s.language===state.language).map(s=>index.cueById.get(s.cue_id)).filter(Boolean);
-      index.unitSearch.set(unit.id,searchable([...unitFields(unit),...linked.flatMap(cueFields)]));
-      for(const cue of linked){
-        if(!index.sceneCues.has(unit.scene_id))index.sceneCues.set(unit.scene_id,new Set());
-        index.sceneCues.get(unit.scene_id).add(cue.id);
-        if(!cueUnits.has(cue.id))cueUnits.set(cue.id,[]);
-        cueUnits.get(cue.id).push(unit);
-      }
-    }
-    for(const candidate of data.cue_candidates){
-      if(candidate.cue.language!==state.language)continue;
-      if(!index.candidates.has(candidate.cue.id))index.candidates.set(candidate.cue.id,[]);
-      index.candidates.get(candidate.cue.id).push(candidate);
-    }
-    for(const cue of cues)index.cueSearch.set(cue.id,searchable([...cueFields(cue),...(cueUnits.get(cue.id)||[]).flatMap(unitFields),...(index.candidates.get(cue.id)||[]).map(c=>c.label)]));
-    state.index=index;
-  }
+  function indexView() {state.index=viewIndex(state.data,state.language);}
   const filteredUnits = scene => (state.index.sceneUnits.get(scene.id)||[]).filter(u=>matches(state.index.unitSearch.get(u.id)));
   const filteredCues = () => state.index.cues.filter(c=>(!state.scene||state.index.sceneCues.get(state.scene)?.has(c.id))&&matches(state.index.cueSearch.get(c.id)));
   function renderBrowseStatus() {
@@ -126,25 +99,10 @@
     if(!container.children.length)container.append(node("p","browse-empty","No matching items in this scene and language. Clear the search or choose All scenes."));
     highlight();
   }
-  function referenceValue(unit, version, span, review, target, context = {data:state.data,language:state.language}) {
-    const language = context.language;
-    return {
-      project: context.data.project,
-      work_id: context.data.work_id,
-      source_commit: context.data.source_commit,
-      board_pin: context.pin||context.data.board_pin,
-      unit_id: unit.id,
-      scene_id: unit.scene_id,
-      story_id: unit.story_id,
-      display_id: unit.display_id,
-      semantic_id: unit.semantic_id,
-      language,
-      version: {id: version.id, designation: version.designation, asset: version.asset},
-      ...(target && {review_target: target}),
-      ...(span && {cue_span: span}),
-      ...(review && {scene_review_span: review}),
-    };
-  }
+  const referenceContext=()=>({data:state.data,pin:state.board,language:state.language});
+  const referenceValue=(unit,version,span,review,target,context=referenceContext())=>buildVersionReference(unit,version,span,review,target,context);
+  const cueReferenceValue=(cue,candidate)=>buildCueReference(cue,candidate,referenceContext());
+  const matchReference=raw=>resolveReference(raw,referenceContext());
   function copyReference(reference, label, success, accessibleLabel = "Review reference") {
     const text = JSON.stringify(reference, null, 2);
     const control = node("div", "review-reference");
@@ -172,41 +130,16 @@
   function reviewReference(unit, version, span, review, target, context) {
     return copyReference(referenceValue(unit,version,span,review,target,context),target?`Copy reference for ${target}`:"Copy review reference","Review reference copied.");
   }
-  function cueReferenceValue(cue, candidate) {
-    return {
-      schema:"reel.workflow-cue-reference.v1",
-      project:state.data.project,work_id:state.data.work_id,source_commit:state.data.source_commit,board_pin:state.board,
-      cue:{id:cue.id,semantic_id:cue.semantic_id,language:cue.language},
-      selected_context:{take:cue.selected_take,sample_rate:cue.sample_rate,samples:cue.samples},
-      recording:candidate?{designation:"candidate",asset:candidate.asset,task:candidate.task}:{designation:"selected",asset:cue.selected_take},
-    };
-  }
   const recordingKey=(cue,candidate)=>JSON.stringify([cue.language,cue.id,candidate?.task||null,candidate?.asset||cue.selected_take]);
   function cueReference(cue,candidate) {
     const control=copyReference(cueReferenceValue(cue,candidate),candidate?"Copy audition reference":"Copy selected take reference","Recording reference copied.","Recording reference");
     control.dataset.recording=recordingKey(cue,candidate);
     return control;
   }
-  function matchCueReference(ref) {
-    const cues=state.data.cues.filter(cue=>sameValue(ref.cue,{id:cue.id,semantic_id:cue.semantic_id,language:cue.language}));
-    if(cues.length!==1)throw new Error("The referenced cue is missing or ambiguous in this board. No substitute was opened.");
-    const cue=cues[0];
-    let candidate;
-    if(ref.recording?.designation==="candidate"){
-      const candidates=state.data.cue_candidates.filter(item=>item.cue.id===cue.id&&item.cue.language===cue.language&&sameValue(ref.recording,{designation:"candidate",asset:item.asset,task:item.task}));
-      if(candidates.length!==1)throw new Error("The referenced audition is absent, changed or ambiguous. No substitute was opened.");
-      candidate=candidates[0];
-    }
-    if(!sameValue(ref,cueReferenceValue(cue,candidate)))throw new Error("The recording reference or selected clock context has changed. No timing was changed.");
-    return {cue,candidate};
-  }
   function renderComparisonReference() {
     const snapshot=comparison;
-    const span=snapshot.unit.spans.find(s=>s.language===snapshot.language);
-    const review=snapshot.unit.review_spans?.find(s=>s.language===snapshot.language);
-    const value=side=>referenceValue(snapshot.unit,snapshot.versions.find(v=>v.id===$("compare-"+side).value),span,review,undefined,snapshot);
-    const {version:a,...context}=value("left"),{version:b}=value("right");
-    const reference={schema:"reel.workflow-comparison-reference.v1",...context,board_pin:snapshot.pin,basis_sha256:snapshot.basis,versions:{a,b}};
+    const version=side=>snapshot.versions.find(v=>v.id===$("compare-"+side).value);
+    const reference=comparisonReferenceValue(snapshot.unit,version("left"),version("right"),snapshot);
     $("comparison-reference").replaceChildren(copyReference(reference,"Copy comparison reference","Comparison reference copied.","Comparison reference"));
   }
   function renderComparisonSide(side) {
@@ -243,49 +176,6 @@
       select.value=version.id;renderComparisonSide(side);
     }
     renderComparisonReference();updateComparisonStatus();$("comparison").showModal();
-  }
-  const sameValue=(value,expected)=>{
-    if(!expected||typeof expected!=="object")return value===expected;
-    return !!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===Object.keys(expected).length&&Object.keys(expected).every(key=>Object.hasOwn(value,key)&&sameValue(value[key],expected[key]));
-  };
-  function matchReference(raw) {
-    if(!state.data)throw new Error("Open a workspace before opening a review reference.");
-    if(raw.length>32768)throw new Error("This reference is too large. Paste a copied REEL review reference of at most 32,768 characters.");
-    let ref;try{ref=JSON.parse(raw);}catch{throw new Error("Paste a complete JSON review reference copied from REEL.");}
-    if(!ref||typeof ref!=="object"||Array.isArray(ref))throw new Error("This is not a REEL review reference.");
-    const pair=ref.schema==="reel.workflow-comparison-reference.v1";
-    const cueReference=ref.schema==="reel.workflow-cue-reference.v1";
-    const common=["project","work_id","source_commit","board_pin","unit_id","scene_id","story_id","display_id","semantic_id","language","cue_span","scene_review_span"];
-    const allowed=cueReference?["schema","project","work_id","source_commit","board_pin","cue","selected_context","recording"]:[...common,...(pair?["schema","basis_sha256","versions"]:["version","review_target"])];
-    if(Object.keys(ref).some(key=>!allowed.includes(key)))throw new Error("Unsupported reference fields or schema. Use a reference copied from this REEL viewer.");
-    if(ref.project!==state.data.project||ref.work_id!==state.data.work_id||ref.source_commit!==state.data.source_commit)throw new Error("This reference belongs to a different project, work or source commit. Open its original workspace.");
-    if((pair||cueReference||Object.hasOwn(ref,"board_pin"))&&ref.board_pin!==state.board)throw new Error("The board pin does not match this workspace. Open the original pinned board.");
-    if(cueReference)return matchCueReference(ref);
-    if(!state.data.languages.some(language=>language.id===ref.language))throw new Error("The reference language is not available in this board.");
-    if(pair&&(typeof ref.basis_sha256!=="string"||!/^[a-f0-9]{64}$/.test(ref.basis_sha256)||state.data.format==="spoken"))throw new Error("This picture comparison reference is not supported by this board.");
-    const units=state.data.units.filter(unit=>(!Object.hasOwn(ref,"unit_id")||unit.id===ref.unit_id)&&unit.scene_id===ref.scene_id&&unit.story_id===ref.story_id&&unit.display_id===ref.display_id&&unit.semantic_id===ref.semantic_id);
-    if(units.length!==1)throw new Error("The referenced item is missing or ambiguous in this board. No substitute was opened.");
-    const unit=units[0],visible=unit.versions.filter(version=>!version.language||version.language===ref.language);
-    if(unit.spans.length&&!unit.spans.some(span=>span.language===ref.language))throw new Error("The referenced item is not available in that language.");
-    const match=value=>{
-      const version=visible.find(version=>version.id===value?.id);
-      if(!version||!sameValue(value,{id:version.id,designation:version.designation,asset:version.asset}))throw new Error("A referenced version is absent or its exact asset or designation has changed. Refresh the workspace or use its original board; no substitute was opened.");
-      return version;
-    };
-    let left,right;
-    if(pair){
-      if(!ref.versions||typeof ref.versions!=="object"||Array.isArray(ref.versions)||Object.keys(ref.versions).length!==2||!Object.hasOwn(ref.versions,"a")||!Object.hasOwn(ref.versions,"b"))throw new Error("The comparison must contain exactly two version references.");
-      left=match(ref.versions.a);right=match(ref.versions.b);
-    }else{left=match(ref.version);}
-    if(Object.hasOwn(ref,"review_target")&&!unit.review_targets?.includes(ref.review_target))throw new Error("The panel or lettering target is not declared on this item.");
-    const span=unit.spans.find(span=>span.language===ref.language),reviewSpan=unit.review_spans?.find(span=>span.language===ref.language);
-    const {version,...expected}=referenceValue(unit,left,span,reviewSpan,ref.review_target,{data:state.data,language:ref.language,pin:state.board});
-    // Older single-version copies did not carry unit IDs or board pins. Resolve
-    // those only when the full remaining identity and declared clocks are unique.
-    for(const key of ["unit_id","board_pin"])if(!Object.hasOwn(ref,key))delete expected[key];
-    const actual=Object.fromEntries(Object.entries(ref).filter(([key])=>common.includes(key)||key==="review_target"));
-    if(!sameValue(actual,expected))throw new Error("The reference's item or clock context does not match this board. No timing was changed.");
-    return {unit,left,right,language:ref.language,target:ref.review_target,basis:ref.basis_sha256};
   }
   function showReference(match) {
     if(match.cue){
