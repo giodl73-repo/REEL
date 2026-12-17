@@ -77,8 +77,10 @@ try {
   await page.locator("#collapse-scenes").click();
   await page.waitForFunction(()=>document.querySelectorAll(".unit-card").length===0);
   const collapsedGroup=await page.locator(".scene-group").first().elementHandle();
+  const collapsedNav=await page.locator("#scenes button").first().elementHandle();
   await page.locator("#refresh").click();
-  await page.waitForFunction(group=>!group.isConnected,collapsedGroup);
+  await page.waitForFunction(nav=>!nav.isConnected,collapsedNav);await collapsedNav.dispose();
+  assert.equal(await collapsedGroup.evaluate(group=>group.isConnected&&!group.open),true);
   await collapsedGroup.dispose();
   assert.equal(await page.locator(".unit-card").count(),0);
   // Search temporarily reveals collapsed matches; Escape restores collapsed scenes.
@@ -136,7 +138,7 @@ try {
   await page.locator('[data-unit="event-1"] .card-title').click();
   assert.equal(await originalCard.evaluate(e=>e.isConnected),true);
   await page.getByRole("button",{name:"C001: v0 · previous, Historical reference"}).first().click();
-  assert.equal(await originalCard.evaluate(e=>e.isConnected),false);
+  assert.equal(await originalCard.evaluate(e=>e.isConnected),true);
   assert.equal(await neighbor.evaluate(e=>e.isConnected),true);
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.version),"v0");
   await originalCard.dispose();
@@ -152,6 +154,11 @@ try {
   });
   assert.match(await page.locator("#inspector").innerText(),/Selected reference/);
   await page.unroute("**/media/cel1");
+  const failedPreview=await page.locator('[data-unit="event-1"] img').elementHandle();
+  await page.locator("#refresh").click();
+  await page.waitForFunction(img=>img.isConnected&&!img.hidden&&img.naturalWidth===640,failedPreview);
+  await failedPreview.dispose();
+
   // Comparing does not change the inspected version, selection, or playback.
   const selectedSource=await page.locator("#audio").getAttribute("src");
   await page.locator("#compare-versions").click();
@@ -194,10 +201,25 @@ try {
     await focusPage.locator('#inspector .version-chip[data-version="v0"]').waitFor();
     await focusPage.locator('#inspector .version-chip[data-version="v0"]').focus();
     await page.locator('[data-unit="event-1"] .card-title').focus();
+
+    const stablePreview=await focusPage.locator('[data-unit="event-2"] img').elementHandle();
+    const stableInspector=await focusPage.locator("#inspector img").elementHandle();
+    const stableVersion=await focusPage.locator('#inspector [data-version="v0"]').elementHandle();
+    const stableTask=await focusPage.locator('[data-task="redraw-c002"]').elementHandle();
+    const stableAttention=await focusPage.locator('[data-attention="unit:event-3"]').elementHandle();
+    await focusPage.locator("#inspector details").evaluate(d=>d.open=true);
+    await focusPage.waitForFunction(img=>img.naturalWidth===640,stablePreview);
+    await focusPage.waitForFunction(img=>img.naturalWidth===640,stableInspector);
+    let repeatedPreviewRequests=0;
+    const countPreview=request=>{if(/\/media\/cel[12]$/.test(new URL(request.url()).pathname))repeatedPreviewRequests++;};
+    focusPage.on("request",countPreview);
     execFileSync(example,["advance",root]);
     await page.getByRole("button",{name:/C002.*v2.*Unselected candidate/}).first().waitFor();
     await focusPage.getByRole("button",{name:/C002.*v2.*Unselected candidate/}).first().waitFor();
     assert.equal(await focusPage.locator('#inspector .version-chip[data-version="v0"]').evaluate(e=>e===document.activeElement),true);
+    for(const handle of [stablePreview,stableInspector,stableVersion,stableTask,stableAttention])assert.equal(await handle.evaluate(e=>e.isConnected),true);
+    assert.equal(await focusPage.locator("#inspector details").evaluate(d=>d.open),true);
+
     assert.equal(await page.locator('[data-unit="event-1"] .card-title').evaluate(e=>e===document.activeElement),true);
     await focusPage.locator('[data-unit="event-1"] .card-title').focus();
     assert.match(await page.locator("#review-position").innerText(),/3 of 3.*C003/);
@@ -250,6 +272,9 @@ try {
     await page.locator("#comparison-status").filter({hasText:"New observations"}).waitFor();
     await focusPage.locator("#tasks").getByText("Retention recorded",{exact:true}).waitFor();
     assert.equal(await focusPage.locator('[data-unit="event-1"] .card-title').evaluate(e=>e===document.activeElement),true);
+
+    for(const handle of [stablePreview,stableInspector,stableVersion,stableTask,stableAttention]){assert.equal(await handle.evaluate(e=>e.isConnected),true);await handle.dispose();}
+    assert.equal(repeatedPreviewRequests,0);focusPage.off("request",countPreview);
     await focusPage.close();
     assert.equal(await page.locator("#compare-right").inputValue(),candidateId);
     assert.equal(await candidatePanel.evaluate(e=>e.isConnected),true);await candidatePanel.dispose();
@@ -267,7 +292,7 @@ try {
     if(artifacts)await page.screenshot({path:path.join(artifacts,"comparison-mobile-candidate.png")});
     await page.locator("#close-comparison").click();
     await page.waitForFunction(()=>!document.getElementById("comparison").open);
-    // The background inspector was refreshed while the original opener was inert.
+    // The unchanged background inspector retained its opener through the observation.
     await page.waitForFunction(()=>document.activeElement?.id==="compare-versions");
     assert.match(await page.locator("#inspector > .pill").innerText(),/Unselected candidate/);
     await page.locator("#audio").evaluate(a=>a.pause());
@@ -625,9 +650,59 @@ try {
   view.basis_sha256="changed-selected-clock";view.revision++;
   await page.waitForFunction(()=>document.getElementById("cue-clock").textContent.includes("144,001"));
   await pasteReference(selectedReference);await page.locator("#reference-error").filter({hasText:"selected clock context has changed"}).waitFor();await page.locator("#cancel-reference").click();
+
+  const updateView=async basis=>{
+    view.basis_sha256=basis;view.revision++;
+    const oldNav=await page.locator("#scenes button").first().elementHandle();
+    await page.locator("#refresh").evaluate(b=>b.click());
+    await page.waitForFunction(b=>!b.isConnected,oldNav);await oldNav.dispose();
+  };
+  await page.locator("#scenes").getByRole("button",{name:"All scenes",exact:true}).click();
+  await page.locator("#story-tab").click();
+  const terraceUnit=view.units.find(unit=>unit.id==="event-4");
+  const terraceCard=await page.locator('[data-unit="event-4"]').elementHandle();
+  terraceUnit.title="Updated terrace";terraceUnit.semantic_id="updated-terrace";terraceUnit.spans.find(span=>span.language==="es").start_sample=24000;
+  await updateView("updated-card-navigation");
+  assert.equal(await terraceCard.evaluate(card=>card.isConnected),true);await terraceCard.dispose();
+  await page.locator('[data-unit="event-4"] .card-title').click();
+  await page.waitForFunction(()=>document.getElementById("audio").currentTime===1);
+  assert.match(await page.locator("#inspector").innerText(),/Updated terrace/);
+  await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.__reviewReference=JSON.parse(text);}}}));
+  await page.locator("#inspector").getByRole("button",{name:"Copy review reference",exact:true}).click();
+  assert.equal((await page.evaluate(()=>window.__reviewReference)).semantic_id,"updated-terrace");
+  const lineage=page.locator("#inspector details");await lineage.evaluate(d=>d.open=true);
+  const inspectorImage=await page.locator("#inspector img").elementHandle();
+  view.approvals=[{subject:terraceUnit.versions[0].asset,evidence:{logical_id:"synthetic/evidence",sha256:"e".repeat(64),bytes:42,media_type:"application/json"}}];
+  await updateView("updated-inspector-evidence");
+  assert.equal(await inspectorImage.evaluate(img=>img.isConnected),true);await inspectorImage.dispose();
+  assert.equal(await lineage.evaluate(d=>d.open),true);
+  assert.match(await lineage.innerText(),/exact subject, authority unverified/);
+
+  const priorCardPreview=await page.locator('[data-unit="event-4"] img').elementHandle();
+  const priorInspectorPreview=await page.locator("#inspector img").elementHandle();
+  const sourceVersion=view.units.find(unit=>unit.id==="event-2").versions.find(version=>version.designation==="selected");
+  const laterVersion={...structuredClone(sourceVersion),id:"later-candidate",label:"Later candidate",designation:"candidate",language:"es"};
+  terraceUnit.versions.push(laterVersion);await updateView("later-picture-candidate");
+  assert.equal(await priorCardPreview.evaluate(img=>img.isConnected),true);
+  assert.equal(await priorInspectorPreview.evaluate(img=>img.isConnected),true);
+  await page.locator("#inspector").getByRole("button",{name:/Later candidate, Unselected candidate/}).click();
+  assert.equal(await priorCardPreview.evaluate(img=>img.isConnected),false);await priorCardPreview.dispose();
+  assert.equal(await priorInspectorPreview.evaluate(img=>img.isConnected),false);await priorInspectorPreview.dispose();
+  await page.locator("#inspector").getByRole("button",{name:"Copy review reference",exact:true}).click();
+  const currentPicture=await page.evaluate(()=>window.__reviewReference);
+  assert.equal(currentPicture.version.id,laterVersion.id);assert.deepEqual(currentPicture.version.asset,laterVersion.asset);
+  assert.match(await lineage.innerText(),/No approval reference on this version/);
+  assert.equal(await page.locator("#audio").evaluate(a=>a.currentTime),1);
+  const taskRow=page.locator('[data-task="redraw-c002"]');await taskRow.evaluate(row=>row.tabIndex=-1);await taskRow.focus();
+  const taskElement=await taskRow.elementHandle();
+  view.tasks["redraw-c002"].label="Updated task observation";await updateView("updated-task-label");
+  assert.equal(await taskElement.evaluate(row=>row.isConnected&&row===document.activeElement),true);await taskElement.dispose();
+  assert.match(await taskRow.innerText(),/Updated task observation/);
+  delete view.tasks["redraw-c002"];await updateView("removed-focused-task");
+  assert.equal(await page.locator(".tasks-section h2").evaluate(heading=>heading===document.activeElement),true);
   assert.deepEqual(errors,[]);
   assert.equal(readFileSync(boardPath,"utf8"),raw);
-  console.log("PASS: audition continuity through live retention/search/scenes/tabs, exact recording retirement, hidden-playback controls, selected-clock invalidation, selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
+  console.log("PASS: targeted card/inspector/activity updates, exact preview retention, current-data navigation, focused task removal, audition continuity through live retention/search/scenes/tabs, exact recording retirement, hidden-playback controls, selected-clock invalidation, selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
 } catch(error) {
   if(artifacts&&page){
     await page.screenshot({path:path.join(artifacts,"failure.png"),fullPage:true}).catch(()=>{});

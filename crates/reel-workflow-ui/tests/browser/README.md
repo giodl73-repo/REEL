@@ -38,8 +38,8 @@ and explicitly reuses existing fixture media. Navigation checks include multiwor
 and accent-insensitive search, scene-scoped cues, empty results, filter-safe
 selected playback, changing card size, keyboard scene toggling, collapse across
 refresh, temporary search expansion, and overview navigation through hidden targets.
-Shot inspection preserves existing card elements; changing a version replaces
-only that shot's card and keeps keyboard focus on its version button. The browser
+Shot inspection preserves existing card elements; changing a version updates
+only that shot's displayed media and controls and keeps keyboard focus on its version button. The browser
 check asserts that neighboring card elements remain connected through both actions.
 
 Picture comparison checks cover selected/historical defaults, missing previews,
@@ -100,3 +100,13 @@ order changes, earlier insertions and reordering, selected-context reference
 refresh, missing previews, exact recording replacement and ambiguous identities.
 Retired players are paused, unloaded and detached; replacement players remain
 paused. Changed selected assets at the same preview URL reset the selected dock.
+
+
+Targeted update checks retain card/inspector previews, version controls, activity
+rows and overview buttons through real journal advance/retention observations,
+with zero repeat requests for unchanged selected pictures. Additional intercepted
+observations check current-data navigation/reference copying, evidence updates
+without preview replacement, expanded source disclosure, later-version viewing
+without approval transfer, updated task text/focus and focused-row removal.
+Explicit Refresh retries a failed image in its original element. Collapsed scene
+summaries also survive refresh while their card DOM stays empty.

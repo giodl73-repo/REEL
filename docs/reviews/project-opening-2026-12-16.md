@@ -275,3 +275,45 @@ Manual closeout review found no actionable issues. The earlier automated
 review is claimed. These are local playback and component qualifications; broad
 section-level invalidation, large-project windowing and upstream integration
 remain separate increments.
+
+
+## Targeted storyboard and activity updates — 2026-12-17
+
+Scene groups, shot cards, activity rows and overview buttons retain stable DOM
+identity across observations. Cards update metadata, preview badges, version
+controls and exact picture previews independently. Adding an unselected version
+or changing a task label keeps the existing selected image connected. Collapsed
+and filtered cards are still disposed; retained scene summaries remain lazy.
+Handlers resolve current unit/review identities before acting, preventing stale
+captured metadata after an in-place update.
+
+The inspector uses explicit displayed/reference dependencies to skip unrelated
+updates. Relevant changes stage new details and reconcile them around an
+unchanged exact preview. Source disclosure state and a still-declared panel target
+survive updates of the same item/language. Related approval evidence invalidates
+the details, while viewing a different exact version does not inherit it. Activity
+text updates in its existing row; removing a focused row restores focus to the
+activity heading. Explicit Refresh retries failed visible board/inspector images
+in their existing elements, leaving frozen comparison snapshots alone.
+
+Editor lens: actual synthetic journal advance/retention preserves current shot
+and inspector controls. Platform/audience lens: retained nodes avoid repeat image
+requests and preserve disclosure/focus state. Rights/provenance lens: copied
+references use current exact metadata and evidence remains subject-specific,
+with no selection, approval or authority inference from in-place rendering.
+
+Qualification: 9 Node model checks, 9 focused Windows board/host Rust tests, a
+rebuilt guarded host, JavaScript syntax and the expanded Edge browser suite pass.
+The browser checks retain picture/inspector/version/activity/overview elements
+through real journal updates with zero repeated selected-picture requests.
+Intercepted sanitized updates separately verify current-data navigation and
+reference copying, changed evidence without image replacement, later-candidate
+viewing without approval transfer, updated task focus and focused-row removal.
+Refresh recovers a request-time failed preview using its original image element.
+Manual closeout review found no actionable issues. The earlier automated
+`codex review --uncommitted` model-not-found failure remains; no automated clean
+review is claimed.
+
+This reduces DOM/media churn without changing source transport. Rendering still
+visits visible metadata; observation coalescing, header-control reconciliation
+and large-project windowing remain explicit follow-ups.
