@@ -7,6 +7,7 @@
   let comparison = null;
   let attentionItems = [];
   let review = null;
+  let pendingReference = null;
   let pendingSeek = null;
   const node = (tag, cls, text) => {const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const clock = seconds => `${String(Math.floor(seconds/60)).padStart(2,"0")}:${(seconds%60).toFixed(2).padStart(5,"0")}`;
@@ -131,6 +132,8 @@
       project: context.data.project,
       work_id: context.data.work_id,
       source_commit: context.data.source_commit,
+      board_pin: context.pin||context.data.board_pin,
+      unit_id: unit.id,
       scene_id: unit.scene_id,
       story_id: unit.story_id,
       display_id: unit.display_id,
@@ -193,17 +196,17 @@
     const status=state.data.basis_sha256===comparison.basis?
       "Comparison snapshot. Viewing does not select or approve either version.":
       "New observations are available. This comparison preserves its original references. Close and reopen to include updates.";
-    $("comparison-status").textContent=status+($("compare-left").value===$("compare-right").value?" Both sides show the same version.":"");
+    $("comparison-status").textContent=status+($("compare-left").value===$("compare-right").value?" Both sides show the same version.":"")+(comparison.importedBasis&&comparison.importedBasis!==comparison.basis?" Opened from an earlier reference; its original observation basis is unverified. These exact versions match the current observations.":"");
   }
-  function openComparison(unit, opener) {
-    const snapshot=structuredClone({unit,data:{project:state.data.project,work_id:state.data.work_id,source_commit:state.data.source_commit},language:state.language,basis:state.data.basis_sha256,pin:state.board});
+  function openComparison(unit, opener, requested) {
+    const snapshot=structuredClone({unit,data:{project:state.data.project,work_id:state.data.work_id,source_commit:state.data.source_commit},language:requested?.language||state.language,basis:state.data.basis_sha256,pin:state.board});
     snapshot.versions=snapshot.unit.versions.filter(v=>!v.language||v.language===snapshot.language);
-    if(snapshot.versions.length<2)return;
-    const left=snapshot.versions.findLast(v=>v.designation==="selected")||snapshot.versions[0];
-    const right=snapshot.versions.find(v=>v.id===chosen(unit)?.id&&v.id!==left.id)
+    if(snapshot.versions.length<(requested?1:2))return;
+    const left=requested?snapshot.versions.find(v=>v.id===requested.left):snapshot.versions.findLast(v=>v.designation==="selected")||snapshot.versions[0];
+    const right=requested?snapshot.versions.find(v=>v.id===requested.right):snapshot.versions.find(v=>v.id===chosen(unit)?.id&&v.id!==left.id)
       ||snapshot.versions.findLast(v=>v.designation==="candidate"&&v.id!==left.id)
       ||snapshot.versions.find(v=>v.id!==left.id);
-    comparison={...snapshot,opener};
+    comparison={...snapshot,opener,importedBasis:requested?.basis};
     $("comparison-title").textContent=`${unit.display_id} · Compare versions`;
     $("comparison-context").textContent=`${unit.title} · ${snapshot.language.toUpperCase()} · Source ${snapshot.data.source_commit.slice(0,10)}`;
     for(const [side,version] of [["left",left],["right",right]]){
@@ -212,6 +215,58 @@
       select.value=version.id;renderComparisonSide(side);
     }
     renderComparisonReference();updateComparisonStatus();$("comparison").showModal();
+  }
+  const sameValue=(value,expected)=>{
+    if(!expected||typeof expected!=="object")return value===expected;
+    return !!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===Object.keys(expected).length&&Object.keys(expected).every(key=>Object.hasOwn(value,key)&&sameValue(value[key],expected[key]));
+  };
+  function matchReference(raw) {
+    if(!state.data)throw new Error("Open a workspace before opening a review reference.");
+    if(raw.length>32768)throw new Error("This reference is too large. Paste a copied REEL review reference of at most 32,768 characters.");
+    let ref;try{ref=JSON.parse(raw);}catch{throw new Error("Paste a complete JSON review reference copied from REEL.");}
+    if(!ref||typeof ref!=="object"||Array.isArray(ref))throw new Error("This is not a REEL review reference.");
+    const pair=ref.schema==="reel.workflow-comparison-reference.v1";
+    const common=["project","work_id","source_commit","board_pin","unit_id","scene_id","story_id","display_id","semantic_id","language","cue_span","scene_review_span"];
+    const allowed=[...common,...(pair?["schema","basis_sha256","versions"]:["version","review_target"])];
+    if(Object.keys(ref).some(key=>!allowed.includes(key)))throw new Error("Unsupported reference fields or schema. Use a reference copied from this REEL viewer.");
+    if(ref.project!==state.data.project||ref.work_id!==state.data.work_id||ref.source_commit!==state.data.source_commit)throw new Error("This reference belongs to a different project, work or source commit. Open its original workspace.");
+    if((pair||Object.hasOwn(ref,"board_pin"))&&ref.board_pin!==state.board)throw new Error("The board pin does not match this workspace. Open the original pinned board.");
+    if(!state.data.languages.some(language=>language.id===ref.language))throw new Error("The reference language is not available in this board.");
+    if(pair&&(typeof ref.basis_sha256!=="string"||!/^[a-f0-9]{64}$/.test(ref.basis_sha256)||state.data.format==="spoken"))throw new Error("This picture comparison reference is not supported by this board.");
+    const units=state.data.units.filter(unit=>(!Object.hasOwn(ref,"unit_id")||unit.id===ref.unit_id)&&unit.scene_id===ref.scene_id&&unit.story_id===ref.story_id&&unit.display_id===ref.display_id&&unit.semantic_id===ref.semantic_id);
+    if(units.length!==1)throw new Error("The referenced item is missing or ambiguous in this board. No substitute was opened.");
+    const unit=units[0],visible=unit.versions.filter(version=>!version.language||version.language===ref.language);
+    if(unit.spans.length&&!unit.spans.some(span=>span.language===ref.language))throw new Error("The referenced item is not available in that language.");
+    const match=value=>{
+      const version=visible.find(version=>version.id===value?.id);
+      if(!version||!sameValue(value,{id:version.id,designation:version.designation,asset:version.asset}))throw new Error("A referenced version is absent or its exact asset or designation has changed. Refresh the workspace or use its original board; no substitute was opened.");
+      return version;
+    };
+    let left,right;
+    if(pair){
+      if(!ref.versions||typeof ref.versions!=="object"||Array.isArray(ref.versions)||Object.keys(ref.versions).length!==2||!Object.hasOwn(ref.versions,"a")||!Object.hasOwn(ref.versions,"b"))throw new Error("The comparison must contain exactly two version references.");
+      left=match(ref.versions.a);right=match(ref.versions.b);
+    }else{left=match(ref.version);}
+    if(Object.hasOwn(ref,"review_target")&&!unit.review_targets?.includes(ref.review_target))throw new Error("The panel or lettering target is not declared on this item.");
+    const span=unit.spans.find(span=>span.language===ref.language),reviewSpan=unit.review_spans?.find(span=>span.language===ref.language);
+    const {version,...expected}=referenceValue(unit,left,span,reviewSpan,ref.review_target,{data:state.data,language:ref.language,pin:state.board});
+    // Older single-version copies did not carry unit IDs or board pins. Resolve
+    // those only when the full remaining identity and declared clocks are unique.
+    for(const key of ["unit_id","board_pin"])if(!Object.hasOwn(ref,key))delete expected[key];
+    const actual=Object.fromEntries(Object.entries(ref).filter(([key])=>common.includes(key)||key==="review_target"));
+    if(!sameValue(actual,expected))throw new Error("The reference's item or clock context does not match this board. No timing was changed.");
+    return {unit,left,right,language:ref.language,target:ref.review_target,basis:ref.basis_sha256};
+  }
+  function showReference(match) {
+    if(match.right){openComparison(match.unit,$("open-reference"),{left:match.left.id,right:match.right.id,language:match.language,basis:match.basis});return;}
+    review=null;
+    if(state.language!==match.language){audio.pause();state.cue=null;}
+    state.language=match.language;state.scene=match.unit.scene_id;state.unit=match.unit.id;
+    state.versions.set(match.unit.id,match.left.id);state.collapsed.delete(match.unit.scene_id);
+    $("search").value="";state.query=[];showTab(false);render();selectUnit(match.unit);
+    const target=$("inspector").querySelector('select[aria-label="Panel or lettering ID"]');
+    if(match.target&&target){target.value=match.target;target.dispatchEvent(new Event("change"));target.focus();target.scrollIntoView({block:"center"});}
+    else{const title=cards.get(match.unit.id)?.querySelector(".card-title");title?.focus();title?.scrollIntoView({block:"center"});}
   }
   function renderInspector() {
     const name=unitName();
@@ -425,7 +480,7 @@
     $("unit-label").textContent=unitName().toUpperCase()+"S";$("story-tab").textContent=data.format==="spoken"?"Chapters":data.format==="comic"?"Pages":"Storyboard";$("unit-count").textContent=data.units.length;$("cue-count").textContent=data.cues.filter(c=>c.language===state.language).length;$("candidate-count").textContent=data.units.flatMap(versions).filter(v=>v.designation==="candidate").length;$("waiting-count").textContent=Object.values(data.tasks).filter(t=>["waiting","publishing","updating"].includes(t.state)).length;$("workflow-note").textContent=data.observation_mode==="snapshot"?"Live journal observations unavailable in this snapshot":"Tasks awaiting a completed observation";
     const languages=$("language");languages.replaceChildren();for(const language of data.languages){const option=node("option","",language.label);option.value=language.id;option.selected=language.id===state.language;languages.append(option);}
     const scenes=$("scenes");scenes.replaceChildren();for(const scene of [{id:null,title:"All scenes"},...data.scenes]){const button=node("button",state.scene===scene.id?"active":"",scene.title);button.dataset.scene=scene.id||"";button.addEventListener("click",()=>{state.scene=scene.id;render();});scenes.append(button);}
-    renderGrid();renderInspector();renderCues();renderTasks();renderOverview();renderBrowseStatus();setCue(state.cue||data.cues.find(c=>c.language===state.language)?.id);updateComparisonStatus();restoreFocus();
+    renderGrid();renderInspector();renderCues();renderTasks();renderOverview();renderBrowseStatus();setCue(state.cue||data.cues.find(c=>c.language===state.language)?.id);updateComparisonStatus();$("open-reference").disabled=false;restoreFocus();
   }
   async function refresh(force=false){const epoch=++state.epoch;try{const response=await fetch("state.json",{cache:"no-store"});if(!response.ok)throw new Error("Workspace observation unavailable");const data=await response.json();if(epoch!==state.epoch)return;
       if(state.board&&state.board!==data.board_pin)throw new Error("Source changed. Reopen the pinned workspace.");if(data.revision<state.revision) return;const changed=!state.data||state.data.basis_sha256!==data.basis_sha256;state.board=data.board_pin;state.revision=data.revision;state.data=data;state.language ||=data.languages[0].id;state.unit ||=data.units[0]?.id;
@@ -462,6 +517,24 @@
     }
   });
   showTab(false);
+  $("open-reference").addEventListener("click",()=>{
+    pendingReference=null;$("reference-input").value="";$("reference-error").textContent="";$("reference-dialog").showModal();
+  });
+  $("cancel-reference").addEventListener("click",()=>$("reference-dialog").close());
+  $("reference-input").addEventListener("input",()=>$("reference-error").textContent="");
+  $("reference-form").addEventListener("submit",event=>{
+    event.preventDefault();const raw=$("reference-input").value;
+    try{matchReference(raw);pendingReference=raw;$("reference-dialog").close();}
+    catch(error){$("reference-error").textContent=error.message;}
+  });
+  $("reference-dialog").addEventListener("close",()=>{
+    const raw=pendingReference;pendingReference=null;
+    if(raw!==null){
+      // Recheck after the dialog closes in case an observation arrived meanwhile.
+      try{showReference(matchReference(raw));}
+      catch(error){$("reference-error").textContent=error.message;$("reference-dialog").showModal();}
+    }else $("open-reference").focus();
+  });
   $("close-comparison").addEventListener("click",()=>$("comparison").close());
   for(const side of ["left","right"])$("compare-"+side).addEventListener("change",()=>{if(comparison){renderComparisonSide(side);renderComparisonReference();updateComparisonStatus();}});
   $("comparison").addEventListener("close",()=>{

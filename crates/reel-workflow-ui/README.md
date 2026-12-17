@@ -47,6 +47,21 @@ continues to use its original guarded file provider and live observations.
 
 ## What the board shows
 
+- **Open reference** accepts a pasted single-version or comparison reference,
+  bounded to 32,768 characters. It checks project/work/source, board pin when
+  supplied (required for comparisons), unit identity, language, exact version
+  artifacts and designations, and declared clock/target context. Invalid,
+  missing, ambiguous or changed references produce an explanation without
+  navigating or substituting another version. References supply metadata only;
+  their URLs/paths are not accepted or fetched. Older single-version copies
+  without a unit ID/board pin require a unique match of all remaining context.
+  New copies include both fields.
+  A single-version reference reveals its item/language and any declared panel
+  target. A comparison opens in its reference language while leaving background
+  filters, language and playback intact. Older observation bases are not treated
+  as verified history: the exact assets must still match current observations,
+  a notice explains an earlier basis, and any new copy uses the current basis.
+
 - A language-scoped review queue built from the overview's existing references.
   Filter unselected candidates, absent preview/version declarations, or journal
   observations; move Previous/Next and open picture comparison directly from

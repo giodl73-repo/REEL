@@ -64,3 +64,12 @@ displayed pair. Existing single-version references use the same copy control.
 
 Two simultaneous real-host viewers retain independent inspector-version and
 shot-title keyboard focus through synthetic journal `advance`/`retain` updates.
+
+Reference reopening checks cover copied single/pair round trips, background
+language/playback preservation for comparisons, language navigation for single
+versions, malformed/oversized input, unsupported schemas/fields, wrong project,
+pin, language, item, asset, designation and clocks, undeclared targets, and an
+untrusted URL that is never fetched. An earlier-basis pair reopens only against
+matching current versions and re-copies with the current basis. Intercepted view
+updates additionally remove a version and duplicate an item's legacy identity,
+checking refusal of missing/ambiguous targets and disambiguation by exact unit ID.
