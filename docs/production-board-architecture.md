@@ -183,6 +183,13 @@ conversion, candidate projection, full serialization and basis hashing. Changed
 inputs commit their key and media bindings only after successful projection and
 the response byte-limit check. Failure leaves the previous successful key intact.
 
+Windows viewers build an exact unit-ID-to-position lookup from their pinned
+unit order once. Returned picture projection uses it instead of scanning the
+public unit array per output. Display IDs, scene order and lexical ID order do
+not determine placement; a new viewer builds its own positions. Source ticket,
+target/task validation and candidate ordering remain unchanged. The lookup is
+bounded by the existing unit declaration limit and grants no asset selection.
+
 Language options, scene navigation and workspace labels retain unchanged nodes
 and focus. Scene buttons resolve current identities and expose their active
 scope with `aria-current`.
@@ -211,7 +218,7 @@ are implemented above. Remaining priorities:
 1. **Measure remaining source and media work.** Storyboard and cue paging now
    bound ordinary visible item DOM; instantiated audition groups retain their
    playback exception. Conditional responses avoid unchanged JSON bodies. Host
-   guarded journal reads, full changed metadata and
+   guarded journal reads, full changed metadata, candidate-heavy overview DOM and
    audition-heavy observations still need their own budgets before
    further caching or windowing. Current paging does not establish episode-scale
    qualification.
@@ -262,3 +269,10 @@ within the disposable fixture. Each read follows the throttle interval, verifies
 a new revision, exact ETag and retained candidate, and leaves selected media
 unchanged. These timings include native observation, encoding and loopback body
 transfer, without UI rendering; they are reported separately from browser refresh.
+
+A second Windows watched profile admits 32 synthetic journals with 32 returned
+picture outputs each, targeting the last 32 of 2,048 units. It reuses explicitly
+declared picture bytes with distinct logical identities and checks all 1,024
+unselected candidates through recovery/repair, alongside the existing DOM,
+transport and preview budgets. This is a bounded candidate-load fixture, not
+qualification at the 128-watch/16 MiB limits or native asset custody.

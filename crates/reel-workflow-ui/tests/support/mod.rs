@@ -243,3 +243,89 @@ pub fn advance(root: &Path, retain: bool) {
         "synthetic-pending"
     );
 }
+
+/// Bounded, fake lifecycle load over explicitly declared synthetic artwork.
+/// Reuses bytes but gives every returned output its own exact logical identity.
+pub fn candidate_load(root: &Path) {
+    let mut board: Value =
+        serde_json::from_slice(&fs::read(root.join("board.json")).unwrap()).unwrap();
+    let picture: Artifact =
+        serde_json::from_value(board["media"]["cel1"]["artifact"].clone()).unwrap();
+    let picture_path = board["media"]["cel1"]["path"].clone();
+    let descriptor = Artifact {
+        logical_id: "synthetic/load-binding".into(),
+        sha256: reel_workflow::digest(b"synthetic"),
+        bytes: 9,
+        media_type: "application/json".into(),
+    };
+    board["tasks"] = json!({});
+    for unit in board["units"].as_array_mut().unwrap() {
+        unit.as_object_mut().unwrap().remove("task");
+    }
+    let count = board["units"].as_array().unwrap().len();
+    assert!(count >= 32);
+    for index in 0..32 {
+        let key = format!("load-{index:02}");
+        let outputs: BTreeMap<_, _> = (0..32)
+            .map(|output| {
+                (
+                    format!("picture-{output:02}.png"),
+                    json!({"media_type":"image/png","max_bytes":2097152,"required":true}),
+                )
+            })
+            .collect();
+        let plan: reel_workflow::Plan = serde_json::from_value(json!({
+            "schema":reel_workflow::PLAN_SCHEMA,"project":board["project"],"source_commit":board["source_commit"],
+            "tasks":[{"id":key,"operation":"image-candidate","language":null,"prompt":"Synthetic load fixture.","inputs":[],"depends_on":[],"outputs":outputs}]
+        })).unwrap();
+        let packet = reel_workflow::make_packet(&plan, &key, BTreeMap::new()).unwrap();
+        let ticket = Ticket {
+            packet,
+            attempt_id: "load-attempt".into(),
+            native_binding: descriptor.clone(),
+            lifecycle_tool: descriptor.clone(),
+        };
+        let journal_path = root.join(&key);
+        let mut journal = Journal::create(
+            &journal_path,
+            ticket.clone(),
+            &mut Synthetic { pending: false },
+        )
+        .unwrap();
+        let mut artifacts = BTreeMap::new();
+        let mut previews = BTreeMap::new();
+        let unit = &mut board["units"][count - 1 - index];
+        unit["task"] = json!(key);
+        for output in outputs.keys() {
+            let mut artifact = picture.clone();
+            artifact.logical_id = format!("synthetic/{key}/{output}");
+            artifacts.insert(output.clone(), artifact);
+            previews.insert(output.clone(), json!({"unit_id":unit["id"],"path":picture_path,"label":format!("Returned {output}")}));
+        }
+        let result = reel_workflow::ReturnedResult {
+            schema: reel_workflow::RESULT_SCHEMA.into(),
+            task_id: key.clone(),
+            task_key: ticket.packet.task_key.clone(),
+            attempt_id: ticket.attempt_id.clone(),
+            artifacts,
+            provenance: reel_workflow::Provenance {
+                mode: reel_workflow::Mode::Direct,
+                provider: Some("synthetic".into()),
+                model: Some("fixture-load".into()),
+                executable: None,
+            },
+            worker_receipt: None,
+        };
+        assert_eq!(
+            journal
+                .import(result, &mut Synthetic { pending: true })
+                .unwrap_err()
+                .code,
+            "synthetic-pending"
+        );
+        board["tasks"][&key] = json!({"journal":journal_path,"ticket_sha256":reel_workflow::canonical_digest(&ticket).unwrap(),"task_key":ticket.packet.task_key,"attempt_id":ticket.attempt_id,"outputs":previews});
+    }
+    let typed: reel_workflow_ui::Board = serde_json::from_value(board.clone()).unwrap();
+    typed.check().unwrap();
+    save(root, "board.json", &board);
+}
