@@ -52,7 +52,19 @@ recording references. After mounting, it continues reconciling on observations
 and filter changes even while hidden. Deferral never suspends the retirement
 checks of an existing audition or replaces its playback element.
 
-Search and scene scope hide existing groups without detaching their players.
+The cue sheet pages 60 matching cues at a time using the shared DOM-free page
+slice helper. Language, scene and search changes reset the page; observations
+clamp it. The component owns paging and exposes target reveal plus visibility
+updates to the UI. Recording imports, overview actions and Show audition reveal
+the target page with current metadata. Pager status and a passed tab focus target
+handle disabled/hidden controls after updates. Tab switches preserve the page.
+
+Ordinary off-page cue groups are disposed. Already-instantiated audition groups
+remain hidden and connected outside the page or filters, retaining paused and
+playing elements and positions. They still reconcile exact identities against
+current observations; removed auditions are retired and empty off-page groups
+are disposed. Thus the bound is 60 visible cues plus previously-instantiated
+current-language audition groups, not an absolute bound on media or DOM nodes.
 The audition banner remains available across tabs and filters, with Show and
 Pause/Resume controls. A language change or removed/changed/ambiguous audition
 pauses and unloads its old player and explains the interruption. Restored or
@@ -144,12 +156,13 @@ focused qualification before broadening it.
 Observation coalescing, stable headers and globally bounded storyboard paging
 are implemented above. Remaining priorities:
 
-1. **Bound remaining mounted-view work.** Conditional responses now avoid the
-   1.5–2.1 MB unchanged JSON bodies in the native-admitted fixtures. Host journal
-   observation and basis construction still run on their existing schedule;
-   changed metadata still transfers in full. Profile these and mounted cue-sheet
-   work before introducing further caching or windowing. Browser paging and
-   deferred cue mounting alone do not establish episode-scale qualification.
+1. **Measure remaining source and media work.** Storyboard and cue paging now
+   bound ordinary visible item DOM; instantiated audition groups retain their
+   playback exception. Conditional responses avoid unchanged JSON bodies. Host
+   journal observation/basis construction, full changed metadata, selected marker
+   strips and audition-heavy observations still need their own budgets before
+   further caching or windowing. Current paging does not establish episode-scale
+   qualification.
 2. **Share view capabilities across formats.** Keep exact assets, candidates,
    source context and observations common. Add format adapters for presentation
    labels, target navigation and media controls only where actual behavior

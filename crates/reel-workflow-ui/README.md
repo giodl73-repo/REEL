@@ -75,6 +75,12 @@ The cue sheet creates its DOM on first opening, using the current language and
 filters. Recording references and overview navigation can open it directly.
 Once opened, it continues reconciling while hidden so auditions retain playback
 and changed or removed exact recordings are retired promptly.
+It shows 60 matching cues per page. Search covers all cues; recording references,
+overview actions and Show audition reveal the right page. Changing language,
+scene or search resets paging. Ordinary off-page rows are released, while
+already-instantiated audition groups stay connected and reconciled so paused
+and playing recordings keep their positions. Those retained groups are an
+explicit exception to the visible-page bound.
 
 Auditions keep their exact player and playback position through unrelated
 observations, search, scene filters and tab switches. A persistent banner can

@@ -182,6 +182,17 @@ requests (one shared image and selected audio), zero repeat preview requests on
 unchanged refresh before or after mounting, and one language-index build.
 Each context must receive exactly one full JSON observation and at least six
 body-free 304s for its unchanged manual refreshes.
-First reveal must expose the full declared language cue count. The regular
+First reveal must expose at most 60 matching cue groups (exactly 60 in the
+2,048-cue profile and two in the shared-cue profile). The regular
 browser suite separately checks filtered first reveal and an opposite-language
 recording import before first opening, alongside persistent audition playback.
+
+An additional 130-cue intercepted sanitized view uses real host recording routes
+to check page bounds, ordinary row disposal, retained off-page auditions,
+Show audition page reveal without loads, paused position retention, exact
+recording import and overview target reveal, search/language/scene reset, tab
+page preservation, selected playback continuity, off-page audition retirement,
+page clamping/focus after removal and the 360px pager layout. Retained audition
+groups are an explicit exception to the 60-visible-cue bound. This intercepted
+navigation fixture does not establish native journal-to-cue binding for its
+retargeted copies; the performance fixtures above still use admitted metadata.

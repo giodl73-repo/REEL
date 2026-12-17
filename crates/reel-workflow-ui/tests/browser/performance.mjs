@@ -159,7 +159,7 @@ try{
           assert.equal(repeatedPreviews,0,"Unchanged refresh must not request previews again.");
           assert.equal(await page.locator(".cue-group").count(),0);
           const reveal=await page.locator("#cue-tab").evaluate(button=>{const start=performance.now();button.click();return performance.now()-start;});
-          assert.equal(await page.locator(".cue-group").count(),manyCues?2048:2);
+          assert.equal(await page.locator(".cue-group").count(),manyCues?60:2);
           const revealedNodes=await page.locator("body *").count();
           const mountedRefresh=await refreshTimes();
           assert.equal(previews,before,"Mounted refresh must not reload unchanged previews either.");

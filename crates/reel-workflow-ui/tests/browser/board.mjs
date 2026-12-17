@@ -7,7 +7,7 @@ import path from "node:path";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
 import {chromium} from "playwright";
-import {referenceValue} from "../../src/board-references.mjs";
+import {referenceValue, cueReferenceValue} from "../../src/board-references.mjs";
 
 const binary=path.resolve(process.env.REEL_BOARD_BINARY ?? "../../../../target/workflow-ui/debug/reel-workflow-ui"+(process.platform==="win32"?".exe":""));
 const example=path.join(path.dirname(binary),"examples","synthetic"+(process.platform==="win32"?".exe":""));
@@ -463,7 +463,7 @@ try {
     assert.equal(await retainedPlayer.evaluate(a=>a.isConnected&&!a.paused),true);
     await search.fill("hide-all-recordings");
     assert.equal(await retainedPlayer.evaluate(a=>a.isConnected&&!a.paused),true);
-    await page.locator("#audition-context").filter({hasText:"Outside current filters"}).waitFor();
+    await page.locator("#audition-context").filter({hasText:"Outside current page or filters"}).waitFor();
     if(artifacts){
       await page.locator("#audition-playback").scrollIntoViewIfNeeded();
       await page.screenshot({path:path.join(artifacts,"audition-hidden-desktop.png")});
@@ -845,9 +845,83 @@ try {
   if(artifacts){await scale.screenshot({path:path.join(artifacts,"large-board-mobile.png")});writeFileSync(path.join(artifacts,"large-board-metrics.json"),JSON.stringify({baseline:baseline?.metrics,bounded:bounded.metrics},null,2));}
   console.log("Synthetic 3,000-item rendering:",JSON.stringify({baseline:baseline?.metrics,bounded:bounded.metrics}));
   await scale.close();
+  // Cue paging uses intercepted sanitized metadata with real host audio routes.
+  const cueView=structuredClone(beforeBurst),cueTemplate=cueView.cues.find(cue=>cue.language==="es"),cueScene=cueView.scenes[0];
+  cueView.tasks={};cueView.approvals=[];cueView.scenes=[cueScene];
+  cueView.cues=Array.from({length:130},(_,i)=>({...structuredClone(cueTemplate),id:`paged-cue-${i}`,title:`Paged cue ${i}`}));
+  cueView.cues.push(structuredClone(beforeBurst.cues.find(cue=>cue.language==="en")));
+  cueView.units=cueView.cues.filter(cue=>cue.language==="es").map((cue,i)=>({...structuredClone(beforeBurst.units[0]),id:`paged-unit-${i}`,display_id:`P${i}`,scene_id:cueScene.id,versions:beforeBurst.units[0].versions.filter(v=>v.designation==="selected"),spans:[{...beforeBurst.units[0].spans.find(s=>s.language==="es"),cue_id:cue.id}]}));
+  cueView.cue_candidates=process.platform==="win32"?[{...structuredClone(beforeBurst.cue_candidates[0]),cue:{id:"paged-cue-0",language:"es"}}]:[];
+  cueView.basis_sha256="paged-cues";cueView.revision++;
+  const paged=await browser.newPage({viewport:{width:1440,height:1100}});paged.on("pageerror",error=>errors.push(error.message));
+  await paged.route("**/state.json",route=>route.fulfill({json:cueView}));
+  await paged.goto(url);await paged.locator("#open-reference:enabled").waitFor();await paged.locator("#cue-tab").click();
+  const visibleCueCount=()=>paged.locator(".cue-group:not([hidden])").count();
+  assert.equal(await visibleCueCount(),60);assert.match(await paged.locator("#cue-page-status").innerText(),/Cues 1–60 of 130.*Page 1 of 3/);
+  let retainedAudition;
+  if(process.platform==="win32"){
+    retainedAudition=await paged.locator(".cue-candidate audio").elementHandle();
+    await retainedAudition.evaluate(async audio=>{audio.loop=true;await audio.play();audio.__loads=0;audio.addEventListener("loadstart",()=>audio.__loads++);});
+    await paged.waitForFunction(()=>document.querySelector(".cue-candidate audio").currentTime>0);
+  }
+  await paged.locator("#cue-next").click();
+  assert.equal(await visibleCueCount(),60);assert.equal(await paged.locator(".cue-group").count(),process.platform==="win32"?61:60);
+  assert.match(await paged.locator("#cue-page-status").innerText(),/Cues 61–120/);
+  if(retainedAudition){
+    assert.equal(await retainedAudition.evaluate(audio=>audio.isConnected&&!audio.paused&&audio.closest(".cue-group").hidden),true);
+    await paged.locator('#audition-playback [data-action="show"]').click();
+    assert.match(await paged.locator("#cue-page-status").innerText(),/Page 1 of 3/);
+    assert.equal(await retainedAudition.evaluate(audio=>audio===document.activeElement&&!audio.paused&&audio.__loads===0),true);
+    await paged.locator("#cue-next").click();
+  }
+  await paged.locator("#cue-next").click();assert.equal(await visibleCueCount(),10);
+  assert.equal(await paged.locator("#cue-page-status").evaluate(status=>status===document.activeElement),true);
+  await paged.locator("#story-tab").click();assert.equal(await paged.locator("#cue-pages").isVisible(),false);
+  await paged.locator("#cue-tab").click();assert.match(await paged.locator("#cue-page-status").innerText(),/Page 3 of 3/);
+  await paged.locator("#search").fill("paged-cue-129");assert.equal(await visibleCueCount(),1);assert.equal(await paged.locator("#cue-pages").isVisible(),false);
+  await paged.locator("#clear-search").click();assert.match(await paged.locator("#cue-page-status").innerText(),/Page 1 of 3/);
+  const lastCue=cueView.cues.find(cue=>cue.id==="paged-cue-129");
+  await pasteReference(cueReferenceValue(lastCue,undefined,{data:cueView,pin}),paged);
+  assert.match(await paged.locator("#cue-page-status").innerText(),/Page 3 of 3/);
+  assert.equal(await paged.locator('[data-cue="paged-cue-129"]').isVisible(),true);
+  assert.equal(await paged.evaluate(()=>document.activeElement?.textContent),"Copy selected take reference");
+  if(retainedAudition){
+    assert.equal(await retainedAudition.evaluate(audio=>audio.isConnected&&audio.paused&&audio.__loads===0),true);
+    cueView.cue_candidates=[];cueView.basis_sha256="removed-off-page-audition";cueView.revision++;
+    await paged.locator("#refresh").evaluate(button=>button.click());await paged.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
+    assert.equal(await retainedAudition.evaluate(audio=>!audio.isConnected&&audio.paused&&!audio.hasAttribute("src")),true);await retainedAudition.dispose();
+    assert.equal(await paged.locator(".cue-group").count(),10);
+  }
+  await paged.locator("#audio").evaluate(async audio=>{audio.loop=true;await audio.play();audio.currentTime=1;});
+  const pagedAudio=await paged.locator("#audio").getAttribute("src");
+  await paged.locator("#cue-previous").click();await paged.locator("#cue-next").click();
+  assert.equal(await paged.locator("#audio").evaluate(audio=>!audio.paused),true);
+  assert.equal(await paged.locator("#audio").getAttribute("src"),pagedAudio);
+  await paged.locator("#audio").evaluate(audio=>audio.pause());
+  await paged.locator("#language").selectOption("en");assert.equal(await visibleCueCount(),1);
+  assert.equal(await paged.locator("#cue-pages").isVisible(),false);
+  await paged.locator("#language").selectOption("es");assert.match(await paged.locator("#cue-page-status").innerText(),/Page 1 of 3/);
+  await paged.locator("#cue-next").click();await paged.locator("#scenes button").filter({hasText:cueScene.title}).click();
+  assert.match(await paged.locator("#cue-page-status").innerText(),/Page 1 of 3/);
+  await paged.locator("#scenes").getByRole("button",{name:"All scenes",exact:true}).click();
+  lastCue.preview=null;cueView.basis_sha256="off-page-cue-attention";cueView.revision++;
+  await paged.locator("#refresh").evaluate(button=>button.click());await paged.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
+  await paged.locator("#attention").evaluate(details=>details.open=true);
+  await paged.locator('[data-attention="cue:paged-cue-129"]').click();
+  assert.match(await paged.locator("#cue-page-status").innerText(),/Page 3 of 3/);
+  assert.equal(await paged.locator('[data-cue="paged-cue-129"]').isVisible(),true);
+  await paged.setViewportSize({width:360,height:800});await paged.locator("#cue-pages").scrollIntoViewIfNeeded();
+  assert.equal(await paged.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  if(artifacts)await paged.screenshot({path:path.join(artifacts,"cue-pages-mobile.png")});
+  cueView.cues=cueView.cues.slice(0,10);cueView.units=cueView.units.slice(0,10);cueView.basis_sha256="shrunk-cues";cueView.revision++;
+  await paged.locator("#cue-previous").focus();await paged.locator("#refresh").evaluate(button=>button.click());
+  await paged.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
+  assert.equal(await visibleCueCount(),10);assert.equal(await paged.locator("#cue-pages").isVisible(),false);
+  assert.equal(await paged.locator("#cue-tab").evaluate(tab=>tab===document.activeElement),true);
+  await paged.close();
   assert.deepEqual(errors,[]);
   assert.equal(readFileSync(boardPath,"utf8"),raw);
-  console.log("PASS: serialized/coalesced refresh, stable headers, stale/pin refusal, 60-card global paging, off-page reference reveal, targeted card/inspector/activity updates, exact preview retention, current-data navigation, focused task removal, audition continuity through live retention/search/scenes/tabs, exact recording retirement, hidden-playback controls, selected-clock invalidation, selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
+  console.log("PASS: 60-cue paging, off-page audition retention/retirement and reference/overview reveal, serialized/coalesced refresh, stable headers, stale/pin refusal, 60-card global paging, off-page reference reveal, targeted card/inspector/activity updates, exact preview retention, current-data navigation, focused task removal, audition continuity through live retention/search/scenes/tabs, exact recording retirement, hidden-playback controls, selected-clock invalidation, selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");
 } catch(error) {
   if(artifacts&&page){
     await page.screenshot({path:path.join(artifacts,"failure.png"),fullPage:true}).catch(()=>{});
