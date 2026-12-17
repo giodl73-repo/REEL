@@ -14,7 +14,7 @@ function fixture(format="film") {
       {id:"spanish",designation:"candidate",language:"es",label:"Spanish lettering",asset:asset("picture/es")}],
     spans:cues.map(c=>({cue_id:c.id,language:c.language,start_sample:0,end_sample:c.samples})),review_targets:["panel-1"]};
   const data={project:"synthetic",work_id:"harbour",source_commit:"b".repeat(40),board_pin:"c".repeat(64),basis_sha256:"d".repeat(64),
-    format,languages:[{id:"es"},{id:"en"}],scenes:[{id:"scene-1",title:"Harbour"}],units:[unit],cues,
+    format,tasks:{},languages:[{id:"es"},{id:"en"}],scenes:[{id:"scene-1",title:"Harbour"}],units:[unit],cues,
     cue_candidates:[{cue:{id:"opening",language:"es"},task:"record-es",asset:asset("voice/es/returned"),label:"Audición",preview:"media/audition"}]};
   const context={data,pin:data.board_pin,language:"es"};
   return {data,context,unit,cue:cues[0],candidate:data.cue_candidates[0]};
@@ -157,11 +157,14 @@ test("index cache reuses languages only within the current pinned observation",(
   const es=index(data,"es"),en=index(data,"en");
   assert.throws(()=>index(data,"unknown"),/not declared/);
   assert.equal(index(structuredClone(data),"es"),es);assert.equal(index(data,"en"),en);
+  assert.equal(index(structuredClone(data),"es").review,es.review);
   const next=structuredClone(data);next.basis_sha256="e".repeat(64);next.cues[0].samples++;
   next.cues[0].text="Revised narration";
   next.units[0].versions[1].label="Revised lettering";
   next.cue_candidates[0].label="New recording";
   const updated=index(next,"es");assert.notEqual(updated,es);assert.equal(updated.cueById.get("opening").samples,144001);
+  assert.notEqual(updated.review,es.review);
+  assert.match(updated.review.items.find(item=>item.versionId==="spanish").title,/Revised lettering/);
   assert.ok(matchesSearch(updated.unitSearch.get("unit-1"),["revised","lettering","narration"]));
   assert.ok(!matchesSearch(updated.unitSearch.get("unit-1"),["manana"]));
   assert.ok(matchesSearch(updated.cueSearch.get("opening"),["new","recording"]));
@@ -171,4 +174,29 @@ test("index cache reuses languages only within the current pinned observation",(
   const pinned={...next,board_pin:"f".repeat(64)};assert.notEqual(index(pinned,"es"),updated);
   // Returning to an old basis builds again; the cache does not retain past observations.
   assert.notEqual(index(data,"es"),es);
+});
+
+test("review projections preserve language, queue overlap, declaration scope and observation states across formats",()=>{
+  for(const format of ["film","comic","spoken"]){
+    const {data,unit}=fixture(format);
+    unit.versions[0].preview="media/picture";
+    data.units.push({...structuredClone(unit),id:"missing",display_id:"C002",versions:[],spans:[]});
+    data.units.push({...structuredClone(unit),id:"english-only",display_id:"C003",spans:[unit.spans[1]],versions:[{...structuredClone(unit.versions[0]),designation:"candidate"}]});
+    data.tasks=Object.fromEntries(["waiting","publishing","updating","needs-recovery","unavailable","cancelled","not-observed"].map(state=>[state,{state,label:`Task ${state}`}])) ;
+    freeze(data);
+    const es=buildViewIndex(data,"es").review,en=buildViewIndex(data,"en").review;
+    assert.deepEqual(es.items.map(item=>item.key),["version:unit-1:spanish","unit:missing","cue:opening","task:updating","task:needs-recovery","task:unavailable"]);
+    assert.equal(es.filters.get("all"),es.items);
+    assert.deepEqual(es.filters.get("candidates").map(item=>item.kind),["version","cue"]);
+    assert.deepEqual(es.filters.get("missing").map(item=>item.kind),["version","unit"]);
+    assert.equal(es.filters.get("observations").length,3);
+    assert.equal(es.filters.get("candidates")[0],es.filters.get("missing")[0]);
+    assert.equal(es.waiting,3);assert.equal(es.declaredPreviews,2);assert.equal(es.pictureCandidates,2);
+    assert.equal(en.declaredPreviews,3);assert.equal(en.pictureCandidates,1);
+    assert.ok(!es.items.some(item=>item.unitId==="english-only"));
+    assert.ok(en.items.some(item=>item.unitId==="english-only"));
+    assert.ok(!en.items.some(item=>item.versionId==="spanish"||item.kind==="cue"));
+    assert.ok(es.items.every(item=>Object.values(item).every(value=>typeof value!=="function")),"Review metadata contains targets, not retained action callbacks.");
+    assert.equal(es.items[0].versionId,"spanish");assert.equal(es.items[2].cueId,"opening");assert.equal(es.items[3].taskId,"updating");
+  }
 });

@@ -791,3 +791,47 @@ findings after correcting the benchmark expectation. The prior
 `codex review --uncommitted` CLI `model_not_found` failure was not retried; no
 automated clean-review result is claimed. Private screenshots and metrics remain
 under ignored `.local` artifacts.
+
+## Cached review metadata and current-target navigation — 2026-12-17
+
+`board-review.mjs` now derives review descriptors, preview/candidate/workflow
+counts and four filter arrays inside the existing current-language index.
+Unchanged forced refreshes, mounting the overview and changing review filters
+reuse that projection instead of rescanning every version and creating a new
+set of action closures. Pin/basis invalidation evicts it with the other derived
+queries; returning to a cached language reuses its current projection.
+
+Descriptors carry unit/version/cue/task IDs and display metadata. Opening or
+comparing a review item resolves those IDs against the current index at the UI
+boundary, with no callbacks retaining earlier board objects. Candidate/missing
+filters share descriptors when both reasons apply. Queue ordering, observation
+states and count scopes remain: the header counts all declared units' versions
+in the active language, while overview items use its unit/span projection.
+
+Model checks cover film/comic/spoken presentations, language-specific versions,
+overlapping filters, missing units, cue candidates, all relevant task states,
+scope differences and pin/basis invalidation without mutating frozen metadata.
+The interaction suite opens a retained button after its candidate label changes
+in a new observation, then checks the inspector uses the updated candidate.
+Host route tests cover the new module. The benchmark decorates the actual
+host-served review builder, requiring one build across six unchanged refreshes,
+overview/cue mounting, search and cycling all four review filters. Review timing
+is part of cold index construction; no timing hooks ship in the application.
+
+All 25 fresh contexts across the five native profiles build the review
+projection exactly once during those unchanged interactions. In the candidate
+profile the diagnostic cold builder median is 1.8ms (p95/max 2.1ms); it remains
+part of cold index work, and no before/after production latency improvement is
+inferred. The candidate fixture retains 1,542 initial nodes, 60 opened review
+buttons, two initial selected-preview requests, zero repeat previews and six
+body-free unchanged metadata reads per context. Full metadata and guarded
+journal work are unchanged.
+
+Qualification: rebuilt Windows host, 11 focused native board tests, 19 Node
+model/observer checks, the expanded Edge interaction suite and all five five-run
+native profiles pass, along with Clippy with warnings denied, formatting and
+syntax/diff checks. Unix module route checks are updated but were not executed
+on Windows. Manual closeout review found no actionable findings. The earlier
+`codex review --uncommitted` CLI `model_not_found` failure was not retried; no
+automated clean-review result is claimed. Private metrics remain ignored under
+`.local`.

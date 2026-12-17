@@ -144,6 +144,10 @@ impl Viewer {
                 include_bytes!("board-attention.mjs"),
                 "application/javascript; charset=utf-8",
             ),
+            "board-review.mjs" => (
+                include_bytes!("board-review.mjs"),
+                "application/javascript; charset=utf-8",
+            ),
             "board-observer.mjs" => (
                 include_bytes!("board-observer.mjs"),
                 "application/javascript; charset=utf-8",

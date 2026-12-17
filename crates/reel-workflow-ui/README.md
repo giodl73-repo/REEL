@@ -79,6 +79,9 @@ from pinned unit order, avoiding a full unit scan for every returned output.
 The overview defers review-item buttons until first opened and shows at most
 60 per page. Counts and queue navigation cover all matching items. Paging
 preserves playback; current queue actions reveal their corresponding list page.
+Review summaries, filters and counts reuse the current language index instead of
+rescanning every version on unchanged renders. Entries carry target IDs; the UI
+resolves current board objects when opening or comparing an item.
 See [architecture and next increments](../../docs/production-board-architecture.md)
 for ownership boundaries, qualification limits and the follow-up sequence.
 

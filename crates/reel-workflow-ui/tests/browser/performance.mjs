@@ -79,7 +79,7 @@ async function instrument(page,manualOnly) {
     globalThis.setInterval=(callback,delay,...args)=>delay===2000?0:interval(callback,delay,...args);
   });
   await page.addInitScript(()=>{
-    globalThis.__boardPerformance={index:[],cues:[],metadata:[]};
+    globalThis.__boardPerformance={index:[],cues:[],review:[],metadata:[]};
     const fetchOriginal=globalThis.fetch;
     globalThis.fetch=async(...args)=>{
       const start=performance.now(),response=await fetchOriginal(...args);
@@ -98,7 +98,7 @@ async function instrument(page,manualOnly) {
       return response;
     };
   });
-  for(const name of ["index","cues"]){
+  for(const name of ["index","cues","review"]){
     let implementation;
     await page.route(`**/board-${name}-implementation.mjs`,route=>{
       assert.ok(implementation,"Implementation must be fetched before its decorator imports it.");
@@ -118,6 +118,9 @@ async function instrument(page,manualOnly) {
           const sources=hit?[]:[...new Set([...result.unitSearch.values(),...result.cueSearch.values()].flat())];
           __boardPerformance.index.push({ms,hit,...(hit?{}:{search_characters:sources.reduce((sum,text)=>sum+text.length,0)})});return result;
         };}
+      `:name==="review"?`
+        import {buildReviewProjection as build} from './board-review-implementation.mjs';
+        export function buildReviewProjection(...args){const start=performance.now();try{return build(...args);}finally{__boardPerformance.review.push(performance.now()-start);}}
       `:`
         import {createCueSheet as create} from './board-cues-implementation.mjs';
         export function createCueSheet(options){const sheet=create(options);return {...sheet,render(context){
@@ -215,10 +218,12 @@ try{
             await page.locator("#search").fill("CAFE unit-2047");
             assert.equal(await page.locator(".unit-card").count(),1,"Search terms can match shared transcript and local item fields together.");
           }
+          for(const filter of ["missing","candidates","observations","all"])await page.locator("#review-filter").selectOption(filter);
           const current=await page.evaluate(()=>structuredClone(__boardPerformance));
           assert.equal(current.metadata.filter(m=>m.status===200).length,1,"Unchanged observations transfer their JSON body only once.");
           assert.ok(current.metadata.filter(m=>m.status===304).length>=6,"Every unchanged manual refresh is body-free.");
           assert.equal(current.index.filter(i=>!i.hit).length,1,"Unchanged observations reuse their language index.");
+          assert.equal(current.review.length,1,"Unchanged refreshes, queue mounting and search reuse the review projection.");
           if(longText)assert.ok(initial.index.filter(i=>!i.hit).every(i=>i.search_characters<=Buffer.byteLength(raw)),"Shared transcript search sources stay within this fixture's manifest-byte budget.");
           assert.deepEqual(errors,[]);
           const changed=[];
@@ -257,6 +262,7 @@ try{
         first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),marker_buttons:summary(runs.map(r=>r.marker_buttons)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),opened_overview_buttons:summary(runs.map(r=>r.overview_buttons)),opened_overview_nodes:summary(runs.map(r=>r.overview_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
         metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),full_metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.filter(m=>m.status===200).map(m=>m.bytes))),not_modified_responses:summary(runs.map(r=>r.current.metadata.filter(m=>m.status===304).length)),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
         initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),search_characters:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.search_characters))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),
+        review_projection_ms:summary(runs.flatMap(r=>r.initial.review)),review_projection_builds:summary(runs.map(r=>r.current.review.length)),
         initial_cues_ms:summary(runs.flatMap(r=>r.initial.cues)),first_reveal_cues_ms:summary(runs.map(r=>r.current.cues[0])),subsequent_cues_ms:summary(runs.flatMap(r=>r.current.cues.slice(1))),hidden_refresh_ms:summary(runs.flatMap(r=>r.hidden_refresh_ms)),mounted_refresh_ms:summary(runs.flatMap(r=>r.mounted_refresh_ms)),search_ms:summary(runs.map(r=>r.search_ms)),changed_observation_ms:summary(runs.flatMap(r=>r.changed.map(c=>c.ms))),changed_observation_bytes:summary(runs.flatMap(r=>r.changed.map(c=>c.bytes)))};
       reports.push(report);console.log(JSON.stringify(report));
     }finally{await stopHost(host);}
