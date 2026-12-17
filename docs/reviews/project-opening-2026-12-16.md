@@ -363,3 +363,54 @@ The earlier `codex review --uncommitted` attempt failed with `model_not_found`;
 it was not retried and no automated clean-review result is claimed. Private
 screenshots and metrics remain in ignored `.local` artifacts. This change is
 local component qualification, with no upstream integration or publication.
+
+## Native-limit profiling and deferred cue mounting — 2026-12-17
+
+Added `npm run test:performance` with two native-admitted synthetic profiles:
+64 scenes / 2,048 units with four shared bilingual cues, and the same unit count
+with 2,048 monolingual cues. Each board passes the actual native `check` and
+hosting commands. Metadata is not intercepted. Explicit fixture bindings reuse
+synthetic artwork and test tones; artificial one-sample spans probe viewer costs,
+not film assembly or creative timing. Five fresh contexts per profile record
+median, nearest-rank p95, maximum and sample count. Host/OS caches may warm.
+
+Test-only decorators wrap the actual embedded index and cue APIs. A fetch
+decorator separates body reading and JSON parsing using `text()`/`JSON.parse()`;
+its instrumented costs are not an unmodified `response.json()` measurement.
+There are no shipped timing globals or debug controls. The harness asserts
+structural budgets: 60 initial cards, no never-opened cue DOM, at most two initial
+preview requests, zero extra preview requests on unchanged manual refreshes
+before/after cue mounting, and reuse of the language index. It measures first
+usable view, decoded metadata bytes, headers/body/parse, indexing, cue reveal,
+subsequent rendering, hidden/mounted refresh and filtered search separately.
+
+Profiling exposed eager construction of the hidden cue sheet. It now mounts only
+on first reveal with the current language/index/filters. Once mounted, it still
+reconciles while hidden, retaining existing audition playback and exact retirement
+checks. The 2,048-cue profile's initial DOM fell from 17,604 nodes in the preceding
+five-run baseline to 1,220 in all five final runs. First opening still creates
+17,604 total nodes; its final median synchronous cost was 19.8 ms, with 19.5 ms
+inside cue rendering. This defers work rather than claiming bounded mounted cues.
+Overall navigation timings varied between batches, so no end-to-end speedup is
+claimed. The shared-cue profile retains its large selected marker strip.
+
+Final medians: initial index construction 11.8 ms (shared) / 15.8 ms (many cues);
+cached access rounds to 0 ms at browser timer resolution. Unchanged observations
+still carry 1,482,976 / 2,084,243 decoded metadata bytes. These diagnostic values
+point to conditional observation transport as the next architectural target.
+They are Windows/Edge synthetic evidence, not production latency guarantees,
+native custody qualification or macOS/Linux execution evidence. Numeric reports
+remain under ignored `.local` artifacts without URLs, paths or source text.
+
+Editor lens: direct recording references and overview navigation can reveal an
+unmounted cue sheet; selected clocks and asset choices are preserved. Platform/
+audience lens: first reveal respects current filters and opposite-language
+recording imports, including focus and paused playback. Rights/provenance lens:
+deferred DOM introduces no new asset resolution, authority or execution behavior.
+The roles are review lenses, not human approvals.
+
+Qualification: rebuilt Windows host, 16 Node checks, the expanded Edge interaction
+suite and both five-run native performance profiles pass. Syntax and diff checks
+pass. Manual closeout review found no actionable findings. The earlier
+`codex review --uncommitted` CLI failure (`model_not_found`) remains; it was not
+retried and no automated clean-review result is claimed.

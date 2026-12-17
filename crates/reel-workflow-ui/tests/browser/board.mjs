@@ -62,6 +62,13 @@ try {
   await page.waitForFunction(()=>[...document.querySelectorAll("#storyboard img")].some(i=>i.naturalWidth===640));
   await page.waitForFunction(()=>document.getElementById("audio").readyState>=1);
   assert.equal(await page.locator("#audio").evaluate(a=>a.paused),true);
+  assert.equal(await page.locator(".cue-group").count(),0,"Never-opened cue sheet stays unmounted.");
+  // First reveal uses the current filters, not an eagerly captured initial view.
+  await page.locator("#search").fill("CAFE");
+  assert.equal(await page.locator(".cue-group").count(),0);
+  await page.locator("#cue-tab").click();
+  assert.equal(await page.locator("#cue-sheet > .cue-group:not([hidden])").count(),1);
+  await page.locator("#clear-search").click();await page.locator("#story-tab").click();
   await page.locator("#review-filter").selectOption("candidates");
   assert.equal(await page.locator("#start-review").isDisabled(),true);
   assert.equal(await page.locator("#attention-items .attention-item").count(),0);
@@ -304,16 +311,16 @@ try {
     await page.locator("#audio").evaluate(a=>a.pause());
     await page.setViewportSize({width:1440,height:1100});
   }
-  const pasteReference=async reference=>{
-    await page.locator("#open-reference").click();
-    await page.locator("#reference-input").fill(typeof reference==="string"?reference:JSON.stringify(reference));
+  const pasteReference=async(reference,viewer=page)=>{
+    await viewer.locator("#open-reference").click();
+    await viewer.locator("#reference-input").fill(typeof reference==="string"?reference:JSON.stringify(reference));
     // Native dialog.open becomes false before its queued close handler applies
     // navigation. Wait for that handler, not just the attribute, on success.
-    await page.locator("#reference-dialog").evaluate(dialog=>{
+    await viewer.locator("#reference-dialog").evaluate(dialog=>{
       dialog.__referenceClosed=new Promise(resolve=>dialog.addEventListener("close",()=>resolve(),{once:true}));
     });
-    await page.locator("#apply-reference").click();
-    await page.locator("#reference-dialog").evaluate(dialog=>dialog.open?undefined:dialog.__referenceClosed);
+    await viewer.locator("#apply-reference").click();
+    await viewer.locator("#reference-dialog").evaluate(dialog=>dialog.open?undefined:dialog.__referenceClosed);
   };
   await page.locator("#language").selectOption("es");
   await page.locator("#scenes").getByRole("button",{name:"02 · Afterglow"}).click();
@@ -401,6 +408,17 @@ try {
   assert.equal(selectedReference.schema,"reel.workflow-cue-reference.v1");
   assert.equal(selectedReference.selected_context.samples,144000);
   assert.equal(selectedReference.recording.designation,"selected");
+  const coldCuePage=await browser.newPage();coldCuePage.on("pageerror",error=>errors.push(error.message));
+  await coldCuePage.goto(url);await coldCuePage.locator("#open-reference:enabled").waitFor();
+  await coldCuePage.locator("#language").selectOption("en");
+  assert.equal(await coldCuePage.locator(".cue-group").count(),0);
+  await pasteReference(selectedReference,coldCuePage);
+  assert.equal(await coldCuePage.locator("#language").inputValue(),"es");
+  assert.equal(await coldCuePage.locator("#cue-sheet").isVisible(),true);
+  assert.equal(await coldCuePage.locator("#cue-sheet .cue-group:not([hidden])").count(),2);
+  assert.equal(await coldCuePage.evaluate(()=>document.activeElement?.textContent),"Copy selected take reference");
+  assert.equal(await coldCuePage.locator("#audio").evaluate(audio=>audio.paused),true);
+  await coldCuePage.close();
   let auditionReference;
   if(process.platform==="win32"){
     execFileSync(example,["return-audition",root]);

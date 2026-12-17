@@ -46,6 +46,12 @@ playback. Selected-context changes refresh audition references independently of
 the audition's media clock. The selected dock resets and pauses when its exact
 take, clock or preview changes, even when the preview URL stays the same.
 
+The UI defers the never-opened cue sheet's DOM until its first reveal. First
+reveal resolves the current language index and filters, including direct imported
+recording references. After mounting, it continues reconciling on observations
+and filter changes even while hidden. Deferral never suspends the retirement
+checks of an existing audition or replaces its playback element.
+
 Search and scene scope hide existing groups without detaching their players.
 The audition banner remains available across tabs and filters, with Show and
 Pause/Resume controls. A language change or removed/changed/ambiguous audition
@@ -120,11 +126,13 @@ focused qualification before broadening it.
 Observation coalescing, stable headers and globally bounded storyboard paging
 are implemented above. Remaining priorities:
 
-1. **Measure remaining metadata work.** Profile full observation transfer,
-   language-index construction and cue-sheet rendering at admitted native limits.
-   Establish repeatable latency and preview-request budgets before choosing
-   further caching or windowing. Browser paging alone does not establish
-   episode-scale qualification.
+1. **Reduce unchanged observation transport.** The repeatable native-admitted
+   benchmark now measures metadata, indexes, cue rendering and preview requests.
+   Two 2,048-unit fixtures transfer about 1.5–2.1 MB per unchanged observation.
+   Investigate conditional metadata responses while preserving journal reads,
+   pin/revision ordering, error recovery and explicit preview retries. Measure
+   mounted cue-sheet work before choosing further windowing. Browser paging and
+   deferred cue mounting alone do not establish episode-scale qualification.
 2. **Share view capabilities across formats.** Keep exact assets, candidates,
    source context and observations common. Add format adapters for presentation
    labels, target navigation and media controls only where actual behavior
@@ -148,3 +156,15 @@ Rust transport tests check capability scoping and JavaScript MIME types for the
 new modules. Browser checks retain responsibility for playback, dialogs, focus,
 clipboard, real returned media and desktop/narrow layouts. Windows execution
 does not qualify the Unix-only snapshot transport tests.
+
+The optional `npm run test:performance` browser command admits synthetic boards
+through the native `check` and hosting commands, without intercepted metadata.
+Five fresh contexts per profile measure 2,048 units with shared bilingual cues
+or 2,048 monolingual cues. Test-only decorators time the host's actual embedded
+index and cue APIs; a fetch decorator separates body reading and JSON parsing.
+No timing globals ship in the application. Deterministic budgets cover 60 cards,
+zero never-opened cue groups, index reuse and no repeat preview requests on
+unchanged refreshes. Timings are diagnostics, with median, nearest-rank p95 and
+maximum recorded separately. Native declaration admission is established for
+these synthetic fixtures; real project assembly, native asset custody and other
+platforms still require their own qualification.

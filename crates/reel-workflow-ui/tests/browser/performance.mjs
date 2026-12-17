@@ -1,0 +1,182 @@
+// Native-admitted synthetic fixtures; no provider calls or project writes.
+import assert from "node:assert/strict";
+import {spawn, execFileSync} from "node:child_process";
+import {mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import {createHash} from "node:crypto";
+import {createInterface} from "node:readline";
+import {chromium} from "playwright";
+
+const binary=path.resolve(process.env.REEL_BOARD_BINARY ?? "../../../../target/workflow-ui/debug/reel-workflow-ui"+(process.platform==="win32"?".exe":""));
+const example=path.join(path.dirname(binary),"examples","synthetic"+(process.platform==="win32"?".exe":""));
+const iterations=Number(process.env.REEL_BENCHMARK_RUNS ?? 5);
+assert.ok(Number.isInteger(iterations)&&iterations>=3&&iterations<=20,"Use 3–20 benchmark runs.");
+const temporary=mkdtempSync(path.join(tmpdir(),"reel-board-performance-"));
+const artifacts=process.env.REEL_QA_ARTIFACTS;
+let browser;
+const reports=[];
+
+function fixture(template,manyCues) {
+  const board=structuredClone(template);
+  board.title=manyCues?"Synthetic 2,048-cue board":"Synthetic shared-cue board";
+  board.tasks={};board.approvals=[];
+  if(manyCues)board.languages=board.languages.slice(0,1);
+  board.scenes=Array.from({length:64},(_,i)=>({id:`scene-${i}`,title:`Scene ${i}`}));
+  board.units=[];board.cues=[];
+  const picture=template.units[0].versions.filter(v=>v.designation==="selected");
+  const cues=new Map();
+  for(let i=0;i<2048;i++){
+    const semantic=`event-${i}`,spans=[];
+    for(const language of board.languages){
+      const id=`cue-${manyCues?i:Math.floor(i/1024)}`,key=`${language.id}/${id}`;
+      let cue=cues.get(key);
+      if(!cue){
+        cue={...structuredClone(template.cues.find(c=>c.language===language.id)),id,semantic_id:id,title:`Synthetic ${key}`,markers:[]};
+        cues.set(key,cue);board.cues.push(cue);
+      }
+      const sample=manyCues?0:i%1024;
+      cue.markers.push({semantic_id:semantic,word:`Marker ${i}`,sample});
+      spans.push({language:language.id,cue_id:id,start_sample:sample,end_sample:sample+1});
+    }
+    board.units.push({id:`unit-${i}`,story_id:`story-${Math.floor(i/32)}`,display_id:`C${i}`,semantic_id:semantic,scene_id:`scene-${Math.floor(i/32)}`,title:`Synthetic item ${i}`,versions:structuredClone(picture),spans});
+  }
+  return board;
+}
+
+async function startHost(boardPath,pin) {
+  const host=spawn(binary,[process.platform==="win32"?"serve":"serve-snapshot",boardPath,pin,"--max-seconds","300"],{stdio:["ignore","pipe","pipe"]});
+  try{
+    const url=await new Promise((resolve,reject)=>{
+      const lines=createInterface({input:host.stdout});
+      const timer=setTimeout(()=>reject(new Error("Performance host startup timeout")),15000);
+      const finish=(error,url)=>{clearTimeout(timer);lines.close();error?reject(error):resolve(url);};
+      lines.once("line",line=>{try{finish(null,JSON.parse(line).url);}catch{finish(new Error("Invalid host startup"));}});
+      host.once("exit",()=>finish(new Error("Performance host exited")));
+      host.once("error",()=>finish(new Error("Build the board binary and synthetic example first.")));
+    });
+    return {host,url};
+  }catch(error){await stopHost(host);throw error;}
+}
+async function stopHost(host) {
+  if(host.pid&&host.exitCode===null){const exited=new Promise(resolve=>host.once("exit",resolve));host.kill();await exited;}
+}
+
+// Test-only decorators measure the actual embedded modules through their public
+// API. The implementation body is fetched from the host, never rewritten. No
+// performance globals or logging are added to the shipped application.
+async function instrument(page) {
+  await page.addInitScript(()=>{
+    globalThis.__boardPerformance={index:[],cues:[],metadata:[]};
+    const fetchOriginal=globalThis.fetch;
+    globalThis.fetch=async(...args)=>{
+      const start=performance.now(),response=await fetchOriginal(...args);
+      if(String(args[0])!=="state.json")return response;
+      const headers=performance.now();
+      response.json=async()=>{
+        const readStart=performance.now(),text=await response.text(),parseStart=performance.now();
+        const value=JSON.parse(text);
+        __boardPerformance.metadata.push({headers_ms:headers-start,body_ms:parseStart-readStart,parse_ms:performance.now()-parseStart,bytes:new TextEncoder().encode(text).length});
+        return value;
+      };
+      return response;
+    };
+  });
+  for(const name of ["index","cues"]){
+    let implementation;
+    await page.route(`**/board-${name}-implementation.mjs`,route=>{
+      assert.ok(implementation,"Implementation must be fetched before its decorator imports it.");
+      return route.fulfill({body:implementation,contentType:"application/javascript"});
+    });
+    await page.route(`**/board-${name}.mjs`,async route=>{
+      const response=await route.fetch();assert.equal(response.status(),200);
+      implementation=await response.text();
+      const body=name==="index"?`
+        export * from './board-index-implementation.mjs';
+        import {createViewIndexCache as create} from './board-index-implementation.mjs';
+        export function createViewIndexCache(){const get=create(),seen=new WeakSet();return (...args)=>{
+          const start=performance.now(),result=get(...args),hit=seen.has(result);seen.add(result);
+          __boardPerformance.index.push({ms:performance.now()-start,hit});return result;
+        };}
+      `:`
+        import {createCueSheet as create} from './board-cues-implementation.mjs';
+        export function createCueSheet(options){const sheet=create(options);return {...sheet,render(context){
+          const start=performance.now();try{return sheet.render(context);}finally{__boardPerformance.cues.push(performance.now()-start);}
+        }};}
+      `;
+      await route.fulfill({body,contentType:"application/javascript"});
+    });
+  }
+}
+
+const summary=values=>{
+  const sorted=[...values].sort((a,b)=>a-b);
+  return {samples:sorted.length,median:sorted[Math.floor(sorted.length/2)],p95:sorted[Math.ceil(sorted.length*.95)-1],max:sorted.at(-1)};
+};
+const paint=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+try{
+  execFileSync(example,["create",path.join(temporary,"sample")]);
+  const template=JSON.parse(readFileSync(path.join(temporary,"sample","board.json")));
+  browser=await chromium.launch({headless:true,...(process.env.REEL_BROWSER_PATH?{executablePath:process.env.REEL_BROWSER_PATH}:{})});
+  for(const manyCues of [false,true]){
+    const board=fixture(template,manyCues),raw=JSON.stringify(board),pin=createHash("sha256").update(raw).digest("hex");
+    const boardPath=path.join(temporary,"benchmark.json");writeFileSync(boardPath,raw);
+    // Admission uses the native validator, not intercepted state responses.
+    execFileSync(binary,["check",boardPath,pin]);
+    const {host,url}=await startHost(boardPath,pin),runs=[];
+    try{
+      for(let run=0;run<iterations;run++){
+        const context=await browser.newContext({viewport:{width:1440,height:1100},reducedMotion:"reduce"});
+        try{
+          const page=await context.newPage(),errors=[];let previews=0;
+          page.on("pageerror",error=>errors.push(error.message));
+          page.on("request",request=>{if(new URL(request.url()).pathname.includes("/media/"))previews++;});
+          await instrument(page);
+          const start=performance.now();await page.goto(url);
+          await page.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
+          await paint(page);const usable=performance.now()-start;
+          assert.equal(await page.locator(".unit-card").count(),60);
+          assert.equal(await page.locator(".cue-group").count(),0,"Never-opened cues must not allocate DOM.");
+          await page.waitForFunction(()=>document.querySelector("#storyboard img")?.complete&&document.getElementById("audio").readyState>=1);
+          const initial=await page.evaluate(()=>structuredClone(__boardPerformance));
+          const nodes=await page.locator("body *").count(),before=previews;
+          assert.ok(before<=2,"One shared picture and the selected audio are the only initial preview requests.");
+          const refreshTimes=async()=>{
+            const times=[];
+            for(let i=0;i<3;i++){
+              const start=performance.now();await page.locator("#refresh").evaluate(button=>button.click());
+              await page.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
+              times.push(performance.now()-start);
+            }
+            return times;
+          };
+          const hiddenRefresh=await refreshTimes();
+          await paint(page);const repeatedPreviews=previews-before;
+          assert.equal(repeatedPreviews,0,"Unchanged refresh must not request previews again.");
+          assert.equal(await page.locator(".cue-group").count(),0);
+          const reveal=await page.locator("#cue-tab").evaluate(button=>{const start=performance.now();button.click();return performance.now()-start;});
+          assert.equal(await page.locator(".cue-group").count(),manyCues?2048:2);
+          const revealedNodes=await page.locator("body *").count();
+          const mountedRefresh=await refreshTimes();
+          assert.equal(previews,before,"Mounted refresh must not reload unchanged previews either.");
+          const search=await page.evaluate(()=>{
+            const input=document.getElementById("search"),start=performance.now();
+            input.value="unit-2047";input.dispatchEvent(new Event("input"));return performance.now()-start;
+          });
+          assert.equal(await page.locator(".unit-card").count(),1);
+          const current=await page.evaluate(()=>structuredClone(__boardPerformance));
+          assert.equal(current.index.filter(i=>!i.hit).length,1,"Unchanged observations reuse their language index.");
+          assert.deepEqual(errors,[]);
+          runs.push({usable_ms:usable,nodes,revealed_nodes:revealedNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current});
+        }finally{await context.close();}
+      }
+      const report={profile:manyCues?"2048-cues":"shared-cues",units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
+        first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
+        metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
+        initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),
+        initial_cues_ms:summary(runs.flatMap(r=>r.initial.cues)),first_reveal_cues_ms:summary(runs.map(r=>r.current.cues[0])),subsequent_cues_ms:summary(runs.flatMap(r=>r.current.cues.slice(1))),hidden_refresh_ms:summary(runs.flatMap(r=>r.hidden_refresh_ms)),mounted_refresh_ms:summary(runs.flatMap(r=>r.mounted_refresh_ms)),search_ms:summary(runs.map(r=>r.search_ms))};
+      reports.push(report);console.log(JSON.stringify(report));
+    }finally{await stopHost(host);}
+  }
+  if(artifacts){mkdirSync(artifacts,{recursive:true});writeFileSync(path.join(artifacts,"native-board-performance.json"),JSON.stringify({schema:"reel.synthetic-board-performance.v1",platform:process.platform,browser:browser.version(),reports},null,2));}
+}finally{await browser?.close();rmSync(temporary,{recursive:true,force:true,maxRetries:5,retryDelay:200});}

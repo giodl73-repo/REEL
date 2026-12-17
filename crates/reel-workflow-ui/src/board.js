@@ -342,7 +342,13 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
     onSelect:id=>{setCue(id);audio.scrollIntoView({block:"center",behavior:"smooth"});},
     onReveal:()=>{$("search").value="";state.query=[];state.scene=null;render();showTab(true);$("cue-tab").focus({preventScroll:true});},
   });
-  function renderCues(){cueSheet.render({data:state.data,pin:state.board,index:state.index,visible:filteredCues()});}
+  let cuesMounted=false;
+  function renderCues(){
+    // Defer never-opened cue DOM. Once mounted, reconcile even while hidden so
+    // exact audition retirement and persistent playback remain independent of tabs.
+    if(!cuesMounted&&$("cue-sheet").hidden)return;
+    cuesMounted=true;cueSheet.render({data:state.data,pin:state.board,index:state.index,visible:filteredCues()});
+  }
   function renderTasks(){
     const root=$("tasks"),desired=[],keys=new Set();
     for(const [id,task] of Object.entries(state.data.tasks)){
@@ -367,6 +373,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
     $("story-tab").tabIndex=cues?-1:0;$("cue-tab").tabIndex=cues?0:-1;
     $("scene-controls").hidden=cues;
     $("board-pages").hidden=cues||!state.data||$("board-next").disabled&&$("board-previous").disabled;
+    if(cues&&!cuesMounted&&state.data){indexView();renderCues();}
   }
   function renderReviewNavigation() {
     $("review-navigation").hidden=!review;

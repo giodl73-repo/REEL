@@ -2,6 +2,6 @@
   "name": "reel-production-board-checks",
   "private": true,
   "type": "module",
-  "scripts": { "test": "npm run test:model && node board.mjs", "test:model": "node --test ../board-model.test.mjs ../board-observer.test.mjs" },
+  "scripts": { "test": "npm run test:model && node board.mjs", "test:model": "node --test ../board-model.test.mjs ../board-observer.test.mjs", "test:performance": "node performance.mjs" },
   "devDependencies": { "playwright": "1.66.0" }
 }

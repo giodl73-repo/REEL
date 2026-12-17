@@ -133,3 +133,43 @@ local history. Default tests have no history dependency. Do not use a moving
 `HEAD` as this baseline. With `REEL_QA_ARTIFACTS`, the suite saves
 `large-board-metrics.json` and `large-board-mobile.png`. Elapsed times are single
 synthetic runs, not production latency guarantees.
+
+## Native-admitted performance checks
+
+After rebuilding the binary and synthetic example, run `npm run test:performance`
+from this directory. `REEL_BROWSER_PATH`, `REEL_BOARD_BINARY` and
+`REEL_QA_ARTIFACTS` have the same meanings as above. `REEL_BENCHMARK_RUNS` chooses
+3–20 fresh browser contexts per profile (default 5). No Git history is required.
+Saved output is `native-board-performance.json`; it contains numeric summaries,
+profile labels, browser version and platform, without capability URLs or paths.
+
+Both profiles pass the native `check` command and use real metadata and preview
+routes: 64 scenes and 2,048 units, with either four shared bilingual cues or
+2,048 monolingual cues. They reuse explicitly declared synthetic picture/tone
+assets, with artificial one-sample unit spans and marker words. This probes viewer
+costs, not creative timing, complete film assembly or native custody. Fixtures
+and hosts are removed at exit. No providers, uploads or existing projects run.
+
+The harness decorates public APIs of the actual embedded index/cue modules in
+the test browser, without rewriting their implementation. A fetch decorator uses
+`response.text()` and `JSON.parse()` to separate body-read and parse costs.
+These are instrumented diagnostic timings, not unmodified `response.json()`
+measurements. Initial navigation runs through two animation frames; refresh
+latencies include browser automation and observation completion. Browser contexts
+are fresh but the host and OS caches can warm. Automatic polling remains enabled.
+
+Reports separate first usable view, initial and revealed DOM, metadata decoded
+body bytes, headers/body/parse costs, cold/cached index access, first cue reveal,
+subsequent cue renders, hidden/mounted refresh and filtered search. Each profile
+samples three manual refreshes before first opening and three after. Median,
+nearest-rank p95 and maximum include sample counts; five-run p95 is the maximum,
+not an estimate of production tail latency. Wall-clock values are reported rather
+than used as noisy CI limits.
+
+Structural budgets are enforced: exactly 60 initial cards, no cue-group DOM
+before opening (including after manual refresh), at most two initial preview
+requests (one shared image and selected audio), zero repeat preview requests on
+unchanged refresh before or after mounting, and one language-index build.
+First reveal must expose the full declared language cue count. The regular
+browser suite separately checks filtered first reveal and an opposite-language
+recording import before first opening, alongside persistent audition playback.
