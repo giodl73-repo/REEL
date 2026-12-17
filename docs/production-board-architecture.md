@@ -163,6 +163,16 @@ Capability/Host/Origin checks precede either path. Responses remain `no-store`;
 the UI retains one observation in memory, without introducing persistent caching.
 Media integrity checks and their response behavior are unchanged.
 
+Both hosts use one metadata encoder for the sanitized JSON object. It hashes
+the unstamped encoding for the basis, then appends a separately encoded small
+object containing the basis and revision by replacing the closing brace. This
+avoids serializing the full changed observation twice. Existing stamp fields and
+nonobject input are rejected, and the final bound includes both stamps. The
+basis retains its previous definition; JSON member order in the stamped response
+is not an identity contract. The exact final response bytes determine the ETag.
+Windows commits these bytes only after final size validation; snapshot sessions
+use the same encoder for their fixed initial observation.
+
 Watched Windows sessions also reuse the full projection when freshly validated
 inputs match the last successful projection. The key covers sanitized task
 observations and exact retained results/languages, including candidates retained
@@ -245,3 +255,10 @@ repeat preview requests. Timings are diagnostics, with median, nearest-rank p95 
 maximum recorded separately. Native declaration admission is established for
 these synthetic fixtures; real project assembly, native asset custody and other
 platforms still require their own qualification.
+
+The watched profile also times six changed full-response protocol reads per
+context after its UI checks, alternating unexpected journal entries and repair
+within the disposable fixture. Each read follows the throttle interval, verifies
+a new revision, exact ETag and retained candidate, and leaves selected media
+unchanged. These timings include native observation, encoding and loopback body
+transfer, without UI rendering; they are reported separately from browser refresh.

@@ -206,14 +206,39 @@ try{
           assert.equal(current.index.filter(i=>!i.hit).length,1,"Unchanged observations reuse their language index.");
           if(longText)assert.ok(initial.index.filter(i=>!i.hit).every(i=>i.search_characters<=Buffer.byteLength(raw)),"Shared transcript search sources stay within this fixture's manifest-byte budget.");
           assert.deepEqual(errors,[]);
-          runs.push({usable_ms:usable,nodes,marker_buttons:markerButtons,revealed_nodes:revealedNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current});
+          const changed=[];
+          if(watched){
+            // Separate protocol timings from browser rendering. Toggle only
+            // extra entries in this disposable journal; retained exact results
+            // must survive recovery and each read must observe a new revision.
+            const journal=board.tasks["redraw-c002"].journal;
+            let revision=0,tag;
+            for(let i=0;i<6;i++){
+              if(i%2===0){for(const name of ["extra-a","extra-b"])writeFileSync(path.join(journal,name),"unexpected");}
+              else {for(const name of ["extra-a","extra-b"])rmSync(path.join(journal,name));}
+              await new Promise(resolve=>setTimeout(resolve,800));
+              const start=performance.now(),response=await context.request.get(new URL("state.json",url).href,{headers:tag?{"If-None-Match":tag}:{}});
+              const body=await response.body(),elapsed=performance.now()-start;
+              assert.equal(response.status(),200,"Each changed journal observation requires a full response.");
+              tag=response.headers().etag;
+              assert.equal(tag,`"${createHash("sha256").update(body).digest("hex")}"`);
+              const value=JSON.parse(body);
+              assert.ok(value.revision>revision);revision=value.revision;
+              assert.equal(value.tasks["redraw-c002"].state,i%2===0?"needs-recovery":"publishing");
+              assert.equal(value.units[1].versions.length,2);
+              assert.deepEqual(value.units[1].versions[0].asset,board.units[1].versions[0].asset);
+              changed.push({ms:elapsed,bytes:body.length});
+              await response.dispose();
+            }
+          }
+          runs.push({usable_ms:usable,nodes,marker_buttons:markerButtons,revealed_nodes:revealedNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current,changed});
         }finally{await context.close();}
       }
       const report={profile:watched?"watched-shared-cues":longText?"shared-long-text":manyCues?"2048-cues":"shared-cues",journal_watches:Object.keys(board.tasks).length,post_throttle_refresh:watched,automatic_polling:!watched,units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
         first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),marker_buttons:summary(runs.map(r=>r.marker_buttons)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
         metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),full_metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.filter(m=>m.status===200).map(m=>m.bytes))),not_modified_responses:summary(runs.map(r=>r.current.metadata.filter(m=>m.status===304).length)),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
         initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),search_characters:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.search_characters))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),
-        initial_cues_ms:summary(runs.flatMap(r=>r.initial.cues)),first_reveal_cues_ms:summary(runs.map(r=>r.current.cues[0])),subsequent_cues_ms:summary(runs.flatMap(r=>r.current.cues.slice(1))),hidden_refresh_ms:summary(runs.flatMap(r=>r.hidden_refresh_ms)),mounted_refresh_ms:summary(runs.flatMap(r=>r.mounted_refresh_ms)),search_ms:summary(runs.map(r=>r.search_ms))};
+        initial_cues_ms:summary(runs.flatMap(r=>r.initial.cues)),first_reveal_cues_ms:summary(runs.map(r=>r.current.cues[0])),subsequent_cues_ms:summary(runs.flatMap(r=>r.current.cues.slice(1))),hidden_refresh_ms:summary(runs.flatMap(r=>r.hidden_refresh_ms)),mounted_refresh_ms:summary(runs.flatMap(r=>r.mounted_refresh_ms)),search_ms:summary(runs.map(r=>r.search_ms)),changed_observation_ms:summary(runs.flatMap(r=>r.changed.map(c=>c.ms))),changed_observation_bytes:summary(runs.flatMap(r=>r.changed.map(c=>c.bytes)))};
       reports.push(report);console.log(JSON.stringify(report));
     }finally{await stopHost(host);}
   }

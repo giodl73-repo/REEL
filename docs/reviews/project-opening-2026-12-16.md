@@ -653,3 +653,49 @@ was not executed locally. Manual closeout review found no actionable findings.
 The earlier `codex review --uncommitted` CLI `model_not_found` failure was not
 retried; no automated clean-review result is claimed. Private before/after
 artifacts remain under ignored `.local`.
+
+## Single-encoding metadata responses — 2026-12-17
+
+The shared metadata boundary now encodes each sanitized object once, preserving
+those unstamped bytes for the basis hash. It encodes only the small basis/revision
+stamp separately and replaces the original closing brace to append its fields.
+Windows changed observations and Unix snapshot construction use the same helper.
+The basis definition is unchanged; final JSON member order can change, and the
+ETag continues to hash the exact final representation. No mutable source input
+is skipped, and Windows commits response bytes, basis, revision and input reuse
+state only after the final response bound succeeds.
+
+The helper rejects nonobjects and existing stamp keys. Shared unit tests cover
+empty objects, nested/escaped Unicode payloads, exact unstamped hash coverage,
+payload preservation, maximum-width revisions, exactly 8 MiB final responses,
+and rejection one byte over the bound including stamps. Native HTTP tests now
+recompute the basis after removing stamps from initial, returned-candidate,
+recovery and restored responses, alongside exact ETags and conditional framing.
+
+The Windows watched benchmark now reports a separate changed-response protocol
+series after its UI checks: six post-throttle requests per fresh context, toggling
+unexpected entries and repair within its disposable journal. Thirty samples
+require full 200 bodies, strictly increasing revisions, exact digest ETags and
+the retained candidate beside unchanged selected artwork. The timer includes
+native observation, encoding and loopback body transfer through the request
+client; it excludes artificial waits, response assertions/JSON parsing and UI
+rendering. Unchanged UI budgets are evaluated separately before this series.
+
+Against a copy of the preceding committed binary, the changed-response series
+decreases from a 202.3ms median to 158.2ms over 30 samples in five contexts.
+Nearest-rank p95 decreases from 235.8ms to 176.5ms, and maximum from 238.0ms to
+176.7ms. These are local instrumented Windows/Edge diagnostics for one small
+journal and a 2,048-item synthetic board, not production latency guarantees.
+Response sizes vary with task state and revision width; unchanged UI reads still
+transfer their body once per context, followed by six body-free 304s and no
+repeat previews. Full JSON transfer and guarded journal work remain.
+
+Qualification: 15 focused Rust library/board tests pass, including the three
+new shared encoder cases; Clippy with warnings denied, formatting, 18 Node
+checks, the full Edge interaction suite and all four five-run performance
+profiles pass. JavaScript syntax and diff checks pass. The Unix snapshot caller
+uses the helper, but Unix-only host tests were not run on Windows. Manual
+closeout review found no actionable findings. The earlier
+`codex review --uncommitted` CLI `model_not_found` failure was not retried; no
+automated clean-review result is claimed. Private metrics remain ignored under
+`.local`.

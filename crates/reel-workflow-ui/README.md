@@ -71,6 +71,9 @@ After those guarded checks, unchanged task observations and exact retained
 results/languages reuse the previous projection, avoiding full-board serialization
 and hashing. Recovery transitions still change the observation; a failed
 projection never advances the reuse key.
+Changed observations use a shared encoder that serializes the full public object
+once for its basis, then adds bounded revision metadata to those same bytes.
+ETags still hash the exact final response. The snapshot host uses the same path.
 See [architecture and next increments](../../docs/production-board-architecture.md)
 for ownership boundaries, qualification limits and the follow-up sequence.
 
