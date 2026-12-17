@@ -1,3 +1,5 @@
+import {buildReviewProjection} from "./board-review.mjs";
+
 // Derived, language-local query data. Assets and clocks remain board-owned.
 export const BOARD_PAGE_SIZE=60;
 // Native cue markers are ordered by sample. Preserve the last marker at a tie,
@@ -51,6 +53,7 @@ export function buildViewIndex(data,language) {
     index.candidates.get(candidate.cue.id).push(candidate);
   }
   for(const cue of cues)index.cueSearch.set(cue.id,[cueText.get(cue.id),...(cueUnits.get(cue.id)||[]).map(unit=>unitText.get(unit.id)),...(index.candidates.get(cue.id)||[]).map(c=>searchable([c.label]))]);
+  index.review=buildReviewProjection(data,language,units,cues,index.candidates);
   return index;
 }
 

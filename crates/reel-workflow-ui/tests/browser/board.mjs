@@ -1018,6 +1018,9 @@ try {
   await attentionButton.focus();attentionView.units[65].versions[1].label="Updated candidate";await refreshOverview();
   assert.equal(await attentionButton.evaluate(button=>button.isConnected&&button===document.activeElement),true);
   assert.match(await attentionButton.innerText(),/Updated candidate/);
+  await attentionButton.click();
+  assert.match(await overview.locator("#inspector").innerText(),/Updated candidate/);
+  await overview.locator("#exit-review").click();await attentionButton.focus();
   attentionView.units.push(...attentionView.units.splice(65,1));await refreshOverview();
   assert.equal(await attentionButton.evaluate(button=>button.isConnected&&button===document.activeElement),true);
   assert.match(await overview.locator("#attention-page-status").innerText(),/Page 3 of 3/);

@@ -395,7 +395,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
   }
   function openReviewItem(item, control) {
     if(!item)return;
-    review={key:item.key,title:item.title};attentionList.reveal(item.key);item.action();renderReviewNavigation();
+    review={key:item.key,title:item.title};attentionList.reveal(item.key);openAttentionTarget(item);renderReviewNavigation();
     if(control)(control.disabled?$("review-position"):control).focus({preventScroll:true});
   }
   function preserveBoardFocus() {
@@ -434,51 +434,34 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
   }
   const attentionList=createAttentionList({root:$("attention-items"),details:$("attention"),pages:$("attention-pages"),
     onOpen:key=>openReviewItem(attentionItems.find(item=>item.key===key))});
-  function renderOverview() {
-    const data=state.data;
-    const cues=state.index.cues;
-    const visibleUnits=state.index.units;
-    const allVersions=visibleUnits.flatMap(versions);
-    const declared=allVersions.filter(v=>v.preview).length+cues.filter(c=>c.preview).length;
-    $("overview-scope").textContent=`${state.language.toUpperCase()} · All scenes`;
-    $("overview-description").textContent=`${data.scenes.length} scene${data.scenes.length===1?"":"s"} · ${declared} preview declaration${declared===1?"":"s"} · ${data.observation_mode==="snapshot"?"Snapshot; journals are not observed":"Live journal observations"}. Media loads when viewed.`;
-    const allItems=[];
-    const add=(key,title,reason,kinds,action,unitId=null)=>allItems.push({key,title,reason,kinds,action,unitId});
-    const openUnit=(unit,version)=>{
+  function openAttentionTarget(item) {
+    if(item.kind==="unit"||item.kind==="version"){
+      const unit=state.index.unitById.get(item.unitId);if(!unit)return;
+      const version=item.kind==="version"?versions(unit).find(value=>value.id===item.versionId):undefined;
+      if(item.kind==="version"&&!version)return;
       $("search").value="";state.query=[];state.collapsed.delete(unit.scene_id);
       state.scene=unit.scene_id;if(version)state.versions.set(unit.id,version.id);
       state.unit=unit.id;state.pageTarget=unit.id;showTab(false);render();selectUnit(unit);
       const title=[...$("storyboard").querySelectorAll(".unit-card")].find(card=>card.dataset.unit===unit.id)?.querySelector(".card-title");
       title?.focus();title?.scrollIntoView({block:"center"});
-    };
-    for(const unit of visibleUnits){
-      const list=versions(unit);
-      if(!list.length)add(`unit:${unit.id}`,unit.display_id,"No version in this language",["missing"],()=>openUnit(unit),unit.id);
-      for(const version of list){
-        const reasons=[],kinds=[];
-        if(version.designation==="candidate"){reasons.push("Unselected candidate");kinds.push("candidates");}
-        if(!version.preview){reasons.push("No preview declared");kinds.push("missing");}
-        if(reasons.length)add(`version:${unit.id}:${version.id}`,`${unit.display_id} · ${version.label}`,reasons.join(" · "),kinds,()=>openUnit(unit,version),unit.id);
-      }
-    }
-    for(const cue of cues){
-      const candidates=(state.index.candidates.get(cue.id)||[]).length;
-      const reasons=[],kinds=[];if(!cue.preview){reasons.push("No selected recording preview declared");kinds.push("missing");}
-      if(candidates){reasons.push(`${candidates} unselected recording${candidates===1?"":"s"}`);kinds.push("candidates");}
-      if(reasons.length)add(`cue:${cue.id}`,cue.title,reasons.join(" · "),kinds,()=>{$("search").value="";state.query=[];state.scene=null;render();showTab(true);cueSheet.reveal(cue.id);setCue(cue.id);audio.focus();audio.scrollIntoView({block:"center"});});
-    }
-    for(const [id,task] of Object.entries(data.tasks)){
-      if(["updating","needs-recovery","unavailable"].includes(task.state))add(`task:${id}`,id,task.label,["observations"],()=>{
-        const row=[...$("tasks").children].find(r=>r.querySelector("strong")?.textContent===id);
+    }else if(item.kind==="cue"){
+      const cue=state.index.cueById.get(item.cueId);if(!cue)return;
+      $("search").value="";state.query=[];state.scene=null;render();showTab(true);cueSheet.reveal(cue.id);setCue(cue.id);audio.focus();audio.scrollIntoView({block:"center"});
+    }else if(item.kind==="task"){
+        const row=taskRows.get(item.taskId)?.row;
         if(row){row.tabIndex=-1;row.focus();row.scrollIntoView({block:"center"});}
-      });
     }
+  }
+  function renderOverview() {
+    const data=state.data,overview=state.index.review;
+    setText($("overview-scope"),`${state.language.toUpperCase()} · All scenes`);
+    setText($("overview-description"),`${data.scenes.length} scene${data.scenes.length===1?"":"s"} · ${overview.declaredPreviews} preview declaration${overview.declaredPreviews===1?"":"s"} · ${data.observation_mode==="snapshot"?"Snapshot; journals are not observed":"Live journal observations"}. Media loads when viewed.`);
     const filter=$("review-filter").value;
-    attentionItems=allItems.filter(item=>filter==="all"||item.kinds.includes(filter));
+    attentionItems=overview.filters.get(filter)||[];
     attentionList.update(attentionItems,`${state.language}:${filter}`);
     const count=attentionItems.length;
-    $("start-review").disabled=!count;$("start-review").textContent=`Review queue (${count})`;
-    $("attention-summary").textContent=count?`${count} item${count===1?"":"s"} to review${filter==="all"?"":` · ${allItems.length} total`}`:"No items in this review filter";
+    $("start-review").disabled=!count;setText($("start-review"),`Review queue (${count})`);
+    setText($("attention-summary"),count?`${count} item${count===1?"":"s"} to review${filter==="all"?"":` · ${overview.items.length} total`}`:"No items in this review filter");
     renderReviewNavigation();
   }
   function renderHeader() {
@@ -487,7 +470,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
     if(!workspaceParts){workspaceParts={project:document.createTextNode(""),work:node("small")};$("workspace").replaceChildren(workspaceParts.project,workspaceParts.work);}
     for(const [element,value] of [[$("title"),data.title],[$("work-id"),data.work_id],[workspaceParts.project,data.project],[workspaceParts.work,data.work_id],[$("source"),`Source ${data.source_commit.slice(0,10)}`],
       [$("unit-label"),unitName().toUpperCase()+"S"],[$("story-tab"),data.format==="spoken"?"Chapters":data.format==="comic"?"Pages":"Storyboard"],[$("unit-count"),data.units.length],[$("cue-count"),state.index.cues.length],
-      [$("candidate-count"),data.units.flatMap(versions).filter(v=>v.designation==="candidate").length],[$("waiting-count"),Object.values(data.tasks).filter(t=>["waiting","publishing","updating"].includes(t.state)).length],
+      [$("candidate-count"),state.index.review.pictureCandidates],[$("waiting-count"),state.index.review.waiting],
       [$("workflow-note"),data.observation_mode==="snapshot"?"Live journal observations unavailable in this snapshot":"Tasks awaiting a completed observation"]])setText(element,value);
     $("synthetic").hidden=!data.synthetic;
     const options=[],languageIds=new Set();
@@ -554,7 +537,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
   });
   $("review-compare").addEventListener("click",()=>{
     const item=attentionItems.find(item=>item.key===review?.key),unit=item?.unitId&&state.index.unitById.get(item.unitId);
-    if(unit){item.action();openComparison(state.index.unitById.get(unit.id),$("review-compare"));}
+    if(unit){openAttentionTarget(item);openComparison(state.index.unitById.get(unit.id),$("review-compare"));}
   });
   $("exit-review").addEventListener("click",()=>{review=null;renderReviewNavigation();($("start-review").disabled?$("review-filter"):$("start-review")).focus({preventScroll:true});});
   $("search").addEventListener("input",()=>{if(state.data)applySearch();});

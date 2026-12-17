@@ -84,7 +84,7 @@ focus across rerenders and the 360px layout. Intercepted sanitized observations
 add duplicate/removed audition refusal. Source board bytes remain unchanged.
 
 
-`npm test` first runs `npm run test:model`, the 18 DOM-free reference/index and
+`npm test` first runs `npm run test:model`, the 19 DOM-free reference/index and
 observer tests in `../board-model.test.mjs` and `../board-observer.test.mjs`,
 then starts the real-host browser suite. The model
 checks can run independently without building Rust or launching a browser.
@@ -201,6 +201,16 @@ the fixed-board profiles none.
 initial and cue-mounted DOM counts. Unchanged refreshes retain the same first
 review button and still issue no repeat preview requests. These bounds cover
 list DOM; counts and full queue construction continue using all current metadata.
+
+The host-served review module is decorated only in the benchmark browser to
+record `review_projection_ms` and `review_projection_builds`. Each context must
+build exactly one review projection across six unchanged manual refreshes,
+overview/cue mounting, search and cycling all four review filters. These timings
+are included in cold index construction, not an additional render-time stage.
+Model checks cover filter overlap/order, film/comic/spoken presentations,
+language-specific versions, header/overview scope, task states and invalidation.
+The interaction suite opens a retained review button after a new observation
+changes its candidate label, verifying navigation resolves current metadata.
 
 An intercepted 130-item overview fixture checks closed-list deferral alongside
 full queue startup, 60-button pages, clock preservation while paging, queue

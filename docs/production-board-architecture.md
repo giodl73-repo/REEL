@@ -13,6 +13,7 @@ engine, execution API or registration contract.
 | Windows host / Unix snapshot host | Scoped transport and sanitized observations | Explicit embedded resources and guarded media access |
 | `board-references.mjs` | Picture, comparison and recording reference construction/resolution | Explicit `{data, pin, language}` context; no browser state, DOM or I/O |
 | `board-index.mjs` | Language-local joins, search fields and derived indexes | Sanitized board metadata; no media reads or project writes |
+| `board-review.mjs` | Review target descriptors, filter arrays and summary counts | Current language-local index inputs; no callbacks, DOM or I/O |
 | `board-observer.mjs` | Serialized refresh scheduling and observation acceptance | Poll/manual intents and pinned metadata; no DOM, media reads or project writes |
 | `board-cues.mjs` | Persistent cue rows, audition players and playback controls | Explicit current query data, selected-audio pause boundary and view callbacks |
 | `board-markers.mjs` | Selected-cue marker pages, current-marker reveal and marker focus | Current cue metadata, selected sample position and an explicit seek callback; no player lifecycle or I/O |
@@ -65,6 +66,19 @@ an item, seeks or plays media. Button clicks pass only their key to the UI, whic
 resolves the latest current action. Exact selected/candidate rules and review
 decision authority are unchanged. Metadata/queue computation remains complete;
 this bounds list DOM, not all observation or overview work.
+
+Review descriptors and their four filter arrays are built inside the current
+language index, once per board pin/basis/language. Header candidate/workflow
+counts and overview preview counts share that projection. Unchanged refreshes,
+search, list mounting and filter changes reuse the projection; a changed basis
+or pin evicts it together with the other derived queries. Counts retain their
+existing scopes: header candidates include all declared units in the active
+language, while overview items follow the language-local unit/span view.
+
+Descriptors carry unit/version/cue/task IDs and display metadata, with no action
+closures over an earlier observation. The UI resolves current IDs when opening
+or comparing an item. Candidate and missing-preview filters can reference the
+same descriptor without duplicating it or implying selection/approval.
 
 ## Persistent recording playback
 
