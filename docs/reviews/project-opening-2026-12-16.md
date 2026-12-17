@@ -235,3 +235,43 @@ record the next priorities: preserve exact media elements across unrelated
 updates, invalidate/render affected sections, measure and bound large-project
 work, then qualify format adapters and catalogue handoff contracts. This change
 does not claim large-project performance or upstream integration qualification.
+
+
+## Persistent audition playback — 2026-12-17
+
+The cue-sheet DOM now belongs to `board-cues.mjs`, with explicit current query
+context and view/selected-audio callbacks. Stable cue/language/semantic/task/exact
+artifact identities retain existing audition elements and buffers. Display labels
+and artifact property order do not change playback identity. Selected-clock
+context updates refresh copied references independently of audition media.
+The selected dock's identity now also includes exact take, sample clock and
+preview, so a changed subject at the same URL pauses/resets that dock.
+
+Editor lens: actual audition playback survives a real synthetic journal retention
+observation, filtering, scene changes and tab switches with zero additional media
+requests or load events. Hidden groups remain connected, and a visible banner
+provides Show and Pause/Resume controls. Returned audio never drives selected-take
+sample timing. Platform/audience lens: exact rows and copy controls retain focus;
+retirement restores focus to an explained status. Both desktop and 360px banner
+layouts are inspected. Rights/provenance lens: removed, replaced, missing-preview
+or ambiguous identities pause/unload old media and never autoplay replacements.
+A language change retires the previous language's players. Records remain bounded
+to the current language's declared cues/candidates, including previously visible
+filtered rows; removed identities are disposed rather than kept as history.
+
+Qualification includes 9 DOM-free Node tests, the 15 Windows Rust tests,
+formatting, Clippy with warnings denied, JavaScript syntax and the expanded Edge
+suite. Real-host checks use a two-second returned WAV, hold its native journal in
+synthetic pending state, then resume retention while it plays. Intercepted
+sanitized observations separately exercise insertion/reordering, changed labels,
+selected-clock reference refresh, missing previews, changed exact assets,
+ambiguity and same-URL selected-take changes. State-preserving moves use native
+`Element.moveBefore`; older browsers explicitly pause affected active media on
+reorder instead of claiming uninterrupted playback. Unix-only snapshot module
+route tests are extended but not executed on Windows.
+
+Manual closeout review found no actionable issues. The earlier automated
+`codex review --uncommitted` model-not-found failure remains; no automated clean
+review is claimed. These are local playback and component qualifications; broad
+section-level invalidation, large-project windowing and upstream integration
+remain separate increments.

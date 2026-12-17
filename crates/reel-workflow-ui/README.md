@@ -49,11 +49,18 @@ continues to use its original guarded file provider and live observations.
 
 Exact reference rules (`board-references.mjs`) and language query projections
 (`board-index.mjs`) are DOM-free modules with explicit board context. The UI
-owns navigation, rendering and playback. Language indexes are reused within the
+owns navigation and selected playback; `board-cues.mjs` owns persistent cue
+rows and audition players. Language indexes are reused within the
 current board pin/observation basis and discarded together on invalidation.
 Both hosts embed and serve the modules within their existing capability scope.
 See [architecture and next increments](../../docs/production-board-architecture.md)
 for ownership boundaries, qualification limits and the follow-up sequence.
+
+Auditions keep their exact player and playback position through unrelated
+observations, search, scene filters and tab switches. A persistent banner can
+show, pause or resume a hidden audition. Changed/missing/ambiguous recordings and
+language changes pause and unload the old player with an explanation. Replacement
+media stays paused. Selected-take clock changes do not seek an audition.
 
 ## What the board shows
 

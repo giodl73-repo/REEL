@@ -1,4 +1,9 @@
 // Exact private review context over sanitized board metadata. No DOM, I/O or selection writes.
+export const recordingKey=(cue,candidate)=>{
+  const asset=candidate?.asset||cue.selected_take;
+  return JSON.stringify([cue.language,cue.id,cue.semantic_id,candidate?"candidate":"selected",candidate?.task,
+    asset.logical_id,asset.sha256,asset.bytes,asset.media_type]);
+};
 export function referenceValue(unit, version, span, review, target, context) {
   const language = context.language;
   return {

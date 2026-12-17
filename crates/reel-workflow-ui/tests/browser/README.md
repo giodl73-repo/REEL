@@ -90,3 +90,13 @@ checks can run independently without building Rust or launching a browser.
 Language-index caching is checked for language reuse, changed basis/board pin,
 old-observation eviction and rejection of undeclared languages. Browser startup
 loads the shared modules through the host's capability-scoped resource routes.
+
+
+Audition continuity checks retain an actual WAV player through real journal
+retention, search, scene and tab changes, asserting element/position continuity
+and no extra loads or media requests. Hidden playback controls are checked at
+desktop and 360px. Intercepted observations additionally exercise label/property
+order changes, earlier insertions and reordering, selected-context reference
+refresh, missing previews, exact recording replacement and ambiguous identities.
+Retired players are paused, unloaded and detached; replacement players remain
+paused. Changed selected assets at the same preview URL reset the selected dock.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {referenceValue, cueReferenceValue, comparisonReferenceValue, matchReference} from "../src/board-references.mjs";
+import {referenceValue, cueReferenceValue, comparisonReferenceValue, matchReference, recordingKey} from "../src/board-references.mjs";
 import {buildViewIndex, createViewIndexCache} from "../src/board-index.mjs";
 
 const asset=id=>({logical_id:id,sha256:"a".repeat(64),bytes:42,media_type:"audio/wav"});
@@ -20,6 +20,15 @@ function fixture(format="film") {
   return {data,context,unit,cue:cues[0],candidate:data.cue_candidates[0]};
 }
 const resolve=(value,context)=>matchReference(JSON.stringify(value),context);
+test("recording identity ignores presentation and object-key order while retaining exact subjects",()=>{
+  const {cue,candidate}=fixture();
+  const key=recordingKey(cue,candidate);
+  assert.equal(recordingKey({...cue,samples:1,selected_take:asset("changed/selection")},{...candidate,label:"Renamed",asset:Object.fromEntries(Object.entries(candidate.asset).reverse())}),key);
+  assert.notEqual(recordingKey(cue,{...candidate,task:"other"}),key);
+  assert.notEqual(recordingKey(cue,{...candidate,asset:{...candidate.asset,bytes:43}}),key);
+  assert.notEqual(recordingKey({...cue,language:"en"},candidate),key);
+  assert.notEqual(recordingKey(cue),key);
+});
 function freeze(value) {
   if(value&&typeof value==="object"){Object.freeze(value);for(const child of Object.values(value))freeze(child);}
   return value;

@@ -13,7 +13,8 @@ engine, execution API or registration contract.
 | Windows host / Unix snapshot host | Scoped transport and sanitized observations | Explicit embedded resources and guarded media access |
 | `board-references.mjs` | Picture, comparison and recording reference construction/resolution | Explicit `{data, pin, language}` context; no browser state, DOM or I/O |
 | `board-index.mjs` | Language-local joins, search fields and derived indexes | Sanitized board metadata; no media reads or project writes |
-| `board.js` | Navigation, dialogs, clipboard, focus, playback and rendering | Captures current context at the UI boundary; applies resolved targets |
+| `board-cues.mjs` | Persistent cue rows, audition players and playback controls | Explicit current query data, selected-audio pause boundary and view callbacks |
+| `board.js` | Navigation, dialogs, clipboard, focus, selected playback and board rendering | Captures current context at the UI boundary; applies resolved targets |
 
 Reference resolution returns current exact board objects or throws an explained
 error. It never navigates, fetches media, approves, selects or substitutes an
@@ -29,35 +30,53 @@ basis identifies its sanitized observation; a revision counter alone is not a
 content identity. Derived indexes borrow board objects and must be treated as
 read-only. Rendering and reference validation do not mutate those objects.
 
-Both hosts serve the two modules as explicit embedded JavaScript resources under
+Both hosts serve the modules as explicit embedded JavaScript resources under
 the existing session capability. Module paths are fixed in the application,
 with no filesystem or record-authored module resolution. The browser uses native
 ES modules; a bundler or framework is not required.
+
+## Persistent recording playback
+
+`board-cues.mjs` reconciles current-language cue groups and auditions by stable
+cue/language/semantic/task/exact-asset identity. Asset property order and display
+labels do not change that identity. Unrelated observations update row text and
+copy controls in place, retaining player elements, buffered media, position and
+playback. Selected-context changes refresh audition references independently of
+the audition's media clock. The selected dock resets and pauses when its exact
+take, clock or preview changes, even when the preview URL stays the same.
+
+Search and scene scope hide existing groups without detaching their players.
+The audition banner remains available across tabs and filters, with Show and
+Pause/Resume controls. A language change or removed/changed/ambiguous audition
+pauses and unloads its old player and explains the interruption. Restored or
+replacement media starts paused. Retained DOM is limited to cues and auditions
+still declared in the current language; removed identities are disposed, and
+never-visible filtered groups are created only when revealed.
+
+Insertion avoids moving unchanged nodes. Reordering uses `Element.moveBefore`
+when available to preserve media state; on older browsers an affected active
+player is paused with an explanation. This compatibility fallback never
+restarts a recording. The cue component has no selected-clock seek operation.
 
 ## Next architectural increments
 
 These are proposed follow-ups, not implemented guarantees. Deliver each with
 focused qualification before broadening it.
 
-1. **Keep media alive through unrelated observations.** Reconcile cue rows and
-   audition players by cue/language/task/exact-asset identity. Retain player
-   elements and playback only while that identity is unchanged; pause and explain
-   removed or replaced media. Check element identity, current time, focus and
-   request counts through real journal updates, search and scene navigation.
-2. **Update affected sections.** Separate observation acceptance, derived-state
+1. **Update affected sections.** Separate observation acceptance, derived-state
    invalidation and rendering. Compare stable item identities before rebuilding
    cards, inspector, cues or activity; coalesce redundant refreshes. Preserve
    frozen comparisons and reference validation against the latest accepted basis.
-3. **Bound visible work.** Measure large synthetic boards before choosing scene
+2. **Bound visible work.** Measure large synthetic boards before choosing scene
    windowing or paging. Set budgets for rendered nodes, index work, preview
    requests and playback continuity. Preserve accessible navigation to offscreen
    targets and reveal exact imported references. Current collapsed-scene laziness
    does not establish episode-scale qualification.
-4. **Share view capabilities across formats.** Keep exact assets, candidates,
+3. **Share view capabilities across formats.** Keep exact assets, candidates,
    source context and observations common. Add format adapters for presentation
    labels, target navigation and media controls only where actual behavior
    differs. Avoid a speculative universal entity or action schema.
-5. **Qualify catalogue handoff.** Reuse the reference resolver at the local view
+4. **Qualify catalogue handoff.** Reuse the reference resolver at the local view
    boundary when a trusted registration/launch contract exists. Tool enrollment,
    return navigation, public receipts and executable actions require their own
    upstream contracts; pasted private references do not provide them.

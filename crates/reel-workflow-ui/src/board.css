@@ -81,3 +81,8 @@
 #reference-error { font-size: 12px; line-height: 1.6; }
 #reference-error:empty { display: none; }
 @media(max-width: 430px) { #reference-dialog { padding: 14px; } #reference-input { font-size: 16px; } }
+
+.audition-playback { border: 1px solid #6d5e92; border-radius: 8px; padding: 12px; margin: 0 0 16px; background: var(--panel); }
+.audition-playback p { margin: 0 0 8px; font-size: 12px; overflow-wrap: anywhere; }
+.audition-playback > div { display: flex; flex-wrap: wrap; gap: 8px; }
+#audition-context:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }

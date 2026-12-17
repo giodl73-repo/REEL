@@ -1,5 +1,6 @@
-import {referenceValue as buildVersionReference, cueReferenceValue as buildCueReference, comparisonReferenceValue, matchReference as resolveReference} from "./board-references.mjs";
+import {referenceValue as buildVersionReference, recordingKey, comparisonReferenceValue, matchReference as resolveReference} from "./board-references.mjs";
 import {searchable, createViewIndexCache} from "./board-index.mjs";
+import {createCueSheet} from "./board-cues.mjs";
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
@@ -11,6 +12,7 @@ import {searchable, createViewIndexCache} from "./board-index.mjs";
   let review = null;
   let pendingReference = null;
   let pendingSeek = null;
+  let selectedPlayback = null;
   const node = (tag, cls, text) => {const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const clock = seconds => `${String(Math.floor(seconds/60)).padStart(2,"0")}:${(seconds%60).toFixed(2).padStart(5,"0")}`;
   const versions = unit => unit.versions.filter(v=>!v.language || v.language===state.language);
@@ -101,7 +103,6 @@ import {searchable, createViewIndexCache} from "./board-index.mjs";
   }
   const referenceContext=()=>({data:state.data,pin:state.board,language:state.language});
   const referenceValue=(unit,version,span,review,target,context=referenceContext())=>buildVersionReference(unit,version,span,review,target,context);
-  const cueReferenceValue=(cue,candidate)=>buildCueReference(cue,candidate,referenceContext());
   const matchReference=raw=>resolveReference(raw,referenceContext());
   function copyReference(reference, label, success, accessibleLabel = "Review reference") {
     const text = JSON.stringify(reference, null, 2);
@@ -129,12 +130,6 @@ import {searchable, createViewIndexCache} from "./board-index.mjs";
   }
   function reviewReference(unit, version, span, review, target, context) {
     return copyReference(referenceValue(unit,version,span,review,target,context),target?`Copy reference for ${target}`:"Copy review reference","Review reference copied.");
-  }
-  const recordingKey=(cue,candidate)=>JSON.stringify([cue.language,cue.id,candidate?.task||null,candidate?.asset||cue.selected_take]);
-  function cueReference(cue,candidate) {
-    const control=copyReference(cueReferenceValue(cue,candidate),candidate?"Copy audition reference":"Copy selected take reference","Recording reference copied.","Recording reference");
-    control.dataset.recording=recordingKey(cue,candidate);
-    return control;
   }
   function renderComparisonReference() {
     const snapshot=comparison;
@@ -180,7 +175,7 @@ import {searchable, createViewIndexCache} from "./board-index.mjs";
   function showReference(match) {
     if(match.cue){
       review=null;audio.pause();
-      for(const player of $("cue-sheet").querySelectorAll("audio"))player.pause();
+      cueSheet.pauseAll();
       if(state.language!==match.cue.language)state.cue=null;
       state.language=match.cue.language;state.scene=null;$("search").value="";state.query=[];
       showTab(true);render();setCue(match.cue.id);
@@ -254,56 +249,24 @@ import {searchable, createViewIndexCache} from "./board-index.mjs";
   }
   function setCue(id) {
     const cue=state.index.cueById.get(id);
-    if(!cue){pendingSeek=null;audio.pause();audio.removeAttribute("src");state.cue=null;$("cue-title").textContent="No cue in this language";$("cue-clock").textContent="";$("markers").replaceChildren();return;}
-    const same=state.cue===id && audio.getAttribute("src")===cue.preview;state.cue=id;
-    if(!same){pendingSeek=null;audio.pause();if(cue.preview)audio.src=cue.preview;else audio.removeAttribute("src");}
+    if(!cue){selectedPlayback=null;pendingSeek=null;audio.pause();audio.removeAttribute("src");state.cue=null;$("cue-title").textContent="No cue in this language";$("cue-clock").textContent="";$("markers").replaceChildren();return;}
+    const key=JSON.stringify([recordingKey(cue),cue.sample_rate,cue.samples,cue.preview]);
+    const same=selectedPlayback===key,changed=selectedPlayback!==null&&!same&&state.cue===id;selectedPlayback=key;state.cue=id;
+    if(!same){pendingSeek=null;audio.pause();if(cue.preview)audio.src=cue.preview;else audio.removeAttribute("src");audio.load();}
     $("cue-title").textContent=cue.title;$("cue-clock").textContent=`${cue.language.toUpperCase()} · ${cue.sample_rate.toLocaleString()} Hz · ${cue.samples.toLocaleString()} samples`;
     $("audio-status").textContent=state.data.format==="spoken"?"Edition audio · press Play to listen.":cue.preview?"Selected recording · press Play to listen. Source text and clocks remain unchanged.":"No preview declared for this selected recording.";
+    if(changed&&cue.preview)$("audio-status").textContent="Selected recording or clock changed. Playback paused; no replacement was played.";
     const markers=$("markers");markers.replaceChildren();for(const marker of cue.markers){const button=node("button","marker",marker.word);button.dataset.sample=marker.sample;button.title=marker.semantic_id;button.append(node("time","",clock(marker.sample/cue.sample_rate)));button.addEventListener("click",()=>seekCue(marker.sample));markers.append(button);}highlight();
   }
   function highlight(){const cue=activeCue();if(!cue)return;const sample=Math.floor((audio.currentTime||0)*cue.sample_rate);$("playhead").textContent=clock(audio.currentTime||0);
     for(const card of $("storyboard").querySelectorAll(".unit-card")){const unit=state.index.unitById.get(card.dataset.unit);card.classList.toggle("is-playing",!audio.paused&&unit.spans.some(s=>s.language===state.language&&s.cue_id===cue.id&&sample>=s.start_sample&&sample<s.end_sample));}
     const active=cue.markers.filter(m=>m.sample<=sample).at(-1);for(const button of $("markers").children)button.classList.toggle("active",Number(button.dataset.sample)===active?.sample);
   }
-  function renderCues() {
-    const root = $("cue-sheet");
-    root.replaceChildren();
-    for (const cue of filteredCues()) {
-      const row = node("button", "cue-row");
-      row.append(node("strong", "", cue.title), node("small", "", ` · ${clock(cue.samples/cue.sample_rate)}`), node("p", "", cue.text));
-      row.addEventListener("click", () => {
-        setCue(cue.id);
-        $("audio").scrollIntoView({block:"center", behavior:"smooth"});
-      });
-      row.dataset.cue=cue.id;
-      root.append(row,cueReference(cue));
-
-      const candidates = state.index.candidates.get(cue.id)||[];
-      for (const candidate of candidates) {
-        const audition = node("div", "cue-candidate");
-        audition.append(node("strong", "", candidate.label), node("p", "muted", "Unselected recording"));
-        if (candidate.preview) {
-          const player = node("audio", "");
-          player.controls = true;
-          player.preload = "none";
-          player.src = candidate.preview;
-          player.setAttribute("aria-label", candidate.label);
-          player.addEventListener("play", () => {
-            audio.pause();
-            for (const other of root.querySelectorAll("audio")) {
-              if (other !== player) other.pause();
-            }
-          });
-          audition.append(player);
-        } else {
-          audition.append(node("p", "muted", "Recording preview unavailable."));
-        }
-        audition.append(cueReference(cue,candidate));
-        root.append(audition);
-      }
-    }
-    if(!root.children.length)root.append(node("p","browse-empty","No matching cues in this scene and language. Clear the search or choose All scenes."));
-  }
+  const cueSheet=createCueSheet({root:$("cue-sheet"),playback:$("audition-playback"),selectedAudio:audio,copyReference,clock,
+    onSelect:id=>{setCue(id);audio.scrollIntoView({block:"center",behavior:"smooth"});},
+    onReveal:()=>{$("search").value="";state.query=[];state.scene=null;render();showTab(true);$("cue-tab").focus({preventScroll:true});},
+  });
+  function renderCues(){cueSheet.render({data:state.data,pin:state.board,index:state.index,visible:filteredCues()});}
   function renderTasks(){const root=$("tasks");root.replaceChildren();for(const [id,task] of Object.entries(state.data.tasks)){const row=node("div","task");row.append(node("span","task-icon",task.state==="retained-recorded"?"◇":"◷"));const text=node("div");text.append(node("strong","",id),node("small","",task.attempt_id||task.code||(state.data.observation_mode==="snapshot"?"Journal not observed in snapshot mode":"Waiting for a journal observation")));row.append(text,node("span",`pill ${task.state==="waiting"?"waiting":""}`,task.label));root.append(row);}if(!root.children.length)root.append(node("p","muted","No workflow journals are attached to this view."));}
   function showTab(cues) {
     $("storyboard").hidden=cues;$("cue-sheet").hidden=!cues;
@@ -339,8 +302,9 @@ import {searchable, createViewIndexCache} from "./board-index.mjs";
     const unitId=card?.dataset.unit||(inspector?state.unit:null),versionId=active.dataset.version;
     const versionIn=root=>[...(root?.querySelectorAll(".version-chip")||[])].find(button=>button.dataset.version===versionId);
     let locate;
-    const recording=active.closest("[data-recording]"),cueRow=active.closest(".cue-row");
+    const recording=active.closest("[data-recording]"),cueRow=active.closest(".cue-row"),audition=active.closest("[data-audition]");
     if(recording){const key=recording.dataset.recording,tag=active.tagName;locate=()=>[...$("cue-sheet").querySelectorAll("[data-recording]")].find(item=>item.dataset.recording===key)?.querySelector(tag);}
+    else if(audition){const key=audition.dataset.audition;locate=()=>[...$("cue-sheet").querySelectorAll("[data-audition]")].find(item=>item.dataset.audition===key)?.querySelector("audio");}
     else if(cueRow){const id=cueRow.dataset.cue;locate=()=>[...$("cue-sheet").querySelectorAll(".cue-row")].find(item=>item.dataset.cue===id);}
     else if(nav){const id=nav.dataset.scene;locate=()=>[...$("scenes").children].find(button=>button.dataset.scene===id);}
     else if(group&&active.tagName==="SUMMARY"){
@@ -355,7 +319,11 @@ import {searchable, createViewIndexCache} from "./board-index.mjs";
       else if(active.tagName==="SUMMARY")locate=()=>$("inspector").querySelector("summary");
     }
     if(!locate)return ()=>{};
-    return ()=>{(locate()||cards.get(unitId)?.querySelector(".card-title")||$("story-tab")).focus({preventScroll:true});};
+    return ()=>{
+      if(active.isConnected&&!active.disabled&&!active.closest("[hidden]"))return;
+      const fallback=(recording||cueRow||audition)?($("audition-playback").hidden?$("cue-tab"):$("audition-context")):cards.get(unitId)?.querySelector(".card-title")||$("story-tab");
+      const target=locate();(target&&!target.disabled&&!target.closest("[hidden]")?target:fallback).focus({preventScroll:true});
+    };
   }
   function renderOverview() {
     const data=state.data, root=$("attention-items");
@@ -482,7 +450,7 @@ import {searchable, createViewIndexCache} from "./board-index.mjs";
   });
   for(const event of ["timeupdate","play","pause","ended"])audio.addEventListener(event,highlight);
   audio.addEventListener("play", () => {
-    for (const player of $("cue-sheet").querySelectorAll("audio")) player.pause();
+    if(!audio.paused)cueSheet.pauseAll();
   });
   audio.addEventListener("loadedmetadata",()=>{applyPendingSeek();const cue=activeCue();if(cue&&Math.abs(audio.duration-cue.samples/cue.sample_rate)>.1)$("audio-status").textContent="Preview duration differs from the declared take clock. No timing was changed.";});audio.addEventListener("error",()=>{pendingSeek=null;$("audio-status").textContent="Recording preview unavailable. The selected take and its clock are preserved.";});
   refresh();state.poll=setInterval(()=>refresh(),2000);

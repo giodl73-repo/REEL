@@ -15,6 +15,12 @@ fn main() {
         "retain" => sample::advance(root, true),
         "prepare-audition" => prepare_audition(root),
         "return-audition" => return_audition(root),
+        "retain-audition" => {
+            reel_workflow::handoff::Journal::open(&root.join("cue-journal"))
+                .unwrap()
+                .resume(&mut sample::Synthetic { pending: false })
+                .unwrap();
+        }
         _ => panic!("unknown sample command"),
     };
     let pin = reel_workflow::digest(&std::fs::read(root.join("board.json")).unwrap());
@@ -82,7 +88,11 @@ fn return_audition(root: &std::path::Path) {
         },
         worker_receipt: None,
     };
-    journal
-        .import(result, &mut sample::Synthetic { pending: false })
-        .unwrap();
+    assert_eq!(
+        journal
+            .import(result, &mut sample::Synthetic { pending: true })
+            .unwrap_err()
+            .code,
+        "synthetic-pending"
+    );
 }
