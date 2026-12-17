@@ -13,6 +13,7 @@ reel-workflow-ui capabilities
 reel-workflow-ui project-film REQUEST.json RAW_SHA256 REPOSITORY NEW_BOARD.json
 reel-workflow-ui project-native-film REQUEST.json RAW_SHA256 PACKET.json NATIVE_PROFILE.json NEW_BOARD.json
 reel-workflow-ui check BOARD.json RAW_SHA256
+reel-workflow-ui inspect BOARD.json RAW_SHA256
 reel-workflow-ui serve BOARD.json RAW_SHA256 --open
 reel-workflow-ui serve-snapshot BOARD.json RAW_SHA256 --open
 ```
@@ -26,6 +27,14 @@ idle timeout and six-hour maximum; `--idle-seconds` and `--max-seconds` are expl
 bounded settings. Closing the viewer does not cancel work, release protection or
 retire scratch. Keep its URL and source manifest private.
 
+`inspect` uses the same pinned metadata loader as `check`, then prints a local
+JSON overview: project identity, format, languages, scene/unit/cue counts,
+unselected versions, missing preview declarations, declared media/journal
+counts, and the platform's hosting command. It never opens previews or journals,
+and succeeds even when those files are absent. It does not discover projects,
+verify media availability, or verify approval authority. Its project identities
+are private workspace information; it is not a shareable receipt.
+
 On macOS/Linux, `serve-snapshot` starts a separate explicit loopback host using
 the same board UI and declared previews. It loads pinned metadata once, then
 verifies each requested preview into a private immutable buffer before serving
@@ -37,6 +46,52 @@ resource bounds, failure behavior and qualification limits. Windows `serve`
 continues to use its original guarded file provider and live observations.
 
 ## What the board shows
+
+- A language-scoped review queue built from the overview's existing references.
+  Filter unselected candidates, absent preview/version declarations, or journal
+  observations; move Previous/Next and open picture comparison directly from
+  the sticky queue controls. New observations preserve the current item's key
+  rather than its list position. Removed or filtered-out items stay explicit
+  until the user chooses another item or restarts the queue. Changing language
+  leaves the queue. Navigation records no review decision or completion and
+  does not alter source selection. Scene/search filters do not hide queue targets.
+
+- Side-by-side comparison for picture versions of the same cel/page. From the
+  inspector, **Compare versions** defaults to a selected reference and the viewed
+  candidate (or another available version). Each side keeps its designation,
+  full uncropped preview, exact asset identity and copyable review reference.
+  The dialog captures the current language and observation snapshot; later
+  observations display a notice without replacing either reference. Reopen to
+  include those updates. Comparison changes neither the inspected version nor
+  selected cue playback, and does not approve or select assets. Narrow screens
+  stack the references, with a persistent close control and Escape support.
+  **Copy comparison reference** packages both displayed asset identities, their
+  designations, the shared story/language/clock context, and the original board
+  and observation pins in a versioned JSON reference. It excludes preview URLs
+  and filesystem/journal locations. This is a private review reference, not a
+  decision or a public receipt. Changing a comparison side updates the reference;
+  background observations leave its original snapshot intact. If clipboard access
+  fails, a selectable text fallback is provided.
+
+- Search the current language by scene, story/display/semantic/asset ID, title,
+  version label or linked cue text. Multiple words must all match; matching is
+  case- and accent-insensitive. Scene scope applies to the cue sheet through
+  declared unit spans. Counts explain the visible subset and empty results offer
+  a way back. Search changes only the view and leaves selected cue playback running.
+- Compact, comfortable and large cards, with per-scene and bulk expand/collapse.
+  Collapsed scenes do not build card previews. Search temporarily reveals matching
+  scenes; clearing it restores the prior collapsed state. Overview links clear
+  conflicting filters and expand their target. These controls last for the current
+  browser session and are not written into the pinned project.
+  Scene, shot, and inspector version controls retain keyboard focus across live
+  observation refreshes; a removed target falls back to a visible board control.
+
+- A collapsible project overview, scoped to the current language across all
+  scenes. Missing preview declarations, empty units, unselected versions and
+  recordings, and journal observations needing attention link to the existing
+  inspector, cue playback, or production activity. Opening a reference never
+  selects an asset or starts playback. Preview declarations are not availability
+  checks; snapshot mode does not imply live journal observations.
 
 - Scene navigation, stable story/C IDs, selected/historical versions and visibly
   unselected candidates. Choosing a version in the viewer changes only the view.

@@ -5,6 +5,7 @@ pub mod film;
 #[cfg(windows)]
 pub mod host;
 pub mod model;
+pub mod overview;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod snapshot;
 #[cfg(any(target_os = "macos", target_os = "linux"))]

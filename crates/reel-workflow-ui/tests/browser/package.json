@@ -1,0 +1,7 @@
+{
+  "name": "reel-production-board-checks",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node board.mjs" },
+  "devDependencies": { "playwright": "1.66.0" }
+}

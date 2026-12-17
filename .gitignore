@@ -22,3 +22,4 @@ __pycache__/
 /browser/assembly/.cache/
 /browser/assembly/node_modules/
 /browser/assembly/test-results/
+/crates/reel-workflow-ui/tests/browser/node_modules/

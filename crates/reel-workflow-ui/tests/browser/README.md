@@ -1,0 +1,66 @@
+# Production board browser checks
+
+These checks create only synthetic artwork, bilingual test tones and an existing
+synthetic workflow journal. They start the production board's real local host,
+then close it and delete their own temporary fixture. They make no provider calls.
+
+From the repository root, build the binary and fixture generator:
+
+```text
+cargo build --manifest-path crates/reel-workflow-ui/Cargo.toml --target-dir target/workflow-ui --locked --bin reel-workflow-ui --example synthetic
+```
+
+Then from this directory:
+
+```text
+npm ci --ignore-scripts
+npx playwright install chromium
+npm test
+```
+
+To use an installed Chromium/Edge browser, set `REEL_BROWSER_PATH` to its absolute
+executable path instead of downloading Chromium. `REEL_BOARD_BINARY` overrides
+the default `target/workflow-ui/debug/reel-workflow-ui` location; its sibling
+`examples/synthetic` executable must also exist. Set `REEL_QA_ARTIFACTS` to a private
+local directory to save desktop and 360px screenshots. Never commit capability
+URLs or generated media.
+
+Coverage includes real artwork and selected audio playback, language clocks,
+missing declarations and failed preview requests, unselected picture candidates
+from an existing synthetic journal on Windows, attention navigation, keyboard
+tabs, narrow layout, and connection loss/recovery with preserved references.
+Additional intercepted state responses check recovery navigation, focus retention,
+and snapshot labels. Those responses do not qualify the native snapshot host;
+run the crate's platform-specific Rust tests for that boundary.
+
+The fixture adds a second synthetic scene with independent shot/cue identities
+and explicitly reuses existing fixture media. Navigation checks include multiword
+and accent-insensitive search, scene-scoped cues, empty results, filter-safe
+selected playback, changing card size, keyboard scene toggling, collapse across
+refresh, temporary search expansion, and overview navigation through hidden targets.
+Shot inspection preserves existing card elements; changing a version replaces
+only that shot's card and keeps keyboard focus on its version button. The browser
+check asserts that neighboring card elements remain connected through both actions.
+
+Picture comparison checks cover selected/historical defaults, missing previews,
+unchanged inspected designation and playback, Escape and focus return, and the
+same-version notice. Windows additionally exercises selected/candidate comparison,
+exact copied review references before/after a synthetic journal retention update,
+preserved comparison image elements through that update, desktop and stacked
+360px layouts, and focus recovery after the background inspector refreshes.
+
+Review queue checks cover empty and categorized filters, Previous/Next bounds,
+language reset, stable current-item identity when a returned candidate appears
+earlier in the list, the comparison shortcut and return focus, narrow controls,
+an item outside the chosen filter, an observation removed by a later state,
+and leaving an empty queue with a usable focus target. None of these operations
+records approval, completion, asset selection or a review decision.
+
+Combined comparison references are checked against both displayed assets, their
+language-local span and the exact board pin. The checks reject transport/path keys,
+verify the reference stays unchanged through a journal update, and exercise denied
+clipboard access. Changing a side clears the old fallback and produces the newly
+displayed pair. Existing single-version references use the same copy control.
+
+Two simultaneous real-host viewers retain independent inspector-version and
+shot-title keyboard focus through synthetic journal `advance`/`retain` updates.
