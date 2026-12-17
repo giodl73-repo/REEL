@@ -62,6 +62,8 @@ Both hosts return exact metadata validators. Unchanged refreshes use body-free
 journals on its existing schedule. Explicit Refresh still retries failed
 previews. An invalid or unsolicited 304 triggers a full read on the next attempt.
 Responses remain private and `no-store`; no persistent cache is introduced.
+Pinned Windows boards without journal watches reuse their first serialized
+metadata body; watched boards continue checking their declared journals.
 See [architecture and next increments](../../docs/production-board-architecture.md)
 for ownership boundaries, qualification limits and the follow-up sequence.
 
@@ -87,6 +89,12 @@ observations, search, scene filters and tab switches. A persistent banner can
 show, pause or resume a hidden audition. Changed/missing/ambiguous recordings and
 language changes pause and unload the old player with an explanation. Replacement
 media stays paused. Selected-take clock changes do not seek an audition.
+
+The selected recording's marker strip shows 60 markers per page and keeps
+unchanged controls/focus across observations. Show current marker reveals the
+playhead's marker without seeking or playing. A marker click seeks its current
+sample on the selected recording's clock; absent previews disable those seeks.
+Page browsing preserves playback, and cue/language changes reset the marker page.
 
 Storyboard cards and scene groups now update in place. Unchanged exact picture
 previews survive version additions and task observations. Inspector controls stay

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {referenceValue, cueReferenceValue, comparisonReferenceValue, matchReference, recordingKey} from "../src/board-references.mjs";
-import {buildViewIndex, createViewIndexCache, boardPage, BOARD_PAGE_SIZE} from "../src/board-index.mjs";
+import {buildViewIndex, createViewIndexCache, boardPage, BOARD_PAGE_SIZE, markerPosition} from "../src/board-index.mjs";
 
 const asset=id=>({logical_id:id,sha256:"a".repeat(64),bytes:42,media_type:"audio/wav"});
 function fixture(format="film") {
@@ -20,6 +20,12 @@ function fixture(format="film") {
   return {data,context,unit,cue:cues[0],candidate:data.cue_candidates[0]};
 }
 const resolve=(value,context)=>matchReference(JSON.stringify(value),context);
+
+test("selected marker lookup respects boundaries and the last coincident sample",()=>{
+  const markers=Object.freeze([0,24,24,24000,48000].map(sample=>Object.freeze({sample})));
+  for(const [sample,index] of [[-1,-1],[0,0],[23,0],[24,2],[23999,2],[24000,3],[99999,4]])assert.equal(markerPosition(markers,sample),index);
+  assert.equal(markerPosition([],0),-1);
+});
 test("board pages bound all scenes together and reveal exact off-page targets",()=>{
   const units=Array.from({length:3001},(_,i)=>Object.freeze({id:`item-${i}`,scene_id:`scene-${i%100}`}));
   Object.freeze(units);

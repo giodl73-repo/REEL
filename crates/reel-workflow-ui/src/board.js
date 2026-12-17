@@ -1,6 +1,7 @@
 import {referenceValue as buildVersionReference, recordingKey, comparisonReferenceValue, matchReference as resolveReference} from "./board-references.mjs";
 import {searchable, createViewIndexCache, boardPage} from "./board-index.mjs";
 import {createCueSheet} from "./board-cues.mjs";
+import {createMarkerStrip} from "./board-markers.mjs";
 import {createRefreshQueue, observationChange} from "./board-observer.mjs";
 "use strict";
 (() => {
@@ -323,20 +324,21 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
     audio.currentTime = pendingSeek;
     pendingSeek = null;
   }
+  const markerStrip=createMarkerStrip({root:$("markers"),pages:$("marker-pages"),fallback:audio,onSeek:seekCue,clock});
   function setCue(id) {
     const cue=state.index.cueById.get(id);
-    if(!cue){selectedPlayback=null;pendingSeek=null;audio.pause();audio.removeAttribute("src");state.cue=null;$("cue-title").textContent="No cue in this language";$("cue-clock").textContent="";$("markers").replaceChildren();return;}
+    if(!cue){selectedPlayback=null;pendingSeek=null;audio.pause();audio.removeAttribute("src");state.cue=null;$("cue-title").textContent="No cue in this language";$("cue-clock").textContent="";markerStrip.update(null);return;}
     const key=JSON.stringify([recordingKey(cue),cue.sample_rate,cue.samples,cue.preview]);
     const same=selectedPlayback===key,changed=selectedPlayback!==null&&!same&&state.cue===id;selectedPlayback=key;state.cue=id;
     if(!same){pendingSeek=null;audio.pause();if(cue.preview)audio.src=cue.preview;else audio.removeAttribute("src");audio.load();}
     $("cue-title").textContent=cue.title;$("cue-clock").textContent=`${cue.language.toUpperCase()} · ${cue.sample_rate.toLocaleString()} Hz · ${cue.samples.toLocaleString()} samples`;
     $("audio-status").textContent=state.data.format==="spoken"?"Edition audio · press Play to listen.":cue.preview?"Selected recording · press Play to listen. Source text and clocks remain unchanged.":"No preview declared for this selected recording.";
     if(changed&&cue.preview)$("audio-status").textContent="Selected recording or clock changed. Playback paused; no replacement was played.";
-    const markers=$("markers");markers.replaceChildren();for(const marker of cue.markers){const button=node("button","marker",marker.word);button.dataset.sample=marker.sample;button.title=marker.semantic_id;button.append(node("time","",clock(marker.sample/cue.sample_rate)));button.addEventListener("click",()=>seekCue(marker.sample));markers.append(button);}highlight();
+    markerStrip.update(cue);highlight();
   }
   function highlight(){const cue=activeCue();if(!cue)return;const sample=Math.floor((audio.currentTime||0)*cue.sample_rate);$("playhead").textContent=clock(audio.currentTime||0);
     for(const card of $("storyboard").querySelectorAll(".unit-card")){const unit=state.index.unitById.get(card.dataset.unit);card.classList.toggle("is-playing",!audio.paused&&unit.spans.some(s=>s.language===state.language&&s.cue_id===cue.id&&sample>=s.start_sample&&sample<s.end_sample));}
-    const active=cue.markers.filter(m=>m.sample<=sample).at(-1);for(const button of $("markers").children)button.classList.toggle("active",Number(button.dataset.sample)===active?.sample);
+    markerStrip.highlight(sample);
   }
   const cueSheet=createCueSheet({root:$("cue-sheet"),pages:$("cue-pages"),tab:$("cue-tab"),playback:$("audition-playback"),selectedAudio:audio,copyReference,clock,
     onSelect:id=>{setCue(id);audio.scrollIntoView({block:"center",behavior:"smooth"});},

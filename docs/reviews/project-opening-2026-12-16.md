@@ -514,3 +514,56 @@ Manual closeout and the small explicit-tab follow-up review found no actionable
 findings. The previously attempted `codex review --uncommitted` remains unavailable
 with `model_not_found`; it was not retried and no automated clean result is
 claimed. Private screenshots/metrics remain under ignored `.local` artifacts.
+
+## Selected marker pages and fixed-metadata reuse — 2026-12-17
+
+The selected recording's marker strip now belongs to `board-markers.mjs`, with
+current cue metadata, selected sample position and an explicit seek callback.
+It renders at most 60 semantic-keyed marker buttons using the shared page helper.
+Unrelated observations preserve nodes and focus. Changed word/sample/rate data
+updates in place, and clicks resolve the current semantic marker before passing
+its current sample to the UI's selected-recording clock. Missing previews disable
+seeks. Cue/language changes reset the page; removed pages clamp and restore focus
+to the status or supplied recording control.
+
+Binary marker lookup preserves the previous last-at-a-tie rule over validated
+ordered samples. Time updates visit only rendered buttons, without allocating a
+full filtered-marker list. Page browsing preserves playback. Show current marker
+reveals/focuses the playhead's page without seeking or starting audio; playback
+does not automatically move the browsed page. The marker component receives no
+audition clock and owns no media lifecycle. Both hosts expose its module through
+an explicit embedded resource under the existing session capability.
+
+Windows boards with no declared journal watches now reuse their first successful
+serialized observation without rebuilding the basis on later requests. Their
+pinned declarations have no mutable metadata input. Declared media still follows
+its independent verification path; watched boards retain guarded journal reads
+and the existing 750ms observation throttle. Session/Host/Origin checks and exact
+metadata validators continue to apply to every HTTP request.
+
+The five-run native shared-cue profile now has 60 selected marker buttons and
+1,348 initial DOM nodes, down from 1,024 buttons / 3,271 nodes in the previous
+profile. Opening its two visible cue groups gives 1,364 nodes. The many-cue profile
+has one selected marker and 1,229 initial / 1,709 opened nodes. Both still receive
+one full metadata body followed by six unchanged body-free refreshes, with zero
+repeat preview requests. Timings remain diagnostic Windows/Edge measurements;
+no end-to-end speed or watched-journal polling improvement is inferred from
+these fixtures without watches.
+
+Editor lens: actual selected WAV playback continues across marker pages, current
+marker reveal preserves time/paused state, and clicked sample positions follow
+updated metadata. A 24kHz-to-48kHz observation check exercises current rate
+conversion and the selected dock's pause/reset behavior. Platform/audience lens:
+retained focus, disabled controls, page shrink, language reset and the wrapped
+360px marker controls are checked and visually inspected. Rights/provenance lens:
+artificial intercepted marker words/rates test UI behavior, not native film
+alignment or custody. No marker navigation selects assets or seeks auditions.
+
+Qualification: rebuilt Windows host, 17 Node checks, 10 focused Rust board/host
+tests, Clippy with warnings denied, formatting, syntax/diff checks, the expanded
+Edge interaction suite and both five-run native profiles pass. Native host tests
+check MIME and capability scope for the new module. Unix-only snapshot module
+route checks are updated but were not executed on Windows. Manual closeout review
+found no actionable findings. The earlier `codex review --uncommitted` CLI
+`model_not_found` failure remains; it was not retried and no automated clean-review
+result is claimed. Private artifacts remain under ignored `.local`.

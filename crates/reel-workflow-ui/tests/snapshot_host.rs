@@ -297,6 +297,7 @@ fn snapshot_http_verifies_real_previews_and_freezes_independent_bilingual_metada
         "board-references.mjs",
         "board-index.mjs",
         "board-cues.mjs",
+        "board-markers.mjs",
         "board-observer.mjs",
     ] {
         let response = host.request(module, "GET", "");

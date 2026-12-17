@@ -136,6 +136,10 @@ impl Viewer {
                 include_bytes!("board-cues.mjs"),
                 "application/javascript; charset=utf-8",
             ),
+            "board-markers.mjs" => (
+                include_bytes!("board-markers.mjs"),
+                "application/javascript; charset=utf-8",
+            ),
             "board-observer.mjs" => (
                 include_bytes!("board-observer.mjs"),
                 "application/javascript; charset=utf-8",
