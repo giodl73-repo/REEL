@@ -1,4 +1,16 @@
 // Derived, language-local query data. Assets and clocks remain board-owned.
+export const BOARD_PAGE_SIZE=60;
+export function boardPage(units,requested=0,targetId) {
+  const pages=Math.max(1,Math.ceil(units.length/BOARD_PAGE_SIZE));
+  let page=Number.isSafeInteger(requested)?Math.max(0,Math.min(requested,pages-1)):0;
+  if(targetId!==undefined){
+    const position=units.findIndex(unit=>unit.id===targetId);
+    if(position<0)throw new RangeError("The referenced item is not available in this board view.");
+    page=Math.floor(position/BOARD_PAGE_SIZE);
+  }
+  const start=page*BOARD_PAGE_SIZE;
+  return {page,pages,total:units.length,start,units:units.slice(start,start+BOARD_PAGE_SIZE)};
+}
 export const searchable = values => values.filter(v=>v!=null).join(" ").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase();
 const visibleVersions=(unit,language)=>unit.versions.filter(version=>!version.language||version.language===language);
 export function buildViewIndex(data,language) {

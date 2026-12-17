@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {referenceValue, cueReferenceValue, comparisonReferenceValue, matchReference, recordingKey} from "../src/board-references.mjs";
-import {buildViewIndex, createViewIndexCache} from "../src/board-index.mjs";
+import {buildViewIndex, createViewIndexCache, boardPage, BOARD_PAGE_SIZE} from "../src/board-index.mjs";
 
 const asset=id=>({logical_id:id,sha256:"a".repeat(64),bytes:42,media_type:"audio/wav"});
 function fixture(format="film") {
@@ -20,6 +20,16 @@ function fixture(format="film") {
   return {data,context,unit,cue:cues[0],candidate:data.cue_candidates[0]};
 }
 const resolve=(value,context)=>matchReference(JSON.stringify(value),context);
+test("board pages bound all scenes together and reveal exact off-page targets",()=>{
+  const units=Array.from({length:3001},(_,i)=>Object.freeze({id:`item-${i}`,scene_id:`scene-${i%100}`}));
+  Object.freeze(units);
+  const first=boardPage(units);assert.equal(first.units.length,BOARD_PAGE_SIZE);assert.equal(first.total,3001);
+  const target=boardPage(units,0,"item-2999");assert.equal(target.page,49);assert.equal(target.units.at(-1),units[2999]);
+  const last=boardPage(units,1000);assert.equal(last.page,50);assert.equal(last.units.length,1);
+  assert.equal(boardPage(units,-1).page,0);assert.equal(boardPage([],100).pages,1);
+  assert.equal(boardPage(units,NaN).page,0);
+  assert.throws(()=>boardPage(units,0,"missing"),/not available/);
+});
 test("recording identity ignores presentation and object-key order while retaining exact subjects",()=>{
   const {cue,candidate}=fixture();
   const key=recordingKey(cue,candidate);

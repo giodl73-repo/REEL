@@ -86,3 +86,8 @@
 .audition-playback p { margin: 0 0 8px; font-size: 12px; overflow-wrap: anywhere; }
 .audition-playback > div { display: flex; flex-wrap: wrap; gap: 8px; }
 #audition-context:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.board-pages { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.board-pages p { margin: 0; }
+#board-page-status:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+#refresh[aria-busy=true] { opacity: .7; }

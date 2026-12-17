@@ -419,7 +419,12 @@ fn actual_host_is_lazy_capability_scoped_and_range_reads_verified_bytes() {
     let route = |name: &str| format!("/{token}/{name}");
     assert!(get(&authority, &route("state.json"), "GET", "").starts_with(b"HTTP/1.1 200"));
     assert!(get(&authority, &route("state.json"), "POST", "").starts_with(b"HTTP/1.1 405"));
-    for module in ["board-references.mjs", "board-index.mjs", "board-cues.mjs"] {
+    for module in [
+        "board-references.mjs",
+        "board-index.mjs",
+        "board-cues.mjs",
+        "board-observer.mjs",
+    ] {
         let response = get(&authority, &route(module), "GET", "");
         assert!(response.starts_with(b"HTTP/1.1 200"));
         assert!(
