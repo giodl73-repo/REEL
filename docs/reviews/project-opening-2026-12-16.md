@@ -146,3 +146,24 @@ The Windows Rust suite, focused host/metadata tests, formatting, Clippy, JavaScr
 syntax checks and synthetic browser checks pass. This remains local component
 qualification; no production adoption, publication, real generation or upstream
 integration gate is closed by this checkpoint.
+
+## Reference reopening — 2026-12-17
+
+Editor: pasted review references return to exact versions and declared clock
+context. Single references reveal the item's language and target; picture pairs
+open in their own language without changing background playback or filters.
+Missing or changed versions are refused rather than replaced by the selection.
+Platform/audience: the paste dialog has bounded input, fixed explanatory errors,
+Cancel/Escape, focus return and a 360px layout. Browser checks cover round trips
+and refusals, including removed versions and ambiguous legacy identities.
+Rights/provenance: validation compares all supplied identity/clock fields against
+current board declarations and accepts no URLs or paths from input. New copies
+include stable unit IDs and board pins. Old single copies must resolve uniquely.
+An earlier comparison basis remains an unverified origin declaration; opening
+requires exact current asset/designation matches, and newly copied context uses
+the current observed basis. No historical authority, selection, approval, decision,
+generation, provider request or project write is implied by opening a reference.
+
+Manual code review found no actionable issues in identity resolution, dialog
+lifecycle, reference transport, or language isolation. The earlier automated CLI
+review failure remains unresolved; no automated clean-review result is claimed.
