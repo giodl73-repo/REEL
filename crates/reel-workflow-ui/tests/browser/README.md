@@ -146,7 +146,7 @@ from this directory. `REEL_BROWSER_PATH`, `REEL_BOARD_BINARY` and
 Saved output is `native-board-performance.json`; it contains numeric summaries,
 profile labels, browser version and platform, without capability URLs or paths.
 
-Both profiles pass the native `check` command and use real metadata and preview
+All profiles pass the native `check` command and use real metadata and preview
 routes: 64 scenes and 2,048 units, with either four shared bilingual cues or
 2,048 monolingual cues. They reuse explicitly declared synthetic picture/tone
 assets, with artificial one-sample unit spans and marker words. This probes viewer
@@ -159,7 +159,15 @@ the test browser, without rewriting their implementation. A fetch decorator uses
 These are instrumented diagnostic timings, not unmodified `response.json()`
 measurements. Initial navigation runs through two animation frames; refresh
 latencies include browser automation and observation completion. Browser contexts
-are fresh but the host and OS caches can warm. Automatic polling remains enabled.
+are fresh but the host and OS caches can warm. Automatic polling remains enabled
+in the two fixed-board profiles. The Windows-only `watched-shared-cues` profile
+adds a real returned-result journal and retargets its declared output to an
+admitted unit. A test-only timer wrapper suppresses the board's known 2-second
+poll interval, leaving deadlines and other timers intact. Its six manual refreshes
+each wait 800ms before measurement, beyond the host's 750ms throttle. Reports
+record watch count, post-throttle isolation and automatic polling explicitly.
+The waits are excluded from measured refresh latency. This fixture measures one
+small journal, not the 128-watch or 16 MiB observation limits.
 
 Reports separate first usable view, initial and revealed DOM, metadata decoded
 body bytes, headers/body/parse costs, cold/cached index access, first cue reveal,
@@ -209,7 +217,9 @@ same explicit scoped JavaScript routes as other board components.
 Native performance profiles enforce 60 marker buttons for the shared cue's
 1,024 markers, or one for the many-cue fixture's selected single-marker cue.
 They assert unchanged marker elements stay connected across refreshes and report
-`marker_buttons` separately from total nodes. Both fixtures have no journal
-watches, so later metadata reads reuse the pinned serialized body; this does not
-measure watched-journal polling cost. Changed/watched observation checks remain
-part of the native Rust and regular browser suites.
+`marker_buttons` separately from total nodes. The two fixed-board profiles have
+no journal watches; the Windows watched profile additionally measures validated
+input reuse with a retained candidate. Native Rust tests check unchanged
+post-throttle output, live recovery transitions, retained exact candidates during
+errors and restoration after the journal is repaired. Changed/watched playback
+checks remain part of the regular browser suite.

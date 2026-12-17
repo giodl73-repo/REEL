@@ -168,6 +168,7 @@ struct State {
     data: Arc<[u8]>,
     etag: String,
     basis: String,
+    projected_inputs: Option<String>,
     revision: u64,
     refreshed: Option<Instant>,
 }
@@ -183,6 +184,7 @@ impl State {
             data: Arc::from([]),
             etag: String::new(),
             basis: String::new(),
+            projected_inputs: None,
             revision: 0,
             refreshed: None,
         }
@@ -200,8 +202,30 @@ impl State {
             return Ok(());
         }
         let mut observations = BTreeMap::new();
-        let mut cue_candidates = Vec::new();
         let mut budget = 0u64;
+        for (key, watch) in &source.board.tasks {
+            let observer = self.watchers.get_mut(key).unwrap();
+            let observation=observer.observe(watch,&source.board.project,&mut budget).unwrap_or_else(|e|json!({"state":if e.kind==ErrorKind::Busy {"updating"}else{"needs-recovery"},"label":if e.kind==ErrorKind::Busy {"Updating observation"}else{"Observation needs attention"},"code":e.code,"native_custody_verified":false}));
+            observations.insert(key, observation);
+        }
+        // Revalidate every journal before comparing projection inputs. Include
+        // retained results/languages: a failed observation can still expose the
+        // last exact candidate. File counts and timestamps are not cache keys.
+        let retained: Vec<_> = self
+            .watchers
+            .iter()
+            .map(|(key, watcher)| (key, &watcher.last_result, &watcher.last_language))
+            .collect();
+        let inputs = reel_workflow::digest(
+            &serde_json::to_vec(&(&observations, retained))
+                .map_err(|_| error(ErrorKind::Invalid, "board-observation-json"))?,
+        );
+        if self.projected_inputs.as_ref() == Some(&inputs) {
+            self.refreshed = Some(Instant::now());
+            return Ok(());
+        }
+        let mut cue_candidates = Vec::new();
+        let mut resources = self.resources.clone();
         let mut view = serde_json::to_value(&source.board)
             .map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?;
         view.as_object_mut().unwrap().remove("media");
@@ -219,9 +243,7 @@ impl State {
             }
         }
         for (index, (key, watch)) in source.board.tasks.iter().enumerate() {
-            let observer = self.watchers.get_mut(key).unwrap();
-            let observation=observer.observe(watch,&source.board.project,&mut budget).unwrap_or_else(|e|json!({"state":if e.kind==ErrorKind::Busy {"updating"}else{"needs-recovery"},"label":if e.kind==ErrorKind::Busy {"Updating observation"}else{"Observation needs attention"},"code":e.code,"native_custody_verified":false}));
-            observations.insert(key, observation);
+            let observer = &self.watchers[key];
             if let Some(result) = &observer.last_result {
                 for (output_index, (output, preview)) in watch.outputs.iter().enumerate() {
                     let Some(asset) = result.artifacts.get(output) else {
@@ -242,7 +264,7 @@ impl State {
                         && asset.media_type.starts_with(media_prefix)
                         && asset.bytes <= MAX_PREVIEW_BYTES;
                     if available {
-                        self.resources.insert(
+                        resources.insert(
                             media_key.clone(),
                             Media {
                                 artifact: asset.clone(),
@@ -290,6 +312,8 @@ impl State {
             self.revision = revision;
             self.basis = basis;
         }
+        self.resources = resources;
+        self.projected_inputs = Some(inputs);
         self.refreshed = Some(Instant::now());
         Ok(())
     }

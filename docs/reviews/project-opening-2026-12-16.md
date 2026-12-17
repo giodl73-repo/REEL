@@ -567,3 +567,49 @@ route checks are updated but were not executed on Windows. Manual closeout revie
 found no actionable findings. The earlier `codex review --uncommitted` CLI
 `model_not_found` failure remains; it was not retried and no automated clean-review
 result is claimed. Private artifacts remain under ignored `.local`.
+
+## Watched-board projection reuse — 2026-12-17
+
+Windows observations now validate journals first, then compare a digest of
+sanitized task observations and exact retained results/languages against the
+last successful projection. Matching inputs reuse the existing body, basis,
+revision, validator and media bindings without converting or serializing the
+full board. The existing 750ms throttle, guarded journal reopening, ticket
+binding and shared 16 MiB observation budget remain. Counts and mtimes do not
+authorize reuse. Changed inputs build media bindings separately and commit
+them and the input key only after successful projection and response bounds.
+
+The native HTTP regression now crosses the throttle before checking unchanged
+bytes, introduces unexpected journal entries, verifies a new recovery response
+with the exact previous candidate still present, checks unchanged recovery 304s,
+then repairs the journal and verifies a newer restored observation. Selected
+assets remain unchanged throughout.
+
+The native browser benchmark adds a Windows shared-cue board with an actual
+returned-result journal and an admitted output target. Review identified that
+automatic polling could overlap an 800ms manual-refresh delay and make a
+supposed post-throttle measurement use the throttle. A test-only wrapper now
+suppresses only the known 2-second board poll for this profile, leaving request
+deadlines intact; reports explicitly record the isolation. Each of six measured
+manual reads follows an unmeasured 800ms wait. The two fixed-board profiles keep
+normal polling. This qualifies one small synthetic watch, not maximum watch
+counts/bytes, episode-scale assembly or native custody.
+
+Against a copy of the preceding committed Windows binary, the isolated five-run
+watched profile's median hidden refresh falls from 196.4ms to 39.9ms, and mounted
+refresh from 203.4ms to 37.7ms. Their nearest-rank p95 values are 287.3/111.4ms
+and 254.7/228.4ms respectively (15 samples each); automation and OS scheduling
+remain part of these instrumented local Windows/Edge timings. Each context
+receives one 1,483,686-byte full body and exactly six body-free 304s, with no
+repeat previews and one language-index build. DOM counts remain unchanged.
+No production latency guarantee or improvement to initial full-board transfer
+is inferred.
+
+Qualification: all 16 Windows UI Rust tests pass (`cargo test --all-targets`),
+along with Clippy with warnings denied, formatting, 17 Node checks, the full
+Edge interaction suite, and all three five-run native performance profiles.
+JavaScript syntax and diff checks pass. Unix-only snapshot tests do not execute
+on Windows. Manual closeout review has no remaining actionable findings after
+the benchmark fix. The earlier `codex review --uncommitted` CLI failure with
+`model_not_found` was not retried; no automated clean-review result is claimed.
+Before/after diagnostics remain private under ignored `.local` artifacts.

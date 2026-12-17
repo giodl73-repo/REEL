@@ -17,7 +17,7 @@ const artifacts=process.env.REEL_QA_ARTIFACTS;
 let browser;
 const reports=[];
 
-function fixture(template,manyCues) {
+function fixture(template,manyCues,watched) {
   const board=structuredClone(template);
   board.title=manyCues?"Synthetic 2,048-cue board":"Synthetic shared-cue board";
   board.tasks={};board.approvals=[];
@@ -40,6 +40,11 @@ function fixture(template,manyCues) {
       spans.push({language:language.id,cue_id:id,start_sample:sample,end_sample:sample+1});
     }
     board.units.push({id:`unit-${i}`,story_id:`story-${Math.floor(i/32)}`,display_id:`C${i}`,semantic_id:semantic,scene_id:`scene-${Math.floor(i/32)}`,title:`Synthetic item ${i}`,versions:structuredClone(picture),spans});
+  }
+  if(watched){
+    board.tasks=structuredClone(template.tasks);
+    board.tasks["redraw-c002"].outputs["picture.png"].unit_id="unit-1";
+    board.units[1].task="redraw-c002";
   }
   return board;
 }
@@ -65,7 +70,13 @@ async function stopHost(host) {
 // Test-only decorators measure the actual embedded modules through their public
 // API. The implementation body is fetched from the host, never rewritten. No
 // performance globals or logging are added to the shipped application.
-async function instrument(page) {
+async function instrument(page,manualOnly) {
+  if(manualOnly)await page.addInitScript(()=>{
+    // Isolate post-throttle manual requests from the board's automatic poll.
+    // Other timers (including metadata deadlines) retain their normal behavior.
+    const interval=globalThis.setInterval;
+    globalThis.setInterval=(callback,delay,...args)=>delay===2000?0:interval(callback,delay,...args);
+  });
   await page.addInitScript(()=>{
     globalThis.__boardPerformance={index:[],cues:[],metadata:[]};
     const fetchOriginal=globalThis.fetch;
@@ -122,8 +133,15 @@ try{
   execFileSync(example,["create",path.join(temporary,"sample")]);
   const template=JSON.parse(readFileSync(path.join(temporary,"sample","board.json")));
   browser=await chromium.launch({headless:true,...(process.env.REEL_BROWSER_PATH?{executablePath:process.env.REEL_BROWSER_PATH}:{})});
-  for(const manyCues of [false,true]){
-    const board=fixture(template,manyCues),raw=JSON.stringify(board),pin=createHash("sha256").update(raw).digest("hex");
+  const profiles=[{manyCues:false,watched:false},{manyCues:true,watched:false}];
+  // Unix snapshots do not observe journals. The Windows profile includes an
+  // actual returned result and lets every refresh pass the native throttle.
+  if(process.platform==="win32"){
+    execFileSync(example,["advance",path.join(temporary,"sample")]);
+    profiles.push({manyCues:false,watched:true});
+  }
+  for(const {manyCues,watched} of profiles){
+    const board=fixture(template,manyCues,watched),raw=JSON.stringify(board),pin=createHash("sha256").update(raw).digest("hex");
     const boardPath=path.join(temporary,"benchmark.json");writeFileSync(boardPath,raw);
     // Admission uses the native validator, not intercepted state responses.
     execFileSync(binary,["check",boardPath,pin]);
@@ -135,7 +153,7 @@ try{
           const page=await context.newPage(),errors=[];let previews=0;
           page.on("pageerror",error=>errors.push(error.message));
           page.on("request",request=>{if(new URL(request.url()).pathname.includes("/media/"))previews++;});
-          await instrument(page);
+          await instrument(page,watched);
           const start=performance.now();await page.goto(url);
           await page.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
           await paint(page);const usable=performance.now()-start;
@@ -151,6 +169,7 @@ try{
           const refreshTimes=async()=>{
             const times=[];
             for(let i=0;i<3;i++){
+              if(watched)await new Promise(resolve=>setTimeout(resolve,800));
               const start=performance.now();await page.locator("#refresh").evaluate(button=>button.click());
               await page.waitForFunction(()=>document.getElementById("refresh").getAttribute("aria-busy")==="false");
               times.push(performance.now()-start);
@@ -180,7 +199,7 @@ try{
           runs.push({usable_ms:usable,nodes,marker_buttons:markerButtons,revealed_nodes:revealedNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current});
         }finally{await context.close();}
       }
-      const report={profile:manyCues?"2048-cues":"shared-cues",units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
+      const report={profile:watched?"watched-shared-cues":manyCues?"2048-cues":"shared-cues",journal_watches:Object.keys(board.tasks).length,post_throttle_refresh:watched,automatic_polling:!watched,units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
         first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),marker_buttons:summary(runs.map(r=>r.marker_buttons)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
         metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),full_metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.filter(m=>m.status===200).map(m=>m.bytes))),not_modified_responses:summary(runs.map(r=>r.current.metadata.filter(m=>m.status===304).length)),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
         initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),
