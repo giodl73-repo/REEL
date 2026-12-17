@@ -17,12 +17,18 @@ fn run(args: &[String]) -> Result<()> {
         return Ok(());
     }
     if let [command, path, pin] = args
-        && command == "check"
+        && (command == "check" || command == "inspect")
     {
         #[cfg(windows)]
-        let _source = reel_workflow_ui::host::load(Path::new(path), pin)?;
+        let source = reel_workflow_ui::host::load(Path::new(path), pin)?;
+        #[cfg(windows)]
+        let board = &source.board;
         #[cfg(not(windows))]
-        reel_workflow_ui::control::check(Path::new(path), pin)?;
+        let board = &reel_workflow_ui::control::check(Path::new(path), pin)?;
+        if command == "inspect" {
+            println!("{}", reel_workflow_ui::overview::inspect(board));
+            return Ok(());
+        }
         println!(
             "{}",
             serde_json::json!({"ok":true,"metadata_checked":true,"preview_bytes_read":false})
@@ -174,7 +180,7 @@ fn main() -> std::process::ExitCode {
     if args == ["--help"] {
         println!(
             "reel-workflow-ui capabilities\nreel-workflow-ui project-film REQUEST SHA256 REPOSITORY NEW_BOARD\nreel-workflow-ui project-native-film REQUEST SHA256 PACKET NATIVE_PROFILE NEW_BOARD (Windows)\nreel-workflow-ui project-comic PREPARED_BOOK REVIEW_DIRECTORY RECEIPT_SHA256 SOURCE_COMMIT NEW_BOARD
-reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (Windows)\nreel-workflow-ui serve-snapshot BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (macOS/Linux)\nPortable metadata checks; Windows guarded hosting; macOS/Linux snapshot previews. No job execution, selection, hydration or retirement."
+reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui inspect BOARD SHA256\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (Windows)\nreel-workflow-ui serve-snapshot BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (macOS/Linux)\nPortable metadata checks; Windows guarded hosting; macOS/Linux snapshot previews. No job execution, selection, hydration or retirement."
         );
         return std::process::ExitCode::SUCCESS;
     }

@@ -1,0 +1,148 @@
+# Project opening review — 2026-12-16
+
+Scope: production board overview and declaration-only `inspect` command, based
+on main `71c57e330dba0e0622b69f45e30a4881a4335d72`. This is a checklist review
+using `.roles`, not human production approval.
+
+## Editor
+
+The overview places unresolved declarations and unselected candidates before
+the existing scene board. Its links preserve unit/version identities and use
+the selected language's cue clock. Navigation does not start playback, replace
+selected recordings, or rewrite spans. The panel collapses to keep the visual
+board accessible. The full source and selected designation remain unchanged
+after candidate inspection in the browser fixture.
+
+## Platform and audience
+
+Desktop and 360px browser checks use the real Windows guarded host, fixture
+artwork and bilingual test tones. Screenshots were inspected at both sizes;
+no horizontal overflow was observed. Attention rows wrap on narrow screens,
+tabs support arrow/Home/End keys, and refreshed attention rows retain focus.
+Disconnect/reconnect preserves the existing view. Snapshot wording is checked
+with an intercepted state response; native Unix execution remains unqualified
+in this Windows session.
+
+## Rights and provenance
+
+`inspect` accepts an exact board pin and reads only bounded metadata using the
+existing platform loader. Tests replace media and journal paths with absent
+files and confirm successful inspection, wrong-pin refusal and unchanged board
+bytes. The overview calls previews declarations; neither counts nor journal
+retention imply verified availability, custody, authority or approval. Candidates
+remain unselected. No generation, upload, execution, approval or adoption endpoint
+was added. Local identity-bearing inspection output must remain private.
+
+## Evidence and limits
+
+- Windows workflow UI suite: 15 tests pass, including the new inspection test.
+- Workflow UI formatting, Clippy with warnings denied, and JavaScript syntax pass.
+- Repeatable Playwright checks cover real media, language clocks, candidate
+  navigation, keyboard tabs, missing declarations, unavailable preview requests,
+  reconnect, attention focus and snapshot wording.
+- Source-host transport and journal execution semantics are unchanged.
+
+No disagreement was found among these scoped checklist lenses. Full real-project
+multi-scene qualification, macOS/Linux browser execution, native media integration,
+and the integrated production acceptance gates remain separate work.
+
+## Navigation follow-up
+
+The same lenses were applied to search, card sizing and collapsible scenes.
+Editor: scene and cue filtering follows declared spans, while selected audio
+continues on its existing language clock through searches. Overview links reveal
+the exact referenced unit/version even when filters or collapsed scenes hide it.
+Platform/audience: desktop and 360px checks cover comfortable/compact sizing,
+accent-insensitive multiword search, empty results, keyboard scene toggling,
+temporary search expansion and collapsed state across observation refresh.
+Rights/provenance: filters and size/collapse preferences are held only in the
+viewer; the pinned board is unchanged, and candidates remain visibly unselected.
+
+The browser fixture now has two synthetic scenes and separate cue identities
+which explicitly reuse generated test media. It also checks discovery of a new
+journal-returned candidate by its label. This exercises the navigation contract;
+it does not qualify real-project multi-scene projection or adoption. Collapsed
+scenes omit card DOM/media elements, and cue/unit/candidate maps replace repeated
+full-array lookups in playback and browsing. No production-scale timing benchmark
+has been performed, so no numerical speed claim is made.
+
+Shot inspection now updates focus and the inspector while retaining the existing
+board cards. A version change replaces only the affected card. Browser checks
+assert neighboring card identity is preserved and keyboard focus remains on the
+chosen version button. This avoids re-creating unrelated previews during routine
+inspection without changing source selection or playback.
+
+## Picture comparison follow-up
+
+Editor: the existing inspector opens two versions of the same cel/page in a
+larger dialog. Selected, historical and unselected candidate labels remain
+explicit, and each preview is contained without cropping. Comparison selectors
+change only their own panels, while selected cue playback and the inspected
+version remain unchanged. This is picture comparison; spoken recording audition
+continues to use the existing independent audio controls.
+
+Platform/audience: desktop and 360px screenshots are inspected. Narrow screens
+stack the two references and retain the close control while scrolling. Native
+dialog behavior supplies keyboard focus containment and Escape; checks cover
+focus return even after observation refresh replaces the original opener.
+
+Rights/provenance: comparison captures immutable viewer references and language
+at opening. A synthetic journal retention update produces a notice while leaving
+the comparison's original image elements and copied review reference intact.
+Each side exposes the exact asset identity and a scoped review reference; no
+approval, selection, custody, provider, or adoption operation is added. Reopening
+is explicit when the user wants newer observations. Technical acceptance here
+remains separate from any creative decision or production approval.
+
+## Review queue follow-up
+
+Editor: the overview's same references form an ordered, language-scoped
+navigation queue. Filters separate unselected candidates, absent preview/version
+declarations, and journal observations. Previous/Next changes only the viewed
+reference, using existing language-local spans. A shortcut opens the same picture
+comparison. No reviewed/completed flag or creative decision is inferred from
+visiting an item.
+
+Platform/audience: desktop and 360px screenshots are inspected. Sticky controls
+wrap on narrow screens, expose queue position and language, disable at list ends,
+and retain a usable focus target. Language changes exit the queue. Browser checks
+cover filtered/empty lists, task/cue/unit navigation, comparison focus return,
+and leaving an empty queue.
+
+Rights/provenance: queue position follows the stable reference key rather than
+its array offset. A real synthetic journal candidate inserted before the current
+item changes the count without silently moving the inspector. A filtered-out or
+removed current item is labeled outside the queue; the viewer does not skip it,
+mark it reviewed, restart work, or write a decision. Filters and queue position
+remain in memory only, and the fixture's exact board bytes stay unchanged.
+
+## Combined comparison references — 2026-12-17
+
+Editor: one copy action captures the two displayed versions and their shared
+story identity, language and declared clock span. Changing either side updates
+that pair; later observations preserve the original comparison snapshot.
+Platform/audience: denied clipboard access exposes selectable JSON, and changing
+a side replaces the old fallback rather than leaving stale review text available.
+Rights/provenance: the versioned reference contains exact asset identities,
+designations, source commit, board pin and observation basis. It excludes preview
+URLs and filesystem/journal locations. It remains identity-bearing private review
+context, with no decision, approval, selection, custody or public receipt claim.
+
+## Code review closeout — 2026-12-17
+
+`codex review --uncommitted` exited before reviewing because the configured CLI
+model was unavailable for the account. No account configuration was changed and
+no automated clean-review result is claimed.
+
+Manual code review found one actionable focus issue: a live observation replaced
+focused inspector/version and shot-title controls with the page body. The fix
+captures stable scene/unit/version focus identities around a full render, restores
+the corresponding control, and falls back to a visible board control if necessary.
+The dialog retains its own focus handling. Two simultaneous synthetic real-host
+viewers now check inspector-chip and shot-title focus through actual journal
+advance/retention observations. Manual recheck found no remaining actionable issues.
+
+The Windows Rust suite, focused host/metadata tests, formatting, Clippy, JavaScript
+syntax checks and synthetic browser checks pass. This remains local component
+qualification; no production adoption, publication, real generation or upstream
+integration gate is closed by this checkpoint.

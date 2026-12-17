@@ -21,6 +21,50 @@ fn board() -> (tempfile::TempDir, std::path::PathBuf, Value) {
     (temp, root, value)
 }
 #[test]
+fn inspect_reports_declarations_without_opening_media_or_journals() {
+    let (_temp, root, mut value) = board();
+    for media in value["media"].as_object_mut().unwrap().values_mut() {
+        media["path"] = json!(root.join("absent-preview"));
+    }
+    for watch in value["tasks"].as_object_mut().unwrap().values_mut() {
+        watch["journal"] = json!(root.join("absent-journal"));
+    }
+    value["units"][0]["versions"][0]["preview"] = Value::Null;
+    value["cues"][0]["preview"] = Value::Null;
+    let raw = serde_json::to_vec(&value).unwrap();
+    let path = root.join("inspect.json");
+    std::fs::write(&path, &raw).unwrap();
+    let run = |pin: &str| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_reel-workflow-ui"))
+            .arg("inspect")
+            .arg(&path)
+            .arg(pin)
+            .output()
+            .unwrap()
+    };
+    let output = run(&reel_workflow::digest(&raw));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["project"], value["project"]);
+    assert_eq!(report["units"], value["units"].as_array().unwrap().len());
+    assert_eq!(report["cues"], value["cues"].as_array().unwrap().len());
+    assert!(report["versions_without_preview"].as_u64().unwrap() >= 1);
+    assert!(report["cues_without_preview"].as_u64().unwrap() >= 1);
+    assert_eq!(report["preview_bytes_read"], false);
+    assert_eq!(report["journals_read"], false);
+    assert_eq!(report["journal_observations_supported"], cfg!(windows));
+    assert!(report.get("media").is_none());
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("absent-"));
+    let wrong = run(&"a".repeat(64));
+    assert!(!wrong.status.success());
+    assert_eq!(std::fs::read(path).unwrap(), raw);
+}
+
+#[test]
 fn portable_cli_checks_exact_metadata_without_opening_previews_or_journals() {
     let (_temp, root, mut value) = board();
     for (name, media) in value["media"].as_object_mut().unwrap() {
