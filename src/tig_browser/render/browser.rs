@@ -2,7 +2,7 @@
 use super::processes::{Task, native_path, pause};
 use crate::{media_runtime::BoundTool, tig_browser::capture::WebSocketTransport};
 use anyhow::{Context, Result, bail};
-use reel_assets::jobs::QuietLimits;
+use reel_job_contract::quiet::QuietLimits;
 use std::{
     fs,
     io::{Read, Write},

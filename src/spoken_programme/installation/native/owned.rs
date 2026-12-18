@@ -46,7 +46,7 @@ pub(super) fn run(
                 &args,
                 &root,
                 timeout,
-                reel_assets::jobs::QuietLimits {
+                reel_job_contract::quiet::QuietLimits {
                     memory_bytes: 256 * 1024 * 1024,
                     processes: 1,
                 },

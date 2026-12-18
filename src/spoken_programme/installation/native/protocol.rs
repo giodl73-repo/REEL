@@ -781,7 +781,8 @@ mod tests {
     fn actual_contained_authentication_binds_both_peers_request_image_and_lock() {
         use super::super::pipe::Channel;
         use crate::scene_delivery::FileRef;
-        use reel_assets::jobs::{QuietEvent, QuietLimits, run_quiet_observed};
+        use reel_assets::jobs::run_quiet_observed;
+        use reel_job_contract::quiet::{QuietEvent, QuietLimits};
         use std::sync::{
             Arc,
             atomic::{AtomicBool, AtomicU32, Ordering},

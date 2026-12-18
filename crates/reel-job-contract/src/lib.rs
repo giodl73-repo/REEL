@@ -1,5 +1,7 @@
 //! Bounded job request records and structural validation shared by producers and runners.
 
+pub mod quiet;
+
 use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
