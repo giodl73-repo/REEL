@@ -6,7 +6,8 @@ use std::{
 };
 
 use anyhow::{Context, Result, anyhow, bail};
-use reel_music::{export, hash::canonical_sha256};
+use reel_hash_kit::canonical_sha256;
+use reel_music::export;
 use reel_music_contract::{
     export::ScoreExportPlan,
     model::{LyricLayerKind, MusicModel, PartRole},
