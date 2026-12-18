@@ -168,3 +168,6 @@ required-features = ["installation-native"]
 
 [workspace.metadata.bick.roles]
 reel-assembly = "kit"
+
+[package.metadata.bick]
+role = "implementation"

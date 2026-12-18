@@ -17,3 +17,6 @@ lopdf = { version = "=0.42.0", default-features = false }
 [dev-dependencies]
 resvg = { version = "=0.45.1", default-features = false, features = ["text"] }
 tempfile = "3.24.0"
+
+[package.metadata.bick]
+role = "implementation"
