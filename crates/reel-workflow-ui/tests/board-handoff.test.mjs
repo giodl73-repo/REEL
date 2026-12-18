@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolveHandoff, resolveReviewInput, handoffFromFragment} from '../src/board-handoff.mjs';
 import {decodeHandoff} from '../src/folio-review-handoff.mjs';
-import {comparisonReferenceValue} from '../src/board-references.mjs';
+import {comparisonReferenceValue, cueReferenceValue} from '../src/board-references.mjs';
 
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/folio-review-handoff.json', import.meta.url)));
 function fixture(index = 0, format = 'comic') {
@@ -90,4 +90,32 @@ test('launch fragments carry bounded data only and refuse duplicates and malform
   assert.equal(handoffFromFragment('#other=data'), null);
   for (const fragment of ['#folio-handoff=', '#folio-handoff=%FF', '#folio-handoff=' + code + '&folio-handoff=' + code, '#folio-handoff=' + code + '%0A', '#folio-handoff=' + Buffer.from('{"x":1,"x":2}').toString('base64url'), '#' + 'x'.repeat(90000)]) assert.throws(() => handoffFromFragment(fragment));
   assert.throws(() => resolveReviewInput(' '.repeat(65537), {}));
+});
+
+test('recording format capabilities share exact references without collection dispatch or selected-clock mutation', () => {
+  for (const format of ['spoken', 'film']) {
+    const {envelope, context} = fixture(3, format), cue = context.data.cues[0];
+    const selectedBefore = JSON.stringify(cue);
+    for (const collection of ['voices', 'comic-archive', 'another-registration']) {
+      envelope.edition.item.collection = collection;
+      envelope.return_to.route.collection = collection;
+      assert.equal(resolve(envelope, context).selection.cue, cue);
+    }
+    const candidate = {cue: {id: cue.id, language: cue.language}, task: 'observed-attempt',
+      asset: {...cue.selected_take, logical_id: 'synthetic/audition', sha256: 'e'.repeat(64), bytes: 42}};
+    const audition = {...envelope, target: cueReferenceValue(cue, candidate, context)};
+    assert.throws(() => resolve(audition, context), /absent/);
+    context.data.cue_candidates.push(candidate);
+    assert.equal(resolve(audition, context).selection.candidate, candidate);
+    assert.deepEqual(audition.target.selected_context, envelope.target.selected_context);
+    assert.notDeepEqual(audition.target.recording.asset, audition.target.selected_context.take);
+    const changedClock = structuredClone(audition); changedClock.target.selected_context.samples++;
+    assert.throws(() => resolve(changedClock, context), /clock/);
+    context.data.cue_candidates.push(structuredClone(candidate));
+    assert.throws(() => resolve(audition, context), /ambiguous/);
+    context.data.cue_candidates.length = 0;
+    assert.equal(resolve(envelope, context).selection.candidate, undefined);
+    assert.equal(JSON.stringify(cue), selectedBefore);
+    assert.throws(() => resolve(envelope, {...context, data: {...context.data, format: 'comic'}}), /capability/);
+  }
 });
