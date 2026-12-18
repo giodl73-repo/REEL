@@ -1,7 +1,7 @@
 //! Native, private, bounded adapter for retained `reel.song-short-edit.v1` data.
 use super::{Recipe, lyrics, wave};
+use crate::production::sha256_bytes;
 use anyhow::{Result, bail};
-use reel_music::hash::sha256_bytes;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{

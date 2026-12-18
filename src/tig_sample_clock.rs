@@ -59,7 +59,7 @@ pub fn check_cached(profile_path: &Path) -> Result<Value> {
             .take(object.bytes + 1)
             .read_to_end(&mut bytes)?;
         if bytes.len() as u64 != object.bytes
-            || reel_music::hash::sha256_bytes(&bytes) != object.sha256.as_str()
+            || crate::production::sha256_bytes(&bytes) != object.sha256.as_str()
         {
             bail!("cached check object changed");
         }

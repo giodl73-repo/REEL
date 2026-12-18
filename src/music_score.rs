@@ -2159,7 +2159,7 @@ fn inspect_wav(bytes: &[u8], expected_samples: u64) -> Result<GuideComparison> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use reel_music::hash::sha256_bytes;
+    use crate::production::sha256_bytes;
     use std::path::PathBuf;
 
     fn fixture() -> PathBuf {
