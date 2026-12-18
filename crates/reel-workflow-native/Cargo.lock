@@ -963,6 +963,7 @@ dependencies = [
  "flate2",
  "image",
  "reel-assembly",
+ "reel-hash-kit",
  "reel-music",
  "reel-music-contract",
  "reel-publication-contract",
@@ -1005,6 +1006,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "reel-hash-kit"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+]
+
+[[package]]
 name = "reel-job-contract"
 version = "0.1.0"
 dependencies = [
@@ -1017,6 +1028,7 @@ name = "reel-music"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "reel-hash-kit",
  "reel-music-contract",
  "serde",
  "serde_json",

@@ -184,3 +184,18 @@ hash and retains the explicit manual inputs.
 The git-asset adapter's locked graph resolved from the exact existing
 0ccb137c pin using a local Git object, and its library suite passed nine
 tests with one ignored. All 20 qualification helper tests passed.
+
+## BICK canonical music receipt hashing
+
+On REEL base 520d3c7, the hash kit owns canonical JSON and SHA-256
+operations used by the score and arrangement receipt paths. The
+reel-music hash exports still refer to the same implementation.
+BICK classifies the kit correctly with zero internal dependencies.
+The runtime edges to reel-assets and reel-music still need separate work.
+
+The kit and reel-music library suites passed six tests on Windows,
+including nested object ordering and stable array ordering. The native
+adapter resolved the updated lock offline. The git-asset adapter lock
+records the same path package using its existing registry versions. Full
+resolution is pending because git-asset revision 0ccb137c is missing
+from the local Cargo cache.

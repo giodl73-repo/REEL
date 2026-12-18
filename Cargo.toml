@@ -47,6 +47,7 @@ zeroize = "1.8.2"
 ureq = { version = "=3.5.1", default-features = false, features = ["rustls"], optional = true }
 image = { version = "0.25.9", default-features = false, features = ["png", "pnm"] }
 same-file = "1.0.6"
+reel-hash-kit = { path = "crates/reel-hash-kit" }
 reel-music = { path = "crates/reel-music" }
 reel-music-contract = { path = "crates/reel-music-contract" }
 reel-assembly = { path = "crates/reel-assembly" }
@@ -141,7 +142,7 @@ path = "src/bin/fake_c2patool.rs"
 required-features = ["test-fixtures"]
 
 [workspace]
-members = ["crates/reel-music", "crates/reel-music-contract", "crates/reel-assembly", "crates/reel-assets", "crates/reel-job-contract", "crates/reel-print", "crates/reel-print-render", "crates/reel-publication", "crates/reel-publication-contract", "crates/reel-workflow", "crates/reel-screenplay", "crates/reel-voice-design"]
+members = ["crates/reel-hash-kit", "crates/reel-music", "crates/reel-music-contract", "crates/reel-assembly", "crates/reel-assets", "crates/reel-job-contract", "crates/reel-print", "crates/reel-print-render", "crates/reel-publication", "crates/reel-publication-contract", "crates/reel-workflow", "crates/reel-screenplay", "crates/reel-voice-design"]
 exclude = ["vendor/tig", "vendor/tig-workflow", "vendor/git-asset-capacity", "crates/reel-workflow-native", "projects/perform"]
 resolver = "3"
 
