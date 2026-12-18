@@ -1,8 +1,8 @@
 //! Local, provider-neutral print production. All inputs are captured by hash
 //! before parsing, all outputs are budgeted before a new directory is reserved.
 //! No musical interpretation, selection, publication or cache mutation.
-mod pages;
-mod pdf;
+pub use reel_print_render::Page;
+use reel_print_render::{pages, pdf};
 
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -101,15 +101,6 @@ fn object(bytes: &[u8]) -> Object {
             .collect(),
         bytes: bytes.len() as u64,
     }
-}
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct Page {
-    pub entry: String,
-    pub kind: String,
-    pub width: f32,
-    pub height: f32,
-    pub source_band: Option<[f32; 2]>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -501,4 +492,4 @@ pub fn check_with_inputs(
     Ok(packet.receipt)
 }
 
-pub mod vector;
+pub use reel_print_render::vector;
