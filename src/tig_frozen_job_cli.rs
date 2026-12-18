@@ -198,7 +198,7 @@ fn execute(path: &Path, checkpoint: Option<&Path>) -> Result<Value> {
     {
         bail!("frozen job request differs from explicit runtime admission");
     }
-    reel_assets::jobs::check_request(&request).map_err(|e| anyhow::anyhow!("{e}"))?;
+    reel_job_contract::check_request(&request).map_err(|e| anyhow::anyhow!("{e}"))?;
     let mut reader = MetadataReader::open(&p.metadata_root, &p.metadata_minimum)?;
     let limits = graph::Limits {
         nodes: 4096,

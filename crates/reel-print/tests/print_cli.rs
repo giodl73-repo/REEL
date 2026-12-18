@@ -1,4 +1,3 @@
-#![cfg(feature = "print")]
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path, process::Command};
