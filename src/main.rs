@@ -1456,7 +1456,7 @@ fn run_cli() -> Result<()> {
             evidence_path,
             output,
         } => {
-            let report = reel::music_render::render(&edl, &repair, &output_pcm, &evidence_path)?;
+            let report = cli::music_render::render(&edl, &repair, &output_pcm, &evidence_path)?;
             print_report(&report, output)?;
         }
         Command::MusicRepairEvidenceCheck {
@@ -1466,7 +1466,7 @@ fn run_cli() -> Result<()> {
             candidate_pcm,
             output,
         } => {
-            let report = reel::music_render::check(&evidence, &edl, &repair, &candidate_pcm)?;
+            let report = cli::music_render::check(&evidence, &edl, &repair, &candidate_pcm)?;
             print_report(&report, output)?;
         }
         Command::MusicRepairMaterialize {

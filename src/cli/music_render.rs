@@ -5,7 +5,7 @@ use reel_music::{edl, evidence};
 use reel_music_contract::{edl::EditDecisionList, evidence::WriteReport, source::RawPcmFormat};
 use tempfile::NamedTempFile;
 
-use crate::adapters::ffmpeg::FfmpegAdapter;
+use reel::adapters::ffmpeg::FfmpegAdapter;
 
 pub fn render(
     edl_path: &Path,
