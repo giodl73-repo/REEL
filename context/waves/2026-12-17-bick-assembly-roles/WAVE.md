@@ -1,15 +1,12 @@
+# REEL assembly workbench role
 
-# REEL assembly crate roles
+The independent assembly workbench owns a WASM entry point and a native
+control binary. Declare it a binary and verify its external path to
+reel-assembly in the owning workspace.
 
-On REEL 2f9f764, declare reel-assembly a kit. It provides deterministic
-dependency selection, validation, and semantic transformations over
-caller-provided records. It has no REEL workspace dependencies and no
-filesystem, process, or media-rendering adapter in its source. The
-assembly workbench owns the WASM entry point and native control binary.
+The hosted Pages guard checks the entire reel-assembly directory against
+e4d22e0, including Cargo.toml. Keep that foundation unchanged. The role
+of the frozen crate therefore remains undeclared in the root audit.
 
-The root report drops from nine to six disallowed dependencies while the
-Cargo graph stays the same. The independent assembly workbench passes
-enforcement. Its path dependency points to the kit in the root workspace.
-
-The locked assembly and workbench suites passed 55 tests, and the locked
-WASM target check passed. Hosted validation is pending.
+The locked assembly and workbench suites passed 55 tests and the locked
+WASM target check passed. The independent workbench passes BICK enforcement.
