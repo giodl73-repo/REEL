@@ -103,7 +103,7 @@ pub fn describe_job(request: &Path, root: &Path) -> Result<serde_json::Value> {
                 "--runtime",name(&request.runtime)?]}],
         "outputs":outputs
     });
-    reel_assets::jobs::check_request(&serde_json::to_vec(&job)?).map_err(|error| {
+    reel_job_contract::check_request(&serde_json::to_vec(&job)?).map_err(|error| {
         anyhow::anyhow!("programme part job does not fit runner limits: {error}")
     })?;
     Ok(job)

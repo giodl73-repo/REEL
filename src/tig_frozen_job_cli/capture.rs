@@ -102,7 +102,7 @@ fn execute(path: &Path, output: &Path, stage: &mut &'static str) -> Result<Value
     {
         bail!("capture request differs from runtime");
     }
-    reel_assets::jobs::check_request(&request).map_err(|e| anyhow::anyhow!("{e}"))?;
+    reel_job_contract::check_request(&request).map_err(|e| anyhow::anyhow!("{e}"))?;
     *stage = "source validation";
     let mut source = Source::open(p.source)?;
     if source.checkpoint() != &p.source_checkpoint {

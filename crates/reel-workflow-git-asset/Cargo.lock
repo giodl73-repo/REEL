@@ -988,11 +988,20 @@ dependencies = [
  "fs2",
  "getrandom 0.3.4",
  "reel-assembly",
+ "reel-job-contract",
  "schemars",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "windows-sys",
+]
+
+[[package]]
+name = "reel-job-contract"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

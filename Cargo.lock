@@ -1746,6 +1746,7 @@ dependencies = [
  "image",
  "reel-assembly",
  "reel-assets",
+ "reel-job-contract",
  "reel-music",
  "reel-print",
  "reel-print-render",
@@ -1788,12 +1789,21 @@ dependencies = [
  "fs2",
  "getrandom 0.3.4",
  "reel-assembly",
+ "reel-job-contract",
  "schemars",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "tempfile",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "reel-job-contract"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
