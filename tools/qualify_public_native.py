@@ -1,6 +1,7 @@
 """Explicit Windows SDK fixture qualification; no production assets or enrollment."""
 
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path, PureWindowsPath
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -198,6 +200,33 @@ def validate_revision_summary(summary):
         raise ValueError("native revision evidence is incomplete")
 
 
+def download_runtime(url, archive):
+    for attempt in range(3):
+        created = False
+        try:
+            with urllib.request.urlopen(url, timeout=60) as incoming:
+                if not incoming.geturl().startswith("https://"):
+                    raise ValueError("runtime download redirected away from HTTPS")
+                with archive.open("xb") as target:
+                    created = True
+                    size = 0
+                    while chunk := incoming.read(65536):
+                        size += len(chunk)
+                        if size > LIMIT:
+                            raise ValueError("runtime download exceeds qualification bounds")
+                        target.write(chunk)
+            return
+        except (urllib.error.URLError, ConnectionError, TimeoutError, http.client.IncompleteRead) as error:
+            reason = error.reason if isinstance(error, urllib.error.URLError) else error
+            if not isinstance(reason, (ConnectionError, TimeoutError, http.client.IncompleteRead)):
+                raise
+            if created:
+                archive.unlink()
+            if attempt == 2:
+                raise
+            time.sleep(attempt + 1)
+
+
 def main():
     if sys.platform != "win32":
         raise ValueError("native custody qualification requires Windows")
@@ -221,15 +250,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="reel-public-native-runtime-") as scratch:
         scratch = Path(scratch)
         archive = scratch / "runtime.archive"
-        with urllib.request.urlopen(url, timeout=60) as incoming, archive.open("xb") as target:
-            if not incoming.geturl().startswith("https://"):
-                raise ValueError("runtime download redirected away from HTTPS")
-            size = 0
-            while chunk := incoming.read(65536):
-                size += len(chunk)
-                if size > LIMIT:
-                    raise ValueError("runtime download exceeds qualification bounds")
-                target.write(chunk)
+        download_runtime(url, archive)
         if sha256(archive) != expected:
             raise ValueError("runtime archive SHA-256 differs from explicit admission")
         if checked_run(

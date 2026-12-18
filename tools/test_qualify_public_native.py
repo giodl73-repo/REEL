@@ -134,6 +134,25 @@ class QualificationTests(unittest.TestCase):
         with patch.object(native.sys, "platform", "darwin"), self.assertRaisesRegex(ValueError, "Windows"):
             native.main()
 
+    def test_transient_download_reset_restarts_with_clean_archive(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive = Path(temp) / "runtime.archive"
+            interrupted = MagicMock()
+            interrupted.__enter__.return_value = interrupted
+            interrupted.geturl.return_value = "https://example.invalid/runtime.zip"
+            interrupted.read.side_effect = [b"partial", ConnectionResetError()]
+            complete = MagicMock()
+            complete.__enter__.return_value = complete
+            complete.geturl.return_value = interrupted.geturl.return_value
+            complete.read.side_effect = [b"admitted bytes", b""]
+            with patch.object(native.urllib.request, "urlopen", side_effect=[
+                native.urllib.error.URLError(ConnectionResetError()), interrupted, complete
+            ]) as request, patch.object(native.time, "sleep") as delay:
+                native.download_runtime("https://example.invalid/runtime.zip", archive)
+            self.assertEqual(request.call_count, 3)
+            self.assertEqual(delay.call_count, 2)
+            self.assertEqual(archive.read_bytes(), b"admitted bytes")
+
     def test_wrong_archive_hash_never_extracts_or_executes_tools(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
