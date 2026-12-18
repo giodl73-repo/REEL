@@ -73,6 +73,8 @@ fn bytes(file: &mut File, maximum: u64) -> Result<Vec<u8>> {
 pub struct Source {
     pub board: Board,
     pub pin: String,
+    resources: Option<BTreeMap<String, Media>>,
+    _bindings: Option<(File, WorkspaceDirectory)>,
     _file: File,
     _parent: WorkspaceDirectory,
 }
@@ -81,11 +83,27 @@ pub fn load(path: &Path, pin: &str) -> Result<Source> {
     let raw = bytes(&mut file, MAX_CONTROL_BYTES)?;
     let board = crate::control::decode(&raw, pin)?;
     Ok(Source {
+        resources: crate::preview_bindings::unconfigured(&board),
+        _bindings: None,
         board,
         pin: pin.into(),
         _file: file,
         _parent: parent,
     })
+}
+impl Source {
+    pub fn with_preview_bindings(mut self, path: &Path, pin: &str) -> Result<Self> {
+        let (mut file, parent) = file(path)?;
+        let raw = bytes(&mut file, MAX_CONTROL_BYTES)?;
+        self.resources = Some(crate::preview_bindings::resolve(
+            &self.board,
+            &self.pin,
+            &raw,
+            pin,
+        )?);
+        self._bindings = Some((file, parent));
+        Ok(self)
+    }
 }
 struct Watcher {
     directory: Option<WorkspaceDirectory>,
@@ -514,7 +532,8 @@ pub struct Viewer {
 }
 impl Viewer {
     pub fn new(source: Source) -> Self {
-        let state = State::new(&source.board);
+        let mut state = State::new(&source.board);
+        state.resources = source.resources.clone().unwrap_or_default();
         Self {
             source,
             timings: false,
@@ -776,6 +795,9 @@ pub struct Options {
     pub timings: bool,
 }
 pub fn serve(source: Source, options: Options) -> Result<()> {
+    if source.resources.is_none() {
+        return Err(error(ErrorKind::Missing, "board-preview-bindings-required"));
+    }
     if !(1..=86400).contains(&options.max_seconds) || !(1..=3600).contains(&options.idle_seconds) {
         return Err(error(ErrorKind::Invalid, "board-host-deadlines"));
     }

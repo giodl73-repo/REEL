@@ -39,10 +39,12 @@ fn run(args: &[String]) -> Result<()> {
     if let [command, path, pin, options @ ..] = args
         && command == "serve-snapshot"
     {
-        return reel_workflow_ui::snapshot_host::serve(
+        let (options, bindings) = reel_workflow_ui::preview_bindings::split_options(options)?;
+        return reel_workflow_ui::snapshot_host::serve_with_bindings(
             Path::new(path),
             pin,
-            reel_workflow_ui::snapshot_host::Options::parse(options)?,
+            reel_workflow_ui::snapshot_host::Options::parse(&options)?,
+            bindings,
         );
     }
     if let [command, book, review, receipt_pin, source_commit, output] = args
@@ -117,60 +119,64 @@ fn run(args: &[String]) -> Result<()> {
         return Ok(());
     }
     #[cfg(windows)]
-    if let [command, path, pin, options @ ..] = args {
-        let source = reel_workflow_ui::host::load(std::path::Path::new(path), pin)?;
-        if command == "serve" {
-            let mut settings = reel_workflow_ui::host::Options {
-                port: 0,
-                idle_seconds: 900,
-                max_seconds: 21600,
-                open: false,
-                timings: false,
-            };
-            let mut i = 0;
-            while i < options.len() {
-                match options[i].as_str() {
-                    "--open" => settings.open = true,
-                    "--timings" => settings.timings = true,
-                    "--port" | "--idle-seconds" | "--max-seconds" => {
-                        let key = &options[i];
-                        i += 1;
-                        let value = options.get(i).ok_or_else(|| Error {
-                            kind: ErrorKind::Invalid,
-                            code: "board-option-value".into(),
-                        })?;
-                        match key.as_str() {
-                            "--port" => {
-                                settings.port = value.parse().map_err(|_| Error {
-                                    kind: ErrorKind::Invalid,
-                                    code: "board-port".into(),
-                                })?
-                            }
-                            "--idle-seconds" => {
-                                settings.idle_seconds = value.parse().map_err(|_| Error {
-                                    kind: ErrorKind::Invalid,
-                                    code: "board-deadline".into(),
-                                })?
-                            }
-                            _ => {
-                                settings.max_seconds = value.parse().map_err(|_| Error {
-                                    kind: ErrorKind::Invalid,
-                                    code: "board-deadline".into(),
-                                })?
-                            }
+    if let [command, path, pin, options @ ..] = args
+        && command == "serve"
+    {
+        let (options, bindings) = reel_workflow_ui::preview_bindings::split_options(options)?;
+        let mut source = reel_workflow_ui::host::load(std::path::Path::new(path), pin)?;
+        if let Some(bindings) = bindings {
+            source = source.with_preview_bindings(bindings.path, bindings.sha256)?;
+        }
+        let mut settings = reel_workflow_ui::host::Options {
+            port: 0,
+            idle_seconds: 900,
+            max_seconds: 21600,
+            open: false,
+            timings: false,
+        };
+        let mut i = 0;
+        while i < options.len() {
+            match options[i].as_str() {
+                "--open" => settings.open = true,
+                "--timings" => settings.timings = true,
+                "--port" | "--idle-seconds" | "--max-seconds" => {
+                    let key = &options[i];
+                    i += 1;
+                    let value = options.get(i).ok_or_else(|| Error {
+                        kind: ErrorKind::Invalid,
+                        code: "board-option-value".into(),
+                    })?;
+                    match key.as_str() {
+                        "--port" => {
+                            settings.port = value.parse().map_err(|_| Error {
+                                kind: ErrorKind::Invalid,
+                                code: "board-port".into(),
+                            })?
+                        }
+                        "--idle-seconds" => {
+                            settings.idle_seconds = value.parse().map_err(|_| Error {
+                                kind: ErrorKind::Invalid,
+                                code: "board-deadline".into(),
+                            })?
+                        }
+                        _ => {
+                            settings.max_seconds = value.parse().map_err(|_| Error {
+                                kind: ErrorKind::Invalid,
+                                code: "board-deadline".into(),
+                            })?
                         }
                     }
-                    _ => {
-                        return Err(Error {
-                            kind: ErrorKind::Invalid,
-                            code: "board-options".into(),
-                        });
-                    }
                 }
-                i += 1;
+                _ => {
+                    return Err(Error {
+                        kind: ErrorKind::Invalid,
+                        code: "board-options".into(),
+                    });
+                }
             }
-            return reel_workflow_ui::host::serve(source, settings);
+            i += 1;
         }
+        return reel_workflow_ui::host::serve(source, settings);
     }
     Err(Error {
         kind: ErrorKind::Unsupported,
@@ -182,7 +188,7 @@ fn main() -> std::process::ExitCode {
     if args == ["--help"] {
         println!(
             "reel-workflow-ui capabilities\nreel-workflow-ui project-film REQUEST SHA256 REPOSITORY NEW_BOARD\nreel-workflow-ui project-native-film REQUEST SHA256 PACKET NATIVE_PROFILE NEW_BOARD (Windows)\nreel-workflow-ui project-comic PREPARED_BOOK REVIEW_DIRECTORY RECEIPT_SHA256 SOURCE_COMMIT NEW_BOARD
-reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui inspect BOARD SHA256\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--open] [--timings] [--port N] [--idle-seconds N] [--max-seconds N] (Windows)\nreel-workflow-ui serve-snapshot BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (macOS/Linux)\nPortable metadata checks; Windows guarded hosting; macOS/Linux snapshot previews. No job execution, selection, hydration or retirement."
+reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui inspect BOARD SHA256\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--preview-bindings PATH SHA256] [--open] [--timings] [--port N] [--idle-seconds N] [--max-seconds N] (Windows)\nreel-workflow-ui serve-snapshot BOARD SHA256 [--preview-bindings PATH SHA256] [--open] [--port N] [--idle-seconds N] [--max-seconds N] (macOS/Linux)\nPortable metadata checks; Windows guarded hosting; macOS/Linux snapshot previews. No job execution, selection, hydration or retirement."
         );
         return std::process::ExitCode::SUCCESS;
     }

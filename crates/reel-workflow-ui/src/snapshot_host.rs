@@ -237,13 +237,29 @@ fn send(
 }
 
 pub fn serve(path: &Path, pin: &str, options: Options) -> Result<()> {
+    serve_with_bindings(path, pin, options, None)
+}
+
+pub fn serve_with_bindings(
+    path: &Path,
+    pin: &str,
+    options: Options,
+    binding: Option<crate::preview_bindings::Input<'_>>,
+) -> Result<()> {
     options.check()?;
     let board = control::check(path, pin)?;
+    let resources = if let Some(binding) = binding {
+        let raw = control::read(binding.path)?;
+        crate::preview_bindings::resolve(&board, pin, &raw, binding.sha256)?
+    } else {
+        crate::preview_bindings::unconfigured(&board)
+            .ok_or_else(|| error(ErrorKind::Missing, "board-preview-bindings-required"))?
+    };
     let data = public_view(&board, pin)?;
     let viewer = Arc::new(Viewer {
         etag: format!("\"{}\"", reel_workflow::digest(&data)),
         data,
-        previews: Store::new(board.media),
+        previews: Store::new(resources),
     });
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, options.port)).map_err(io_error)?;
     listener.set_nonblocking(true).map_err(io_error)?;
