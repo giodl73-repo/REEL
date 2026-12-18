@@ -640,13 +640,11 @@ mod lifecycle_tests;
 
 #[cfg(windows)]
 mod process;
-pub use reel_job_contract::quiet::MAX_QUIET_CHILD_MEMORY_BYTES;
 #[cfg(windows)]
 pub use process::{BorrowedPseudoConsole, run_pseudoconsole_observed};
 #[cfg(windows)]
-pub use process::{
-    current_peak_working_set_bytes, run_quiet, run_quiet_observed,
-};
+pub use process::{current_peak_working_set_bytes, run_quiet, run_quiet_observed};
+pub use reel_job_contract::quiet::MAX_QUIET_CHILD_MEMORY_BYTES;
 
 #[cfg(windows)]
 pub use reel_job_contract::quiet::{QuietEvent, QuietLimits, QuietProcess};
