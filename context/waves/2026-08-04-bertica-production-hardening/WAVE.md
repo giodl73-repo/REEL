@@ -144,3 +144,16 @@ Reports retain hash/bytes and scene/overlay clocks without text or ASS. Failed
 languages hold their context; metadata and compilation work remain bounded.
 Real private authoring coverage failures are retained upstream without changing
 historical selections. See [handoff](../../../docs/handoff/2026-10-21-presentation-clock-inspection.md).
+
+## BICK publication contract boundary
+
+On REEL 2f9f764, workflow used publication for artifact checks, output
+contracts, and film-review records. The new reel-publication-contract crate
+owns those deterministic rules and wire types. Workflow uses the contract
+directly. Publication retains the existing import paths through re-exports.
+
+The focused contract, workflow, and publication suite passed 83 tests with
+comic features enabled. Cargo regenerated the UI, HTTP, and native adapter
+locks. The git-asset adapter lock was updated for the same local dependency
+change, preserving all external pins, but the existing git-asset revision
+could not be fetched locally. Hosted checks are pending.

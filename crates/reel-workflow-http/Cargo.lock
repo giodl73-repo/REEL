@@ -784,7 +784,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "reel-publication"
+name = "reel-publication-contract"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -796,7 +796,7 @@ name = "reel-workflow"
 version = "0.1.0"
 dependencies = [
  "reel-assembly",
- "reel-publication",
+ "reel-publication-contract",
  "serde",
  "serde_json",
  "sha2 0.11.1",
