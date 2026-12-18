@@ -2,7 +2,7 @@
 
 Status: historical priority inventory from 2026-12-17. The source checkpoint and
 proposals below preserve that planning baseline. Current implementation heads,
-validation and remaining work live in the [CONSTELLATION execution ledger](constellation-pr-plan.md).
+validation and remaining work live in the [CONSTELLATION execution ledger](constellation-pr-plan.md). [Wave 1 publication](reviews/constellation-wave1-publication-2026-12-18.md) now records accepted source and final qualification; the checkpoint below remains historical.
 Wave 1 qualifies the bounded source/fixture journey at two mount roots on one
 Windows computer. The two-machine demonstration below remains a separate,
 unrun deployment/adoption gate; it is not implied by those fixture checks.
