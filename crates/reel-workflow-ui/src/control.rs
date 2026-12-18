@@ -19,6 +19,10 @@ pub(crate) fn decode(raw: &[u8], pin: &str) -> Result<Board> {
 /// Check one exact metadata snapshot on any host. Referenced media and journals
 /// stay unopened. This does not acquire native namespace or retained-byte guards.
 pub fn check(path: &Path, pin: &str) -> Result<Board> {
+    decode(&read(path)?, pin)
+}
+
+pub(crate) fn read(path: &Path) -> Result<Vec<u8>> {
     let access = |e: std::io::Error| {
         error(
             match e.kind() {
@@ -54,5 +58,5 @@ pub fn check(path: &Path, pin: &str) -> Result<Board> {
     file.take(MAX_CONTROL_BYTES + 1)
         .read_to_end(&mut raw)
         .map_err(access)?;
-    decode(&raw, pin)
+    Ok(raw)
 }

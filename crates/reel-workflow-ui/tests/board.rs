@@ -101,6 +101,221 @@ fn portable_cli_checks_exact_metadata_without_opening_previews_or_journals() {
 }
 
 #[test]
+fn reader_capabilities_are_data_only_and_match_the_browser_contract() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_reel-workflow-ui"))
+        .arg("capabilities")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let embedded: Value =
+        serde_json::from_str(include_str!("../src/reader-capabilities.json")).unwrap();
+    assert_eq!(report["reader_capabilities"], embedded);
+    assert_eq!(embedded["reader"], "reel");
+    assert_eq!(embedded["production"], false);
+    assert_eq!(embedded["max_handoff_bytes"], 65536);
+    assert_eq!(report["job_execution"], false);
+    assert_eq!(report["selection"], false);
+}
+
+#[test]
+fn portable_boards_have_no_paths_or_live_journals_and_keep_exact_metadata_checks() {
+    let (_temp, root, mut value) = board();
+    value["schema"] = "reel.workflow-board.v2".into();
+    value["tasks"] = json!({});
+    for unit in value["units"].as_array_mut().unwrap() {
+        unit["task"] = Value::Null;
+    }
+    for media in value["media"].as_object_mut().unwrap().values_mut() {
+        media.as_object_mut().unwrap().remove("path");
+    }
+    let raw = serde_json::to_vec(&value).unwrap();
+    let path = root.join("portable.json");
+    std::fs::write(&path, &raw).unwrap();
+    let pin = reel_workflow::digest(&raw);
+    let loaded = reel_workflow_ui::control::check(&path, &pin).unwrap();
+    assert!(
+        loaded
+            .media
+            .values()
+            .all(|media| media.path.as_os_str().is_empty())
+    );
+    let mut with_path = value.clone();
+    with_path["media"]["cel1"]["path"] = json!(root.join("cel-1.png"));
+    assert!(
+        serde_json::from_value::<reel_workflow_ui::Board>(with_path)
+            .unwrap()
+            .check()
+            .is_err()
+    );
+    let mut live = value.clone();
+    live["tasks"] = json!({"live": {"journal": root, "ticket_sha256": "a".repeat(64), "task_key": "task", "attempt_id": "attempt", "outputs": {}}});
+    assert!(
+        serde_json::from_value::<reel_workflow_ui::Board>(live)
+            .unwrap()
+            .check()
+            .is_err()
+    );
+    value["schema"] = "reel.workflow-board.v1".into();
+    assert!(
+        serde_json::from_value::<reel_workflow_ui::Board>(value)
+            .unwrap()
+            .check()
+            .is_err()
+    );
+    assert_eq!(std::fs::read(path).unwrap(), raw);
+}
+
+#[test]
+fn preview_binding_option_requires_one_complete_explicit_binding() {
+    use reel_workflow_ui::preview_bindings::split_options;
+    let args = [
+        "--open",
+        "--preview-bindings",
+        "bindings.json",
+        "digest",
+        "--max-seconds",
+        "10",
+    ]
+    .map(str::to_string);
+    let (other, binding) = split_options(&args).unwrap();
+    assert_eq!(other, ["--open", "--max-seconds", "10"]);
+    assert_eq!(binding.unwrap().sha256, "digest");
+    for args in [
+        vec!["--preview-bindings"],
+        vec!["--preview-bindings", "file"],
+        vec![
+            "--preview-bindings",
+            "file",
+            "pin",
+            "--preview-bindings",
+            "other",
+            "pin",
+        ],
+    ] {
+        assert!(split_options(&args.into_iter().map(str::to_string).collect::<Vec<_>>()).is_err());
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn identical_portable_board_uses_two_local_roots_without_changing_refs_or_exposing_paths() {
+    let (_temp, root, mut value) = board();
+    let other = root.join("other-mount");
+    fs::create_dir(&other).unwrap();
+    value["schema"] = "reel.workflow-board.v2".into();
+    value["tasks"] = json!({});
+    for unit in value["units"].as_array_mut().unwrap() {
+        unit["task"] = Value::Null;
+    }
+    let mut first = serde_json::Map::new();
+    let mut second = serde_json::Map::new();
+    for (key, media) in value["media"].as_object_mut().unwrap() {
+        let path = std::path::PathBuf::from(media["path"].as_str().unwrap());
+        let target = other.join(path.file_name().unwrap());
+        fs::copy(&path, &target).unwrap();
+        first.insert(key.clone(), json!(path));
+        second.insert(key.clone(), json!(target));
+        media.as_object_mut().unwrap().remove("path");
+    }
+    let raw = serde_json::to_vec(&value).unwrap();
+    let pin = reel_workflow::digest(&raw);
+    fs::write(root.join("board.json"), &raw).unwrap();
+    fs::write(other.join("board.json"), &raw).unwrap();
+    let mut views = Vec::new();
+    for (mount, paths) in [(&root, first), (&other, second)] {
+        let binding = serde_json::to_vec(
+            &json!({"schema":"reel.workflow-preview-bindings.v1", "board_pin":pin, "paths":paths}),
+        )
+        .unwrap();
+        let path = mount.join("bindings.json");
+        fs::write(&path, &binding).unwrap();
+        let binding_pin = reel_workflow::digest(&binding);
+        let (_child, authority, token) = host_options(
+            mount,
+            &pin,
+            &["--preview-bindings", path.to_str().unwrap(), &binding_pin],
+        );
+        let response = get(&authority, &format!("/{token}/state.json"), "GET", "");
+        let split = response.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let view: Value = serde_json::from_slice(&response[split + 4..]).unwrap();
+        assert_eq!(view["board_pin"], pin);
+        assert_eq!(view["schema"], "reel.workflow-board.v2");
+        assert!(!String::from_utf8_lossy(&response).contains(mount.to_str().unwrap()));
+        assert!(
+            fs::write(&path, b"changed binding").is_err(),
+            "binding lease must survive through viewer lifetime"
+        );
+        let picture = get(&authority, &format!("/{token}/media/cel1"), "GET", "");
+        assert!(picture.starts_with(b"HTTP/1.1 200"));
+        assert!(picture.ends_with(&fs::read(mount.join("cel-1.png")).unwrap()));
+        views.push(view);
+        assert_eq!(fs::read(mount.join("board.json")).unwrap(), raw);
+    }
+    assert_eq!(views[0], views[1]);
+}
+
+#[cfg(windows)]
+#[test]
+fn missing_foreign_partial_changed_and_relative_bindings_refuse_before_hosting() {
+    let (_temp, root, mut value) = board();
+    value["schema"] = "reel.workflow-board.v2".into();
+    value["tasks"] = json!({});
+    for unit in value["units"].as_array_mut().unwrap() {
+        unit["task"] = Value::Null;
+    }
+    let mut paths = serde_json::Map::new();
+    for (key, media) in value["media"].as_object_mut().unwrap() {
+        paths.insert(key.clone(), media["path"].clone());
+        media.as_object_mut().unwrap().remove("path");
+    }
+    let raw = serde_json::to_vec(&value).unwrap();
+    let pin = reel_workflow::digest(&raw);
+    fs::write(root.join("board.json"), raw).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_reel-workflow-ui"))
+        .args([
+            "serve",
+            root.join("board.json").to_str().unwrap(),
+            &pin,
+            "--max-seconds",
+            "1",
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("board-preview-bindings-required"));
+    let base =
+        json!({"schema":"reel.workflow-preview-bindings.v1", "board_pin":pin, "paths":paths});
+    for kind in ["foreign", "partial", "extra", "relative", "changed"] {
+        let mut binding = base.clone();
+        match kind {
+            "foreign" => binding["board_pin"] = "f".repeat(64).into(),
+            "partial" => {
+                binding["paths"].as_object_mut().unwrap().remove("cel1");
+            }
+            "extra" => binding["paths"]["foreign"] = json!(root.join("not-admitted")),
+            "relative" => binding["paths"]["cel1"] = "cel-1.png".into(),
+            _ => {}
+        }
+        let raw = serde_json::to_vec(&binding).unwrap();
+        let path = root.join("bindings.json");
+        fs::write(&path, &raw).unwrap();
+        let binding_pin = if kind == "changed" {
+            "f".repeat(64)
+        } else {
+            reel_workflow::digest(&raw)
+        };
+        assert!(
+            reel_workflow_ui::host::load(&root.join("board.json"), &pin)
+                .unwrap()
+                .with_preview_bindings(&path, &binding_pin)
+                .is_err(),
+            "{kind}"
+        );
+    }
+}
+
+#[test]
 fn portable_control_refuses_oversized_and_invalid_metadata() {
     let (_temp, root, mut value) = board();
     let path = root.join("oversized.json");
@@ -495,6 +710,8 @@ fn actual_host_is_lazy_capability_scoped_and_range_reads_verified_bytes() {
     assert!(get(&authority, &route("state.json"), "POST", "").starts_with(b"HTTP/1.1 405"));
     for module in [
         "board-references.mjs",
+        "board-handoff.mjs",
+        "folio-review-handoff.mjs",
         "board-index.mjs",
         "board-cues.mjs",
         "board-auditions.mjs",
@@ -515,6 +732,14 @@ fn actual_host_is_lazy_capability_scoped_and_range_reads_verified_bytes() {
         );
     }
 
+    let capabilities = get(&authority, &route("reader-capabilities.json"), "GET", "");
+    assert!(capabilities.starts_with(b"HTTP/1.1 200"));
+    let capabilities = String::from_utf8(capabilities).unwrap();
+    assert!(capabilities.contains("application/json"));
+    assert!(capabilities.contains("folio.reader-capabilities.v1"));
+    assert!(
+        get(&authority, "/wrong/reader-capabilities.json", "GET", "").starts_with(b"HTTP/1.1 404")
+    );
     assert!(
         get(
             &authority,

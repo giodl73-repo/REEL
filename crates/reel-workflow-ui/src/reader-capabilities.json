@@ -1,0 +1,16 @@
+{
+  "schema": "folio.reader-capabilities.v1",
+  "reader": "reel",
+  "handoffs": ["folio.review-handoff.v1"],
+  "return_context": ["folio.link.v1", "folio.link.v2"],
+  "board_schemas": ["reel.workflow-board.v1", "reel.workflow-board.v2"],
+  "preview_bindings": ["reel.workflow-preview-bindings.v1"],
+  "formats": {
+    "film": ["picture", "comparison", "recording"],
+    "comic": ["picture", "comparison"],
+    "spoken": ["recording"]
+  },
+  "max_handoff_bytes": 65536,
+  "navigation": true,
+  "production": false
+}

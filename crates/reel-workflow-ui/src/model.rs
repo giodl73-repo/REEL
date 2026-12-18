@@ -131,6 +131,7 @@ pub struct Marker {
 #[serde(deny_unknown_fields)]
 pub struct Media {
     pub artifact: Artifact,
+    #[serde(default, skip_serializing_if = "unbound")]
     pub path: PathBuf,
     /// An explicitly declared derivative subject; not derivation verification.
     pub subject: Option<Artifact>,
@@ -181,7 +182,10 @@ fn hash(value: &str) -> bool {
 fn artifact(value: &Artifact) -> Result<()> {
     reel_publication::check_artifact(value).map_err(Into::into)
 }
-fn absolute(path: &std::path::Path) -> bool {
+fn unbound(path: &std::path::Path) -> bool {
+    path.as_os_str().is_empty()
+}
+pub(crate) fn absolute(path: &std::path::Path) -> bool {
     path.is_absolute()
         && !path.components().any(|c| {
             matches!(
@@ -205,7 +209,9 @@ pub fn mime(value: &str) -> Option<&'static str> {
 }
 impl Board {
     pub fn check(&self) -> Result<()> {
-        if self.schema != "reel.workflow-board.v1"
+        let portable = self.schema == crate::preview_bindings::BOARD_SCHEMA;
+        if (!portable && self.schema != "reel.workflow-board.v1")
+            || (portable && !self.tasks.is_empty())
             || !id(&self.project)
             || !id(&self.work_id)
             || !text(&self.title, 256)
@@ -252,7 +258,11 @@ impl Board {
         for (key, media) in &self.media {
             artifact(&media.artifact)?;
             if !id(key)
-                || !absolute(&media.path)
+                || if portable {
+                    !unbound(&media.path)
+                } else {
+                    !absolute(&media.path)
+                }
                 || mime(&media.artifact.media_type).is_none()
                 || media.artifact.bytes > MAX_PREVIEW_BYTES
             {

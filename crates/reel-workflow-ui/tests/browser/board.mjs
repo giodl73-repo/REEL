@@ -9,6 +9,8 @@ import {createInterface} from "node:readline";
 import {chromium} from "playwright";
 import {referenceValue, cueReferenceValue} from "../../src/board-references.mjs";
 import {checkAuditionLifetime} from "./audition-lifetime.mjs";
+import {checkFolioHandoff} from "./handoff.mjs";
+import {checkSpokenHandoff} from "./spoken-handoff.mjs";
 
 const binary=path.resolve(process.env.REEL_BOARD_BINARY ?? "../../../../target/workflow-ui/debug/reel-workflow-ui"+(process.platform==="win32"?".exe":""));
 const example=path.join(path.dirname(binary),"examples","synthetic"+(process.platform==="win32"?".exe":""));
@@ -1045,6 +1047,8 @@ try {
   if(artifacts)await overview.locator("#attention-pages").screenshot({path:path.join(artifacts,"attention-pages-mobile.png")});
   await overview.close();
   await checkAuditionLifetime({browser,url,template:beforeBurst,artifacts});
+  await checkFolioHandoff({browser,url});
+  await checkSpokenHandoff({browser,binary,root,template:raw});
   assert.deepEqual(errors,[]);
   assert.equal(readFileSync(boardPath,"utf8"),raw);
   console.log("PASS: 60-cue paging, off-page audition retention/retirement and reference/overview reveal, serialized/coalesced refresh, stable headers, stale/pin refusal, 60-card global paging, off-page reference reveal, targeted card/inspector/activity updates, exact preview retention, current-data navigation, focused task removal, audition continuity through live retention/search/scenes/tabs, exact recording retirement, hidden-playback controls, selected-clock invalidation, selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");

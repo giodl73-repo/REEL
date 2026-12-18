@@ -157,6 +157,12 @@ failed board/inspector images without replacing the image elements.
 
 ## What the board shows
 
+- **Folio handoffs** open an exact review target and retain its portable return
+  context through the same reference resolver. The
+  [reader boundary](docs/folio-handoff.md) documents pinned Folio fixtures,
+  capabilities, trusted-launch fragments and data-only return fallback. Actual
+  Folio installation/mapping/return integration is a separate companion change.
+
 - **Open reference** accepts a pasted picture, comparison or recording reference,
   bounded to 32,768 characters. It checks project/work/source, board pin when
   supplied (required for comparisons), unit identity, language, exact version

@@ -1,7 +1,11 @@
 # Board integrations and the remaining product roadmap
 
-Status: implementation priorities, 2026-12-17. This records the next work; it does
-not claim that the integrations or remaining milestones are implemented.
+Status: historical priority inventory from 2026-12-17. The source checkpoint and
+proposals below preserve that planning baseline. Current implementation heads,
+validation and remaining work live in the [CONSTELLATION execution ledger](constellation-pr-plan.md).
+Wave 1 qualifies the bounded source/fixture journey at two mount roots on one
+Windows computer. The two-machine demonstration below remains a separate,
+unrun deployment/adoption gate; it is not implied by those fixture checks.
 
 This complements the [board architecture](production-board-architecture.md) and
 the existing [Folio entity-browser roadmap](https://github.com/giodl73-repo/folio/blob/0e89b1ff4612162b3bd669c455f66fafc274c1af/docs/entity-browser-roadmap.md).

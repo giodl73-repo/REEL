@@ -1,6 +1,6 @@
 # Project CONSTELLATION: implementation PR plan
 
-Status: plan established; Wave 1 goal active, 2026-12-17. `CS-*` identifiers are
+Status: Wave 1 Windows source/fixture deliverables complete and locally committed, 2026-12-18. `CS-*` identifiers are
 planning IDs, not GitHub PR numbers. No implementation PR is created or marked
 complete by this plan. The execution ledger distinguishes local drafts from
 validated, opened, merged and released changes.
@@ -174,22 +174,44 @@ Rows not listed below remain **planned**. Current execution checkpoint:
 
 | Planning ID | Repository / branch / PR | Status | Dependency heads | Validation / evidence | Next requirement |
 | --- | --- | --- | --- | --- | --- |
-| Programme | This document; local plan | Wave 1 goal active | Source checkpoints in integration roadmap | Local document links and dependency graph checked | Deliver the Wave 1 acceptance demonstration; keep later waves planned |
-| CS-00 | REEL / `codex/reel-audition-lifetime` / no PR recorded | Local implementation; closeout pending | Base `2f9f764fb5b138e51b6b7b608a16b89cc8bd2334`; working tree contains the baseline | [Dated performance and review evidence](reviews/project-opening-2026-12-16.md); no committed baseline head yet | Preserve and review the complete diff, commit focused changes and record an exact dependency head |
-| CS-01 | Folio / `codex/constellation-cs01-handoff` / no PR recorded | Local draft; unvalidated | Base `0e89b1ff4612162b3bd669c455f66fafc274c1af` | `review_handoff.py` and `test_review_handoff.py` exist; owner fixtures/schema are absent, so the draft is not qualified | Finish fixtures, schema and contract documentation; resolve pilot inputs; run checks and record a reviewed head |
+| Programme | This document; local plan | Wave 1 source/fixture qualification complete; local commits only | Exact dependency heads below | [Requirement-by-requirement completion audit](reviews/constellation-wave1-audit-2026-12-18.md); document links and dependency graph checked | Remote publication, installed release/live-device gates and later waves remain separate |
+| CS-00 | REEL / `codex/reel-audition-lifetime` / local source `b5da4adf425b478e1b7fda9ecbb4c6abc640d188`; no remote PR | Source/Windows fixture checks complete; reviewable | Base `2f9f764fb5b138e51b6b7b608a16b89cc8bd2334` | [Closeout and dated evidence](reviews/project-opening-2026-12-16.md): formatting, Clippy, 30 UI Rust + 9 shared handoff + 22 Node tests and full Edge suite pass | Publish/release state remains separate; Unix runtime and release/declared-limit performance gates remain explicit |
+| CS-01 | Folio / `codex/constellation-cs01-handoff` / source `0b313cd97cd5037ee1eacfea450262b16bbfb1d8`, evidence addendum `eaeaaec1edddcae3766b2f825d2d7f467918e9ac`; no remote PR | Contract/source inventory complete; reviewable | Base `0e89b1ff4612162b3bd669c455f66fafc274c1af` | `docs/constellation-cs01-review.md` in Folio: Python 135 (11 existing skips), Node 76, schema/fixture checks and final full Edge 70/70 pass; manual review fixes verified | Android harnesses could not start without a JDK; no Android runtime support is claimed. Downstream producer/install/round-trip source checks are recorded in CS-04–CS-07 |
+| CS-02 | REEL / `codex/constellation-cs02-receiver` / source `15f34196907441cbae2390f05ea25239a90d00e0`; no remote PR | Receiver/source fixtures complete; reviewable | CS-00 `b5da4adf425b478e1b7fda9ecbb4c6abc640d188`; CS-01 owner `0b313cd97cd5037ee1eacfea450262b16bbfb1d8` | [Receiver closeout](reviews/constellation-cs02-2026-12-17.md): formatting, Clippy, 27 focused Rust, 29 Node and full real-host Edge suite pass; manual review found no actionable findings | Trusted launch/return, registered mapping and second-format source/fixture checks complete in CS-03–CS-07; Unix transport qualification remains separate |
+| CS-03 | Folio / `codex/constellation-cs03-reader-actions` / source `8fd7135bddedd43fb0e6e2388d7b36e8aa8984cb`; no remote PR | Registered actions/trusted transport/return UI complete; reviewable | CS-01 evidence/base `eaeaaec1edddcae3766b2f825d2d7f467918e9ac`; CS-02 `15f34196907441cbae2390f05ea25239a90d00e0` | Folio `docs/constellation-cs03-review.md`: Python 147 (11 existing skips), Node 79, full Edge 74/74 and final focused Edge 4/4 pass; manual review fixes for metadata depth and shutdown race verified | Original CS-03 prepared-link success is stubbed; CS-04–CS-06 now supply actual producer mapping/registration and the real-host two-root qualification |
+| CS-04a | REEL / `codex/constellation-cs04-preview-bindings` / source `da7dab833d001d307f53ebd2dd7126ca964c8ceb`; no remote PR | Portable board/binding companion complete; reviewable | CS-02 and ledger base `691c6f8` | [Native companion closeout](reviews/constellation-cs04-preview-bindings-2026-12-17.md): formatting, all-target Clippy, 12 library + 19 board tests, 29 Node tests and full real-host Edge suite pass; native two-root equivalence and binding refusals covered; manual review clean | Full Folio/browser journey completed in CS-06; Unix runtime and snapshot runtime qualification remain separate |
+| CS-04b | Folio / `codex/constellation-cs04-local-bindings` / source `7efac79b4bbed7c035bbc4da668cb8deb9f240e3`; no remote PR | Trusted local binding companion complete; reviewable | CS-03 `8fd7135bddedd43fb0e6e2388d7b36e8aa8984cb`; native companion CS-04a | Folio `docs/constellation-cs04-bindings-review.md`: Python 148 (11 existing skips), focused reader 13 and whitespace checks pass; manual review clean | Actual launch/return through the native host completed in CS-06 |
+| CS-04c | Tidelight / `codex/constellation-cs04-mapping` / source `fd13f845a048fa873e27d2572f607caee321af91`; no remote PR | Producer source chain and admitted mapping complete; reviewable | Original producer `6ec640a89bdddf6d43d1dc85a4179481d0b4f547`; evidence `b3b9a4d24b4fb1b0c0a035655f0c64f4b93a7947`; Octavo `2904e8b4a1b4769d3ca6510b30422a69d1887fdd`; CS-04a; CS-03 mapping contract | Tidelight `docs/constellation-afterglow06-mapping.md`: 7 focused test groups pass; actual native metadata admission and all 28 exact owner-resolved targets pass; board/mapping/receiver receipt reproduce byte-for-byte; author role/code review only | Exact bytes registered in CS-05 and metadata/host journey qualified in CS-06; original media availability remains unverified |
+| CS-05 | Octavo / `codex/constellation-cs05-review-registration` / source `256747ffdc57a8750c58184b1cc803ef19b75027`; no remote PR | Declarative registration complete; reviewable | Producer `fd13f845a048fa873e27d2572f607caee321af91`; Folio CS-03/CS-04b; REEL CS-04a | Octavo `docs/reader-actions.md`: all 4 exact producer blobs, actual projected native PDF edition, all 28 Folio handoff/verify/encode targets, real REEL metadata admission, unchanged existing catalogs/producer records, privacy/staged bytes/whitespace checks pass; independent manual metadata review clean | Real browser/host and two-root qualification completed in CS-06; remote publication remains separate |
+| CS-06 | Folio / `codex/constellation-cs06-roundtrip` / source `35f409e6826289ca0656bafe4060e059eff5ecac`; no remote PR | Actual HTTP/native/browser journey complete; reviewable | Folio CS-04b; REEL executable/modules at `da7dab833d001d307f53ebd2dd7126ca964c8ceb`; Octavo `256747ffdc57a8750c58184b1cc803ef19b75027` / producer `fd13f845a048fa873e27d2572f607caee321af91` | Folio `docs/constellation-cs06-roundtrip.md`: actual pilot sheet 28 and exact edition return, two generated mount roots with verified synthetic preview bytes, shelf/search/focus restoration at 1440/390px, refusal matrix, portable v2 entity return and owned native-process shutdown; dedicated Edge 6/6, Python 148 (11 existing skips), Node 79, ordinary Edge 74/74 pass; final manual review clean | Real original PNG access, two-device readback, remote publication and platform/release gates remain separate |
+| CS-07 | REEL / `codex/constellation-cs07-spoken` / source `106b766a0d7a27f4581782f160d504cf42625d6f`; Folio companion / `codex/constellation-cs07-spoken` / source `942262960daa1cd8f37179894cbff16bcdc16dbf` (second-format checkpoint `6529be8522053c1e2d560b67cb0da96aa8c00a8c`); no remote PR | Second-format source/fixture qualification complete; reviewable | CS-06 `35f409e6826289ca0656bafe4060e059eff5ecac`; unchanged compiled/native owner `da7dab833d001d307f53ebd2dd7126ca964c8ceb` | [Second-format closeout](reviews/constellation-cs07-spoken-2026-12-18.md) and Folio `docs/constellation-cs07-spoken.md`: common comic/spoken registration/launch/return; exact bilingual WAV bytes/clocks/durations, no autoplay, unobserved candidate refusal and selected-clock preservation; REEL Node 30 + full native-host Edge suite and Folio dedicated Edge 7/7 pass; final manual review clean | A real spoken producer/adoption, real-device delivery and publication remain separate; later waves remain planned |
 
 Folio already supports entity returns through `folio.link.v2`; preserve its
 `group` field and the existing item `folio.link.v1` behavior. Item edition pins
-remain distinct from REEL board pins. Tidelight is still a pilot candidate:
-published reading editions and REEL readback observations have been located,
-but their exact source-to-edition mapping has not yet been established. Octavo
-remains unchanged at `2904e8b4a1b4769d3ca6510b30422a69d1887fdd`.
+remain distinct from REEL board pins. The selected comic pilot is **Tidelight
+Afterglow #6, Last Runner**, inspected at producer revision
+`6ec640a89bdddf6d43d1dc85a4179481d0b4f547`. Folio's
+`docs/constellation-pilot-inventory.md` records its matching delivery/catalog PDF
+digest and canonical-book/REEL/PDF-source evidence. CS-04's producer checkpoint
+now verifies all 28 ordered sheets and the selected-book/PDF/Octavo source chain.
+The producer export is admitted directly as a path-free native v2 board, with
+trusted machine-only preview bindings supplied by the REEL/Folio companions.
+It preserves the original control contracts and explicitly records the missing
+historical native composition receipt; it does not invent a replacement receipt
+or creative acceptance. Board SHA-256 is
+`6aed15426a5cc43d9248a92864c6987902c2f76010d60fe61b928b3ce4b82bdc`;
+mapping SHA-256 is
+`bb7e9299f99d3be9ebb986e816459dab77ae569ca99ab60f61e03e3c71368e79`.
+Octavo's committed base remains
+`2904e8b4a1b4769d3ca6510b30422a69d1887fdd`, with CS-05 committed locally at `256747ffdc57a8750c58184b1cc803ef19b75027`.
 
-The immediate PR queue is CS-00 closeout and CS-01 contract, then CS-02 receiver.
-After those heads are fixed, CS-03 trusted launch and CS-04 producer mapping can
-be developed independently; CS-05 registration joins them. CS-06 qualifies the
-round trip, and CS-07 proves the common boundary with a second format. Do not
-open a downstream PR as ready while its required upstream contract is unsettled.
+Wave 1's local implementation queue is complete. CS-00–CS-07 have reviewable
+source checkpoints and their relevant Windows/controlled-fixture evidence.
+The [completion audit](reviews/constellation-wave1-audit-2026-12-18.md) maps each
+exit requirement to the actual checks and preserves the unrun deployment/media
+and platform gates. No remote PR has been opened or source pushed in this
+workstream; source, publication, merge, installation and live access remain
+distinct. Later waves are still planned and require a separately selected goal.
 
 ## Goal-ready instructions
 
