@@ -1,11 +1,8 @@
 use std::{fs, path::Path};
 
 use anyhow::{Context, Result, bail};
-use reel_music::{
-    edl::{self, EditDecisionList},
-    evidence::{self, WriteReport},
-    source::RawPcmFormat,
-};
+use reel_music::{edl, evidence};
+use reel_music_contract::{edl::EditDecisionList, evidence::WriteReport, source::RawPcmFormat};
 use tempfile::NamedTempFile;
 
 use crate::adapters::ffmpeg::FfmpegAdapter;
