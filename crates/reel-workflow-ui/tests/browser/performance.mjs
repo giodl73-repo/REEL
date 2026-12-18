@@ -7,6 +7,7 @@ import path from "node:path";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
 import {chromium} from "playwright";
+import {parseHostTiming, assertHostBudget, summarizeHostTimings} from "./host-timings.mjs";
 
 const binary=path.resolve(process.env.REEL_BOARD_BINARY ?? "../../../../target/workflow-ui/debug/reel-workflow-ui"+(process.platform==="win32"?".exe":""));
 const example=path.join(path.dirname(binary),"examples","synthetic"+(process.platform==="win32"?".exe":""));
@@ -51,7 +52,7 @@ function fixture(template,manyCues,watched,longText) {
 }
 
 async function startHost(boardPath,pin) {
-  const host=spawn(binary,[process.platform==="win32"?"serve":"serve-snapshot",boardPath,pin,"--max-seconds","300"],{stdio:["ignore","pipe","pipe"]});
+  const host=spawn(binary,[process.platform==="win32"?"serve":"serve-snapshot",boardPath,pin,"--max-seconds","300",...(process.platform==="win32"?["--timings"]:[])],{stdio:["ignore","pipe","pipe"]});
   try{
     const url=await new Promise((resolve,reject)=>{
       const lines=createInterface({input:host.stdout});
@@ -86,13 +87,13 @@ async function instrument(page,manualOnly) {
       if(String(args[0])!=="state.json")return response;
       const headers=performance.now();
       if(response.status===304){
-        __boardPerformance.metadata.push({status:304,headers_ms:headers-start,body_ms:0,parse_ms:0,bytes:0});
+        __boardPerformance.metadata.push({host_timing:response.headers.get("server-timing"),status:304,headers_ms:headers-start,body_ms:0,parse_ms:0,bytes:0});
         return response;
       }
       response.json=async()=>{
         const readStart=performance.now(),text=await response.text(),parseStart=performance.now();
         const value=JSON.parse(text);
-        __boardPerformance.metadata.push({status:response.status,headers_ms:headers-start,body_ms:parseStart-readStart,parse_ms:performance.now()-parseStart,bytes:new TextEncoder().encode(text).length});
+        __boardPerformance.metadata.push({host_timing:response.headers.get("server-timing"),status:response.status,headers_ms:headers-start,body_ms:parseStart-readStart,parse_ms:performance.now()-parseStart,bytes:new TextEncoder().encode(text).length});
         return value;
       };
       return response;
@@ -226,6 +227,14 @@ try{
           assert.equal(current.review.length,1,"Unchanged refreshes, queue mounting and search reuse the review projection.");
           if(longText)assert.ok(initial.index.filter(i=>!i.hit).every(i=>i.search_characters<=Buffer.byteLength(raw)),"Shared transcript search sources stay within this fixture's manifest-byte budget.");
           assert.deepEqual(errors,[]);
+          const hostTimings=[];
+          if(process.platform==="win32"){
+            for(const observation of current.metadata){
+              const timing=parseHostTiming(observation.host_timing);
+              assertHostBudget(timing,{watches:Object.keys(board.tasks).length,...(observation.status===304?{outcome:watched?"reused":"fixed",replays:0}:run===0?{replays:Object.keys(board.tasks).length,projectionReuses:0}:{})});
+              hostTimings.push(timing);
+            }
+          }else assert.ok(current.metadata.every(observation=>observation.host_timing===null));
           const changed=[];
           if(watched){
             // Separate protocol timings from browser rendering. Toggle only
@@ -241,6 +250,9 @@ try{
               await new Promise(resolve=>setTimeout(resolve,800));
               const start=performance.now(),response=await context.request.get(new URL("state.json",url).href,{headers:tag?{"If-None-Match":tag}:{}});
               const body=await response.body(),elapsed=performance.now()-start;
+              const hostTiming=parseHostTiming(response.headers()["server-timing"]);
+              assertHostBudget(hostTiming,{watches:Object.keys(board.tasks).length,outcome:"projected",refused:i%2===0?1:0,replays:0,projectionReuses:1});
+              hostTimings.push(hostTiming);
               assert.equal(response.status(),200,"Each changed journal observation requires a full response.");
               tag=response.headers().etag;
               assert.equal(tag,`"${createHash("sha256").update(body).digest("hex")}"`);
@@ -255,10 +267,11 @@ try{
               await response.dispose();
             }
           }
-          runs.push({usable_ms:usable,nodes,marker_buttons:markerButtons,revealed_nodes:revealedNodes,overview_buttons:overviewButtons,overview_nodes:overviewNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current,changed});
+          runs.push({usable_ms:usable,nodes,marker_buttons:markerButtons,revealed_nodes:revealedNodes,overview_buttons:overviewButtons,overview_nodes:overviewNodes,reveal_ms:reveal,initial_previews:before,repeat_previews:repeatedPreviews,search_ms:search,hidden_refresh_ms:hiddenRefresh,mounted_refresh_ms:mountedRefresh,initial,current,changed,hostTimings});
         }finally{await context.close();}
       }
       const report={profile:candidateLoad?"1024-candidates":watched?"watched-shared-cues":longText?"shared-long-text":manyCues?"2048-cues":"shared-cues",journal_watches:Object.keys(board.tasks).length,declared_outputs:Object.values(board.tasks).reduce((sum,watch)=>sum+Object.keys(watch.outputs).length,0),post_throttle_refresh:watched,automatic_polling:!watched,units:board.units.length,cues:board.cues.length,languages:board.languages.length,manifest_bytes:Buffer.byteLength(raw),runs:iterations,
+        host_timings:summarizeHostTimings(runs.flatMap(run=>run.hostTimings),summary),
         first_usable_ms:summary(runs.map(r=>r.usable_ms)),nodes:summary(runs.map(r=>r.nodes)),marker_buttons:summary(runs.map(r=>r.marker_buttons)),revealed_nodes:summary(runs.map(r=>r.revealed_nodes)),opened_overview_buttons:summary(runs.map(r=>r.overview_buttons)),opened_overview_nodes:summary(runs.map(r=>r.overview_nodes)),first_reveal_ms:summary(runs.map(r=>r.reveal_ms)),initial_preview_requests:summary(runs.map(r=>r.initial_previews)),repeat_preview_requests:summary(runs.map(r=>r.repeat_previews)),
         metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.bytes))),full_metadata_bytes:summary(runs.flatMap(r=>r.current.metadata.filter(m=>m.status===200).map(m=>m.bytes))),not_modified_responses:summary(runs.map(r=>r.current.metadata.filter(m=>m.status===304).length)),metadata_headers_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.headers_ms))),metadata_body_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.body_ms))),metadata_parse_ms:summary(runs.flatMap(r=>r.current.metadata.map(m=>m.parse_ms))),
         initial_index_ms:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.ms))),search_characters:summary(runs.flatMap(r=>r.initial.index.filter(i=>!i.hit).map(i=>i.search_characters))),cached_index_ms:summary(runs.flatMap(r=>r.current.index.filter(i=>i.hit).map(i=>i.ms))),

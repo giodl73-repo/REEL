@@ -8,6 +8,7 @@ import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
 import {chromium} from "playwright";
 import {referenceValue, cueReferenceValue} from "../../src/board-references.mjs";
+import {checkAuditionLifetime} from "./audition-lifetime.mjs";
 
 const binary=path.resolve(process.env.REEL_BOARD_BINARY ?? "../../../../target/workflow-ui/debug/reel-workflow-ui"+(process.platform==="win32"?".exe":""));
 const example=path.join(path.dirname(binary),"examples","synthetic"+(process.platform==="win32"?".exe":""));
@@ -34,7 +35,7 @@ for(const original of [...board.cues]){
 }
 const raw=JSON.stringify(board);writeFileSync(boardPath,raw);
 const pin=createHash("sha256").update(raw).digest("hex");
-const host=spawn(binary,[process.platform==="win32"?"serve":"serve-snapshot",boardPath,pin,"--max-seconds","120"],{stdio:["ignore","pipe","pipe"]});
+const host=spawn(binary,[process.platform==="win32"?"serve":"serve-snapshot",boardPath,pin,"--max-seconds","300"],{stdio:["ignore","pipe","pipe"]});
 let browser, page;
 const artifacts=process.env.REEL_QA_ARTIFACTS;
 if(artifacts)mkdirSync(artifacts,{recursive:true});
@@ -448,6 +449,7 @@ try {
     execFileSync(example,["return-audition",root]);
     const audition=page.locator(".cue-candidate").filter({hasText:"Returned Spanish audition"});
     await audition.waitFor();
+    await audition.getByRole("button",{name:"Listen to audition",exact:true}).click();
     const player=audition.locator("audio");
     await player.evaluate(a=>a.play());
     await page.waitForFunction(()=>document.querySelector(".cue-candidate audio").currentTime>0.1);
@@ -477,6 +479,10 @@ try {
     }
 
     await page.locator('#audition-playback [data-action="toggle"]').click();
+    assert.equal(await retainedPlayer.evaluate(a=>a.paused),true);
+    // A looping two-second fixture may pause exactly at zero. Use a known
+    // nonzero paused position to test preservation across navigation.
+    await retainedPlayer.evaluate(a=>{a.currentTime=0.6;});
     const pausedAt=await retainedPlayer.evaluate(a=>a.currentTime);
     assert.ok(pausedAt>0);
     await page.locator("#scenes").getByRole("button",{name:"02 · Afterglow"}).click();
@@ -661,6 +667,7 @@ try {
       await refreshBoard();
     };
     await page.locator("#language").selectOption("es");await page.locator("#cue-tab").click();
+    await page.getByRole("button",{name:"Listen to audition",exact:true}).click();
     const auditionPlayer=page.locator(".cue-candidate audio");
     await auditionPlayer.evaluate(async a=>{a.loop=true;await a.play();a.currentTime=0.4;a.__loads=0;a.addEventListener("loadstart",()=>a.__loads++);});
     const originalPlayer=await auditionPlayer.elementHandle();
@@ -690,14 +697,15 @@ try {
     assert.equal(await page.locator("#audition-context").evaluate(e=>e===document.activeElement),true);
     assert.equal(await page.locator(".cue-candidate audio").count(),0);
     candidate.preview=preview;selectedCue.samples--;await applyObservation("restored-audition-preview");
-    assert.equal(await auditionPlayer.evaluate(a=>a.paused&&a.currentTime===0),true);
+    assert.equal(await auditionPlayer.count(),0);
+    await page.getByRole("button",{name:"Listen to audition",exact:true}).click();
     const beforeReplacement=await auditionPlayer.elementHandle();
     await auditionPlayer.evaluate(async a=>{a.loop=true;await a.play();});
     const originalAsset=structuredClone(candidate.asset);
     candidate.asset={...candidate.asset,logical_id:"voice/synthetic-replacement"};
     await applyObservation("changed-exact-audition");
     assert.equal(await beforeReplacement.evaluate(a=>!a.isConnected&&a.paused&&!a.hasAttribute("src")),true);
-    assert.equal(await auditionPlayer.evaluate(a=>a.paused&&a.currentTime===0),true);
+    assert.equal(await auditionPlayer.count(),0);
     await page.locator("#audition-context").filter({hasText:"exact recording changed"}).waitFor();
     await beforeReplacement.dispose();await originalPlayer.dispose();
     candidate.asset=originalAsset;candidate.label="Returned Spanish audition";await applyObservation("restore-exact-audition");
@@ -708,6 +716,7 @@ try {
     await applyObservation("changed-selected-asset");
     assert.equal(await page.locator("#audio").evaluate(a=>a.paused&&a.currentTime===0),true);
     selectedCue.selected_take=selectedTake;await applyObservation("restored-selected-asset");
+    await page.getByRole("button",{name:"Listen to audition",exact:true}).click();
     await auditionPlayer.evaluate(async a=>{a.loop=true;await a.play();});
     const ambiguousPlayer=await auditionPlayer.elementHandle();
     await page.getByRole("button",{name:"Copy audition reference"}).focus();
@@ -862,6 +871,7 @@ try {
   assert.equal(await visibleCueCount(),60);assert.match(await paged.locator("#cue-page-status").innerText(),/Cues 1–60 of 130.*Page 1 of 3/);
   let retainedAudition;
   if(process.platform==="win32"){
+    await paged.getByRole("button",{name:"Listen to audition",exact:true}).click();
     retainedAudition=await paged.locator(".cue-candidate audio").elementHandle();
     await retainedAudition.evaluate(async audio=>{audio.loop=true;await audio.play();audio.__loads=0;audio.addEventListener("loadstart",()=>audio.__loads++);});
     await paged.waitForFunction(()=>document.querySelector(".cue-candidate audio").currentTime>0);
@@ -1034,6 +1044,7 @@ try {
   assert.equal(await overview.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   if(artifacts)await overview.locator("#attention-pages").screenshot({path:path.join(artifacts,"attention-pages-mobile.png")});
   await overview.close();
+  await checkAuditionLifetime({browser,url,template:beforeBurst,artifacts});
   assert.deepEqual(errors,[]);
   assert.equal(readFileSync(boardPath,"utf8"),raw);
   console.log("PASS: 60-cue paging, off-page audition retention/retirement and reference/overview reveal, serialized/coalesced refresh, stable headers, stale/pin refusal, 60-card global paging, off-page reference reveal, targeted card/inspector/activity updates, exact preview retention, current-data navigation, focused task removal, audition continuity through live retention/search/scenes/tabs, exact recording retirement, hidden-playback controls, selected-clock invalidation, selected/returned recording references, independent audition clock, removed/ambiguous audition refusal, recording clipboard fallback, exact reference reopening, mismatch/ambiguity refusal, imported language and clock context, reference clipboard fallback, filtered review queue, stable queue identity, queue comparison, queue removal/language reset, version comparison, frozen review references, mobile comparison, multi-scene search, density, collapsed scenes, playback, desktop/mobile, candidates, reconnect, focus, immutable board");

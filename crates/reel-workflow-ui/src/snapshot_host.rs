@@ -92,7 +92,7 @@ impl Viewer {
             }
         };
         if request.path == "state.json" {
-            return crate::metadata::send(stream, &request, &self.data, &self.etag, deadline);
+            return crate::metadata::send(stream, &request, &self.data, &self.etag, None, deadline);
         }
         if let Some(key) = request.path.strip_prefix("media/") {
             let resource = match self.previews.preview(key, deadline) {
@@ -130,6 +130,10 @@ impl Viewer {
             ),
             "board-index.mjs" => (
                 include_bytes!("board-index.mjs"),
+                "application/javascript; charset=utf-8",
+            ),
+            "board-auditions.mjs" => (
+                include_bytes!("board-auditions.mjs"),
                 "application/javascript; charset=utf-8",
             ),
             "board-cues.mjs" => (

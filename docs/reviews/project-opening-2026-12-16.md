@@ -1,5 +1,23 @@
 # Project opening review — 2026-12-16
 
+## CONSTELLATION CS-00 source closeout — 2026-12-17
+
+The existing local audition/timing/guarded-replay/compact-input/public-encoding/
+shared-hash work is preserved as the Wave 1 baseline. Fresh checks on Windows:
+UI crate `cargo +1.99.1 fmt --check`, Clippy all targets with warnings denied,
+and all-target tests pass (12 library, 14 board, 4 film tests; Unix snapshot-host
+tests are platform-gated here). The shared workflow handoff suite passes all 9
+tests. The 22 Node model/observer/timing checks and real Edge interaction suite
+pass, including 60 visible groups plus one resident audition and one player.
+No additional performance improvement is claimed from these regression checks.
+
+The focused shared-hash closeout received a manual review by the
+`review_closeout` agent with no actionable findings. Earlier Codex CLI review
+failed with `model_not_found`; it was not retried or reported as a successful
+automated review. Chronological sections below retain their own review and
+measurement scope. Source qualification does not establish a deployed reader,
+release-build performance, actual two-device media access or production adoption.
+
 Scope: production board overview and declaration-only `inspect` command, based
 on main `71c57e330dba0e0622b69f45e30a4881a4335d72`. This is a checklist review
 using `.roles`, not human production approval.
@@ -229,13 +247,6 @@ the application handler; failure screenshots and synthetic structural diagnostic
 also improve investigation. Manual closeout review found no actionable issues.
 The earlier `codex review --uncommitted` model-not-found failure remains; no
 automated clean-review result is claimed.
-
-[Architecture and proposed increments](../production-board-architecture.md)
-record the next priorities: preserve exact media elements across unrelated
-updates, invalidate/render affected sections, measure and bound large-project
-work, then qualify format adapters and catalogue handoff contracts. This change
-does not claim large-project performance or upstream integration qualification.
-
 
 ## Persistent audition playback — 2026-12-17
 
@@ -835,3 +846,409 @@ on Windows. Manual closeout review found no actionable findings. The earlier
 `codex review --uncommitted` CLI `model_not_found` failure was not retried; no
 automated clean-review result is claimed. Private metrics remain ignored under
 `.local`.
+
+
+## Bounded audition ownership (2026-12-17)
+
+Separated audition media lifetime into `board-auditions.mjs`. The cue sheet now
+owns only paged rows/references and target reveal. Candidate Listen controls
+allocate no media until explicitly activated; one resident player survives
+refresh, paging, filters and tab changes. Switching auditions saves the exact
+position, pauses/unloads/detaches the previous player, then mounts the requested
+recording. Up to 128 current exact recording/preview positions are retained as
+plain in-memory values with oldest-entry eviction. Metadata arrival restores the
+requested position; pending loads cannot overwrite a previously saved seek.
+
+Only the resident audition's group remains connected outside the visible page,
+with only its resident candidate row. Other off-page groups and row maps are
+discarded. Thus browsing history is bounded to 60 visible groups plus at most one
+off-page group, one audition audio element, and 128 lightweight positions.
+Visible candidate controls and full metadata still cover all declared candidates;
+these are not absolute node/heap or observation-work bounds.
+
+Exact current language/cue/semantic/task/asset identity and preview validation
+remain independent of row visibility. Missing, changed or ambiguous recordings
+retire the player and saved positions; replacement media requires another Listen
+action. Stale media events are guarded against the resident record, errors
+release the player, and changed previews clear stale failure state. Both native
+hosts explicitly embed the new fixed module under the existing capability.
+
+The expanded Edge suite adds an intercepted sanitized 180-cue/310-recording
+fixture over real guarded synthetic WAV routes. On identical metadata, the fixed
+pre-change module at `2f9f764fb5b138e51b6b7b608a16b89cc8bd2334` retains 180 groups,
+310 audition players and 4,838 body nodes after all three pages are visited. The
+new implementation creates zero audition players before Listen, retains at most
+one player and 61 groups during repeated browsing, and releases every hidden
+group when its resident recording is removed. Checks cover exact position
+restoration, paused and playing continuity, 128-position eviction, off-page
+saved-preview invalidation, failed-preview recovery and 360px overflow. These
+counts qualify browser lifetime on synthetic observations; they do not measure
+heap/decoder memory, admit native journals or establish production latency.
+Private resource reports/screenshots remain ignored under `.local`.
+
+Qualification: 19 Node model/observer tests, all 20 Windows Rust library/board/film
+tests, rebuilt real-host Edge interactions including the resource fixture,
+formatting, Clippy all-targets with warnings denied and syntax/diff checks pass.
+Unix snapshot module-route tests are updated but not executed on Windows.
+Manual closeout review found no actionable findings. Automated
+`codex review --uncommitted` remains unavailable due the earlier `model_not_found`
+failure; it was not retried and no automated clean-review result is claimed.
+
+All five native-admitted profiles pass in five fresh browser contexts each (25
+contexts total), retaining index/review reuse, six body-free unchanged refreshes,
+zero repeat preview requests and existing DOM budgets. These profiles exercise
+the unchanged board paths alongside the separate audition-heavy resource fixture.
+
+
+## Opt-in host observation stage evidence (2026-12-17)
+
+Added Windows `serve ... --timings`, disabled by default, to report a per-request
+Server-Timing header outside the immutable observation representation. The fixed
+labels/numeric aggregates expose lock wait, guards, upstream journal replay,
+watch/ticket binding, exact input-key construction, public projection, full JSON
+encoding/basis hashing, and stamped response commit/ETag hashing. Stage attempts
+are counted even when an operation refuses a journal. Normal host requests make
+no diagnostic clock reads; enabled requests retain no samples and expose no
+source paths, ticket IDs, tasks or capability URLs. Metadata bytes, revisions,
+ETags, 304/range/HEAD behavior and response freshness remain independent of the
+option. Snapshot hosts pass no live-observation measurements.
+
+The journal stage includes reads, JSON parsing and chain/event/ticket validation
+inside the upstream Journal::open API; it is not presented as isolated disk I/O.
+Record bytes are the existing accumulated admission budget, not physical bytes
+read or returned. Stage durations are disjoint, while the observation total also
+includes uninstrumented glue/temporary drops and snapshot extraction, and excludes
+HTTP parsing, socket writes and browser work. Results are grouped by actual
+fixed/throttled/reused/projected path. Five browser contexts share one native
+host per profile, so there is only one initial cold host projection per profile.
+
+The performance command opts Windows hosts in and asserts work-count budgets:
+every eligible watch is guarded; healthy journals replay and bind; a guard-refused
+watch stops before replay while others continue; exact reuse performs zero
+projection/encode/commit calls; changed fixtures perform one of each. Millisecond
+figures remain diagnostics rather than hardware-dependent pass/fail thresholds.
+The header parser rejects missing, duplicate, malformed and nonfinite metrics.
+The existing model/observer checks and three new timing-parser/budget checks also
+run directly in the cross-platform workflow-UI CI lane without npm dependencies.
+
+The native regression compares default and timed response bytes, verifies that
+default responses omit timings, and covers initial work, throttled/reused HEAD
+and 304 paths, post-throttle guard validation, recovery attribution, default
+capability/origin refusal and fixed-board reuse. An initial fixed test fixture
+omitted the removal of its unit's task reference after removing task watches;
+the validator correctly refused it. The fixture was corrected and the regression
+passed. Manual review also caught accidental benchmark Unicode re-encoding;
+the existing accent-search assertion failed as expected, the original UTF-8
+fixture lines were restored exactly, and the complete profiles were restarted.
+No host timing issue was found in the manual fallback review. The previous
+`codex review --uncommitted` model_not_found limitation remains; no retry or
+automated clean-review claim was made.
+
+
+Final qualification: all 18 focused Windows Rust library/board tests pass,
+including exact timed/default bodies and ETags, admitted 206/HEAD/304 timing
+headers, guard-refusal attribution and unchanged freshness checks. All 22 Node
+checks, the expanded default-host Edge interaction/resource suite, all five native
+profiles in five fresh contexts each, Clippy all-targets with warnings denied,
+formatting, JavaScript syntax and diff checks pass. The shared snapshot response
+call is updated for the optional header; Unix transport execution remains outside
+this Windows qualification.
+
+Local Windows/Edge diagnostic medians in milliseconds:
+
+| Profile | Actual outcome | Samples | Observation | Journal | Inputs | Projection | Encode | Commit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| watched-shared-cues | reused | 30 | 1.367 | 1.068 | 0.049 | 0.000 | 0.000 | 0.000 |
+| watched-shared-cues | projected | 31 | 131.676 | 0.860 | 0.074 | 25.744 | 67.847 | 23.448 |
+| 1024-candidates | reused | 30 | 75.424 | 58.196 | 8.022 | 0.000 | 0.000 | 0.000 |
+| 1024-candidates | projected | 31 | 246.031 | 56.920 | 8.072 | 36.671 | 87.174 | 31.258 |
+
+Each projected group contains one cold host observation and 30 changed-journal
+observations. Each reused group contains 30 post-throttle manual refreshes;
+all have zero projection/encode/commit calls. Stage medians do not necessarily
+sum to the total median. Fixed-board warm observations report a 0.007ms median
+in this run and perform no journal/projection work. The candidate-heavy unchanged
+path is dominated by upstream replay/read/validation (58.196ms of a 75.424ms total
+median), while encoding and response commit remain substantial projected work.
+This evidence prioritizes guarded replay reuse investigation and changed encoding;
+it does not justify skipping source guards or establish production latency.
+Private complete reports remain ignored under `.local/host-stages`.
+
+## Guarded journal replay reuse evidence (2026-12-17)
+
+The Windows watcher now retains one successfully validated and exactly bound
+sanitized observation under its existing persistent record/directory leases.
+Every eligible refresh still checks the exact contiguous entry names, rollback,
+new record handles and the shared 16 MiB admission budget before reuse. An
+unchanged leased prefix skips upstream replay and ticket-digest binding work;
+new records still use the original `Journal::open` and binding checks. This is
+not a timestamp cache and retains no additional raw-record bytes.
+
+A read-only upstream `Journal::record_count()` lets the watcher refuse an append
+seen by replay after the guard pass. The count must match before publishing a
+result or advancing the successful cache; a mismatch retries on the next
+eligible refresh. Failed binding, malformed tails and guard errors never install
+a successful observation. Existing last-successful exact candidates remain
+available during recovery. The optimization depends on Windows deny-write/delete
+record handles and pinned ordinary ancestors; it grants no native custody
+authority and makes no live Unix caching claim.
+
+Qualification: all seven Windows UI library tests and 14 native board tests
+pass, including deterministic guard/replay append races, failed binding,
+exhausted shared budget before reuse, denied record writes/rename/delete,
+hard-link writes, directory rename, unexpected entry names, removal/recovery,
+valid retention append and repeated malformed-tail recovery. All nine upstream
+workflow handoff tests pass, including the new record-count assertions. All 22
+Node model/observer/timing checks, the complete default-host Edge interaction
+and audition-resource suite, UI Clippy all-targets with warnings denied, and
+UI/workflow formatting checks pass. The latest host and synthetic example were
+built before browser qualification.
+
+All five native performance profiles pass in five fresh browser contexts each
+(25 contexts). Work-count gates require cold replay/binding per watch and warm
+zero-replay/binding refreshes with one guarded reuse per healthy watch. Every
+unchanged candidate-heavy sample runs all 32 guards and reports 32 journal
+reuses, with zero projection/encoding/commit work. Recovery/repair mutations
+exercise entry errors, not valid journal appends; valid appends are qualified
+separately by native tests.
+
+Local Windows/Edge observation medians in milliseconds, compared with the
+preceding timing baseline on the same fixtures:
+
+| Profile | Actual outcome | Samples | Before | After | Reduction |
+| --- | --- | ---: | ---: | ---: | ---: |
+| watched-shared-cues | reused | 30 | 1.367 | 0.361 | 73.6% |
+| watched-shared-cues | projected | 31 | 131.676 | 128.651 | 2.3% |
+| 1024-candidates | reused | 30 | 75.424 | 9.881 | 86.9% |
+| 1024-candidates | projected | 31 | 246.031 | 188.058 | 23.6% |
+
+Each profile shares one host across its five contexts. Projected groups contain
+one cold observation and 30 changed protocol observations; they do not measure
+31 valid append replays. These are sequential local synthetic diagnostics, not
+production latency guarantees or isolated causal measurements. Deterministic
+work counters confirm the intended replay elimination. The candidate-heavy
+unchanged path now spends a median 8.018 ms constructing its exact input key;
+projected encoding (91.552 ms) and commit (32.306 ms) remain material work.
+Private complete reports remain ignored under `.local/journal-reuse`.
+
+Manual implementation review and a narrow final documentation review found no
+actionable findings. The earlier `codex review --uncommitted` model_not_found
+failure remains an automated-review limitation; the CLI was not retried and no
+automated clean result is claimed. Final JavaScript syntax and diff checks pass.
+
+## Exact compact projection inputs (2026-12-17)
+
+Replaced per-refresh serialization and SHA-256 hashing of all retained artifact
+metadata with an exact structural comparison of sanitized task observations and
+each watcher's last successfully bound leased prefix identity. Watcher order and
+source declarations are immutable within the viewer, and the existing leases
+preserve the record bytes. Therefore the successful prefix owns a fixed retained
+result and language, including while current observation errors recur. Raw entry
+counts without those successful binding and lease invariants are not identities.
+The saved key contains only small observations and optional prefix counts, not
+another copy of returned artifacts. Every live guard still runs first; only a
+successful projection/encoding/final size check commits a new input key.
+
+The new native regression exercises a successful watcher update that has not
+yet committed a projection, followed by the same public guard error as before.
+It requires the newly retained candidate to change the view and revision even
+though public task observations are identical. Repeated errors reuse that view;
+repair updates the observation, and subsequent healthy reads reuse it. This
+guards against an observation-only key losing retained-result invalidation.
+
+All eight Windows library tests and 14 native board tests pass, as do UI Clippy
+all-targets with warnings denied, formatting and final diff checks. The host and
+synthetic example were rebuilt before qualification. All five native Edge
+performance profiles pass across five fresh contexts each (25 contexts),
+including exact guard/replay/reuse work budgets, six body-free unchanged reads
+per context, zero repeat preview requests and existing browser resource bounds.
+No browser code changed in this increment; the previous complete interaction
+suite remains the separate interaction qualification.
+
+Local Windows/Edge medians compared with the immediately preceding journal-reuse
+run, in milliseconds:
+
+| Profile | Actual outcome | Samples before/after | Observation before | Observation after | Inputs before | Inputs after |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| watched-shared-cues | reused | 30/30 | 0.361 | 0.256 | 0.084 | 0.012 |
+| watched-shared-cues | projected | 31/31 | 128.651 | 140.942 | 0.094 | 0.009 |
+| 1024-candidates | reused | 30/32 | 9.881 | 4.177 | 8.018 | 0.101 |
+| 1024-candidates | projected | 31/31 | 188.058 | 243.358 | 7.975 | 0.015 |
+
+The candidate-heavy input stage is about 98.7% lower on unchanged reads; total
+unchanged observation is about 57.7% lower in this run. All 32 guards still run,
+all 32 successful snapshots reuse, and replay/binding/projection/encoding/commit
+calls remain zero. Input timing now includes structural comparison; the former
+stage measured serialization/hashing before the final digest comparison.
+
+These are sequential local synthetic diagnostics, not production guarantees or
+an isolated causal measurement. Changed observations were slower in this run:
+candidate-heavy projection/encoding/commit medians were 56.917/117.547/38.873 ms,
+and the unchanged-path guard median was also higher at 3.287 ms. Even cold
+no-watch shared-cue observation rose from 213.202 to 262.112 ms. No overall cold
+or changed-projection speedup is claimed. Each profile still shares one host
+across five contexts; the 32 reused candidate samples include two additional
+eligible warm reads, beyond the 30 post-throttle manual refreshes. Each projected
+group remains one cold observation plus 30 changed entry-error/repair protocol
+observations, not 31 valid append replays. Complete private reports remain ignored
+under `.local/projection-inputs`.
+
+Manual closeout review found no actionable invalidation, lease-ownership or
+commit-order findings and confirmed the regression detects a real omitted-input
+bug class. The earlier automated `codex review --uncommitted` model_not_found
+limitation remains; no CLI retry or automated clean-review result is claimed.
+
+## Encoded public projection reuse (2026-12-17)
+
+Windows changed observations now reuse encoded public fields when their
+successful leased prefixes match the last committed projection. Those prefixes
+own all retained candidate results/languages, while the source declarations and
+preview bindings remain pinned. Only the task-observation map changes in this
+case. A structurally known task slot separates two boxed public byte slices;
+serde_json encodes every original key/value in the full view's map order, and
+encodes each replacement task map. No JSON text search or raw private control
+bytes are used. Assembling the slices produces the same unstamped bytes and
+stamped response as the complete Value encoder for an identical view/revision.
+
+Newly bound prefixes still rebuild the complete public candidate projection and
+resource map. The template/resources/input key commit only after response
+validation. Every changed response still assembles its entire body, hashes all
+unstamped bytes for the basis, appends stamps, checks the final 8 MiB bound and
+hashes the final bytes for its ETag. The viewer retains at most one extra public
+encoding below that limit, without spare growth capacity or historical templates;
+temporary replacements can coexist during a rebuild. Unix snapshots retain
+their fixed full-view encoding path; no live Unix optimization is claimed.
+
+Qualification: all 11 Windows library tests and 14 native board tests pass.
+New encoder cases cover empty task maps, tasks at either edge of the object,
+nested/quoted task-like text, Unicode, escaping, reserved stamp rejection and
+both unstamped/final response bounds. They compare exact bytes and basis with
+the existing complete Value encoder, including maximum-width revision stamps.
+A native cached-versus-forced-full regression compares exact response bytes,
+basis, ETag, revision and resources through recovery, repair and valid retention
+append. The existing candidate-behind-an-identical-error regression also passes.
+Native timing responses now qualify the new reuse counter on unchanged and
+changed paths. All 22 Node checks, UI Clippy all-targets with warnings denied,
+formatting, JavaScript syntax and diff checks pass.
+
+The rebuilt default-host full Edge interaction/resource suite passes, including
+live candidate updates, recording continuity, desktop/mobile layouts and the
+one-player/61-group audition bounds. All five native performance profiles pass
+in five fresh contexts each (25 contexts). The fixed-schema timing parser and
+budgets now require `projection_reuses=0` on cold observations and unchanged
+responses, and `projection_reuses=1` on every entry-error/repair update. Those
+updates keep the same successful leased prefixes; valid append rebuilding is
+qualified separately by native tests. Existing journal guards/replay/reuse
+budgets, six body-free unchanged reads per context and zero repeat preview
+requests remain intact.
+
+Local Windows/Edge development-host medians in milliseconds, compared with the
+immediately preceding compact-input-key run:
+
+| Profile | Actual outcome | Samples before/after | Observation before | Observation after | Projection before | Projection after | Encode before | Encode after |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| watched-shared-cues | projected | 31/31 | 140.942 | 51.252 | 26.980 | 0.001 | 73.172 | 25.989 |
+| 1024-candidates | projected | 31/31 | 243.358 | 64.924 | 56.917 | 0.002 | 117.547 | 30.758 |
+
+These projected medians are about 63.6% and 73.3% lower respectively. Each group
+contains one cold observation plus 30 changed entry-error/repair observations,
+not 31 valid append replays. Every changed protocol observation reports one
+public-template reuse; cold/new-prefix observations rebuild. Candidate-heavy
+commit remains 32.236 ms, so full-response assembly/basis/ETag work now dominates
+these task-only updates. Reused observations remain projection/encode/commit
+free: their medians in this run are 0.278 ms (shared cues, 30 samples) and
+2.233 ms (candidates, 30 samples), versus 0.256 and 4.177 ms previously. This
+increment does not change the unchanged-response path, and those differences
+are not attributed to this cache.
+
+Timings are sequential local synthetic diagnostics from the unoptimized
+development host, not production/release latency guarantees or isolated causal
+measurements. Cold no-watch results remain single samples per profile and vary:
+shared cues 262.112 to 251.754 ms, 2,048 cues 224.545 to 235.945 ms, and long text
+178.982 to 156.772 ms. No cold-start speedup is claimed. Deterministic work gates
+and exact-byte regressions establish the skipped work and preserved output.
+Private complete reports remain ignored under `.local/task-view`.
+
+Manual code review found no actionable correctness, invalidation, bounds or
+commit-order findings. A narrow documentation review found one stale sentence
+claiming all changed observations serialize the full object; it was corrected
+to describe full-byte assembly and hashing. Boxed-slice retention and the final
+allocation/length-check path were also reviewed. The earlier automated
+`codex review --uncommitted` model_not_found limitation remains; no retry or
+automated clean-review result is claimed.
+
+## Shared response-hash prefix and reserved stamps (2026-12-17)
+
+The Windows response encoder now hashes each full object prefix before its final
+brace once. A cloned unfinished SHA-256 state plus the brace produces the
+unchanged basis digest. Extending the original unfinished state with the actual
+comma/stamp bytes produces the exact final response ETag without a second body
+scan. This shares running hash state, not a finalized digest or a length-extension
+construction. The Windows host uses the returned ETag only after successful
+stamping/final size validation, before committing response/cache state as before.
+Unix fixed-view transport retains its existing final-byte ETag scan; this is not
+a Unix transport performance claim.
+
+Cached task encodings also reserve the maximum stamp growth, derived from the
+fixed field literals, 64 hexadecimal digest characters and maximum 20-digit u64
+revision. Capacity is capped at the existing 8 MiB response limit. This avoids
+growing/copying the full buffer at stamp insertion while preserving both
+unstamped and final byte checks. Hash state is temporary to an encoding and
+adds no history or persistent cache.
+
+Qualification: all 12 Windows library tests and 14 native board tests pass.
+The new independent digest regression covers empty objects, every text length
+from 0 through 130, 1 KiB and 64 KiB boundaries, and revision widths including
+zero, one/two digits and u64::MAX. Existing task-slot cases now independently
+compare final ETags with the full returned bytes and assert that reserved stamps
+preserve buffer capacity. The maximum-size response test checks its exact final
+digest at 8 MiB and refuses one additional byte. Existing exact default/timed
+bodies, conditional/range transport, cached/full projection comparisons and
+candidate/error/append regressions all pass. UI Clippy all-targets with warnings
+denied, formatting and final diff checks pass. No browser code or timing schema
+changed in this increment; the preceding full interaction suite remains the
+separate interaction qualification.
+
+The latest host and synthetic example were rebuilt before qualification. All
+five native Edge performance profiles pass across five fresh contexts each
+(25 contexts), including independent SHA-256 comparisons against every changed
+protocol response's entire final byte buffer. Journal guard/replay/reuse and
+public-template reuse work gates, six body-free unchanged reads per context,
+zero repeat preview requests and existing DOM/resource bounds remain intact.
+
+Local Windows/Edge development-host medians in milliseconds, compared with the
+immediately preceding encoded-public-projection run:
+
+| Profile | Actual outcome | Samples before/after | Observation before | Observation after | Encode before | Encode after | Commit before | Commit after |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| watched-shared-cues | projected | 31/31 | 51.252 | 23.475 | 25.989 | 22.707 | 25.446 | 0.446 |
+| 1024-candidates | projected | 31/31 | 64.924 | 32.274 | 30.758 | 30.117 | 32.236 | 0.607 |
+
+Changed observation medians are about 54.2% and 50.3% lower respectively. Each
+projected group still contains one cold observation plus 30 changed entry-error/
+repair updates, not 31 valid append replays. The candidate-heavy changed path
+now spends a median 30.117 ms in encoding/common-prefix hashing, 1.366 ms in
+guards, 0.010 ms in exact input comparison and 0.607 ms in commit. Stage medians
+do not necessarily sum to the total median. All changed protocol samples still
+reuse the public template, while cold/new-prefix observations rebuild.
+
+Unchanged-path medians in this run are 0.263 ms (shared cues, 30 samples) and
+1.444 ms (candidates, 30 samples), versus 0.278 and 2.233 ms previously. This
+increment does not change that path, and those variations are not attributed to
+hash sharing. Cold no-watch observations are single samples per profile:
+152.952 ms (shared cues), 159.617 ms (2,048 cues) and 115.262 ms (long text).
+All timings are sequential local synthetic diagnostics from the unoptimized
+development host, not production/release guarantees or isolated causal
+measurements. Complete private reports remain ignored under
+`.local/shared-response-hash`.
+
+Manual closeout review found no actionable hash-prefix, stamp-capacity, bounds,
+commit-order or platform findings. The earlier automated
+`codex review --uncommitted` model_not_found limitation remains; no retry or
+automated clean-review result is claimed.
+
+[Architecture and proposed increments](../production-board-architecture.md)
+record the next priorities: preserve exact media elements across unrelated
+updates, invalidate/render affected sections, measure and bound large-project
+work, then qualify format adapters and catalogue handoff contracts. This change
+does not claim large-project performance or upstream integration qualification.

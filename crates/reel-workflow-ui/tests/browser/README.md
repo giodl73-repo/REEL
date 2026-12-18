@@ -99,8 +99,22 @@ and no extra loads or media requests. Hidden playback controls are checked at
 desktop and 360px. Intercepted observations additionally exercise label/property
 order changes, earlier insertions and reordering, selected-context reference
 refresh, missing previews, exact recording replacement and ambiguous identities.
-Retired players are paused, unloaded and detached; replacement players remain
-paused. Changed selected assets at the same preview URL reset the selected dock.
+Retired players are paused, unloaded and detached; replacement recordings require
+a fresh Listen action. Changed selected assets at the same preview URL reset the
+selected dock.
+
+`audition-lifetime.mjs` adds an intercepted 180-cue/310-recording resource fixture
+using the host's actual synthetic WAV routes. Browsing all pages repeatedly must
+retain at most 61 cue groups and one audition player, with zero audition players
+until Listen. Switching unloads the prior player and restores recent exact
+positions; checks cover 128-position eviction, invalidated off-page previews,
+failed-preview recovery, current-player refresh continuity, hidden removal and
+360px overflow. This qualifies browser resource lifetime, not native journal
+admission, decoder memory or heap size. With `REEL_QA_ARTIFACTS`, it writes private
+`audition-resources.json` counts and a mobile banner screenshot.
+Set `REEL_AUDITION_BENCHMARK_BASE` to the fixed pre-change commit
+`2f9f764fb5b138e51b6b7b608a16b89cc8bd2334` for a retained-player/DOM comparison
+on identical metadata. Normal checks have no Git-history dependency.
 
 
 Targeted update checks retain card/inspector previews, version controls, activity
@@ -138,6 +152,45 @@ local history. Default tests have no history dependency. Do not use a moving
 synthetic runs, not production latency guarantees.
 
 ## Native-admitted performance checks
+
+On Windows the benchmark starts each host with `--timings`. `host_timings` reports
+per-stage milliseconds and call counts grouped by actual `projected`, `reused`,
+`fixed` or `throttled` outcome. Each profile shares one host across five browser
+contexts; a browser's first metadata body may come from an already-warm host.
+The header parser checks fixed stage names, finite nonnegative durations, safe
+integer counts, and disjoint-stage totals within rounding tolerance. Budgets
+require all eligible watches to run guards. Each healthy watch must either replay
+and bind or report a `journal_reuses` hit under its live record leases. Cold hosts
+require a replay per watch; post-throttle unchanged reads require zero replay/
+binding and one reuse per watch. The recovery mutation must stop exactly one
+watch at its guard while the others reuse validated snapshots. Repair restores
+the original exact entry set and permits reuse again. Both changed protocol
+series require zero replays because their mutations append no valid records.
+Native tests separately qualify real append replay and binding, guard/replay
+append races, immutable file leases, malformed tails and live byte budgets.
+Reused observations must perform zero projection,
+encoding and commit work; changed fixtures must perform one of each. Fixed and
+throttled reads perform neither journal nor projection work.
+Cold observations must report zero `projection_reuses`. Recovery/repair updates
+must report one: their successful leased prefixes and candidate resources are
+unchanged, so they encode tasks into cached public fields. The projection stage
+still runs its prefix comparison, and full-body assembly/basis/ETag hashes still
+run. Native tests compare this path's exact bytes, basis, ETag, revision and
+resources against a forced full rebuild, including rebuild after valid appends.
+Windows basis and ETag hashes share their unfinished common-prefix state, so the
+commit stage finalizes only the stamped branch instead of scanning the body
+again. Every changed protocol response is still checked against an independent
+SHA-256 of its full final bytes. Native tests also qualify empty objects, SHA
+block boundaries, maximum-width stamps, final bounds and reserved stamp space.
+
+These are deterministic work-count gates; stage milliseconds remain diagnostics.
+`journal` includes upstream file reading, parsing and replay validation, while
+`record_bytes` counts admitted record sizes rather than actual I/O traffic.
+`observation` excludes request parsing, socket writes and browser work. Source
+paths/IDs are absent from timing headers, and no timing sample is retained by
+the host. Normal/default-host interaction tests still run without the flag.
+Unix snapshots have no live observation timings; their reports contain an empty
+`host_timings` object and still exercise the existing browser/transport budgets.
 
 After rebuilding the binary and synthetic example, run `npm run test:performance`
 from this directory. `REEL_BROWSER_PATH`, `REEL_BOARD_BINARY` and
