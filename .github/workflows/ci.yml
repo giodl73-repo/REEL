@@ -621,7 +621,7 @@ jobs:
           cargo clippy --manifest-path crates/reel-workflow-ui/Cargo.toml --all-targets --locked -- -D warnings
           cargo test --manifest-path crates/reel-workflow-ui/Cargo.toml --all-targets --locked
           node --check crates/reel-workflow-ui/src/board.js
-          node --test crates/reel-workflow-ui/tests/board-model.test.mjs crates/reel-workflow-ui/tests/board-observer.test.mjs crates/reel-workflow-ui/tests/host-timings.test.mjs
+          node --test crates/reel-workflow-ui/tests/board-model.test.mjs crates/reel-workflow-ui/tests/board-observer.test.mjs crates/reel-workflow-ui/tests/host-timings.test.mjs crates/reel-workflow-ui/tests/board-handoff.test.mjs
 
   portable-workflow-tests:
     needs: changes

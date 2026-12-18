@@ -101,6 +101,24 @@ fn portable_cli_checks_exact_metadata_without_opening_previews_or_journals() {
 }
 
 #[test]
+fn reader_capabilities_are_data_only_and_match_the_browser_contract() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_reel-workflow-ui"))
+        .arg("capabilities")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let embedded: Value =
+        serde_json::from_str(include_str!("../src/reader-capabilities.json")).unwrap();
+    assert_eq!(report["reader_capabilities"], embedded);
+    assert_eq!(embedded["reader"], "reel");
+    assert_eq!(embedded["production"], false);
+    assert_eq!(embedded["max_handoff_bytes"], 65536);
+    assert_eq!(report["job_execution"], false);
+    assert_eq!(report["selection"], false);
+}
+
+#[test]
 fn portable_control_refuses_oversized_and_invalid_metadata() {
     let (_temp, root, mut value) = board();
     let path = root.join("oversized.json");
@@ -495,6 +513,8 @@ fn actual_host_is_lazy_capability_scoped_and_range_reads_verified_bytes() {
     assert!(get(&authority, &route("state.json"), "POST", "").starts_with(b"HTTP/1.1 405"));
     for module in [
         "board-references.mjs",
+        "board-handoff.mjs",
+        "folio-review-handoff.mjs",
         "board-index.mjs",
         "board-cues.mjs",
         "board-auditions.mjs",
@@ -515,6 +535,14 @@ fn actual_host_is_lazy_capability_scoped_and_range_reads_verified_bytes() {
         );
     }
 
+    let capabilities = get(&authority, &route("reader-capabilities.json"), "GET", "");
+    assert!(capabilities.starts_with(b"HTTP/1.1 200"));
+    let capabilities = String::from_utf8(capabilities).unwrap();
+    assert!(capabilities.contains("application/json"));
+    assert!(capabilities.contains("folio.reader-capabilities.v1"));
+    assert!(
+        get(&authority, "/wrong/reader-capabilities.json", "GET", "").starts_with(b"HTTP/1.1 404")
+    );
     assert!(
         get(
             &authority,

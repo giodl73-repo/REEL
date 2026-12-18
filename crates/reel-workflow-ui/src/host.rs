@@ -685,6 +685,18 @@ impl Viewer {
                 include_bytes!("board-references.mjs").to_vec(),
                 "application/javascript; charset=utf-8",
             ),
+            "board-handoff.mjs" => (
+                include_bytes!("board-handoff.mjs").to_vec(),
+                "application/javascript; charset=utf-8",
+            ),
+            "folio-review-handoff.mjs" => (
+                include_bytes!("folio-review-handoff.mjs").to_vec(),
+                "application/javascript; charset=utf-8",
+            ),
+            "reader-capabilities.json" => (
+                include_bytes!("reader-capabilities.json").to_vec(),
+                "application/json; charset=utf-8",
+            ),
             "board-index.mjs" => (
                 include_bytes!("board-index.mjs").to_vec(),
                 "application/javascript; charset=utf-8",

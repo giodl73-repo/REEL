@@ -12,7 +12,7 @@ fn run(args: &[String]) -> Result<()> {
     if args == ["capabilities"] {
         println!(
             "{}",
-            serde_json::json!({"metadata_check":true,"snapshot_preview_hosting":cfg!(any(target_os = "macos", target_os = "linux")),"film_metadata_projection":true,"spoken_access_projection":true,"comic_reading_projection":true,"native_film_metadata_projection":cfg!(windows),"read_only_board":cfg!(windows),"lazy_previews":cfg!(windows),"journal_observations":cfg!(windows),"native_custody_verification":false,"job_execution":false,"selection":false})
+            serde_json::json!({"reader_capabilities":serde_json::from_str::<serde_json::Value>(include_str!("reader-capabilities.json")).expect("embedded reader capabilities"),"metadata_check":true,"snapshot_preview_hosting":cfg!(any(target_os = "macos", target_os = "linux")),"film_metadata_projection":true,"spoken_access_projection":true,"comic_reading_projection":true,"native_film_metadata_projection":cfg!(windows),"read_only_board":cfg!(windows),"lazy_previews":cfg!(windows),"journal_observations":cfg!(windows),"native_custody_verification":false,"job_execution":false,"selection":false})
         );
         return Ok(());
     }

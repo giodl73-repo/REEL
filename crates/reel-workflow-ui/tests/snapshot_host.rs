@@ -295,6 +295,8 @@ fn snapshot_http_verifies_real_previews_and_freezes_independent_bilingual_metada
     assert_eq!(host.request("state.json", "GET", ""), response);
     for module in [
         "board-references.mjs",
+        "board-handoff.mjs",
+        "folio-review-handoff.mjs",
         "board-index.mjs",
         "board-cues.mjs",
         "board-auditions.mjs",
@@ -319,6 +321,11 @@ fn snapshot_http_verifies_real_previews_and_freezes_independent_bilingual_metada
         );
     }
     let js = host.request("board.js", "GET", "");
+    let capabilities = host.request("reader-capabilities.json", "GET", "");
+    let actual: Value = serde_json::from_slice(body(&capabilities, 200)).unwrap();
+    let expected: Value =
+        serde_json::from_str(include_str!("../src/reader-capabilities.json")).unwrap();
+    assert_eq!(actual, expected);
     assert!(
         String::from_utf8_lossy(body(&js, 200)).contains("Snapshot view. Reopen to load changes.")
     );

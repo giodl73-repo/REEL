@@ -1,0 +1,514 @@
+{
+  "schema": "folio.review-handoff-fixtures.v1",
+  "scope": "Synthetic contract fixtures; not producer mappings or evidence of media access.",
+  "accept": [
+    {
+      "name": "exact picture and item return",
+      "value": {
+        "schema": "folio.review-handoff.v1",
+        "library_id": "fixture-library",
+        "reader": "reel",
+        "edition": {
+          "item": {
+            "collection": "fixture-comics",
+            "kind": "comic",
+            "id": "issue-06"
+          },
+          "pin": "reading:exact-edition-v1"
+        },
+        "mapping_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "target": {
+          "project": "fixture-project",
+          "work_id": "fixture-work",
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "board_pin": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "unit_id": "sheet-01",
+          "scene_id": "scene-01",
+          "story_id": "story-01",
+          "display_id": "1",
+          "semantic_id": "page-01",
+          "language": "en",
+          "version": {
+            "id": "selected",
+            "designation": "selected",
+            "asset": {
+              "logical_id": "page-01/png",
+              "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "bytes": 100,
+              "media_type": "image/png"
+            }
+          }
+        },
+        "return_to": {
+          "schema": "folio.link.v1",
+          "library_id": "fixture-library",
+          "route": {
+            "collection": "fixture-comics",
+            "kind": "comic",
+            "id": "issue-06",
+            "expectedPin": "reading:exact-edition-v1"
+          }
+        }
+      }
+    },
+    {
+      "name": "entity return preserves group and browse context",
+      "value": {
+        "schema": "folio.review-handoff.v1",
+        "library_id": "fixture-library",
+        "reader": "reel",
+        "edition": {
+          "item": {
+            "collection": "fixture-comics",
+            "kind": "comic",
+            "id": "issue-06"
+          },
+          "pin": "reading:exact-edition-v1"
+        },
+        "mapping_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "target": {
+          "project": "fixture-project",
+          "work_id": "fixture-work",
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "board_pin": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "unit_id": "sheet-01",
+          "scene_id": "scene-01",
+          "story_id": "story-01",
+          "display_id": "1",
+          "semantic_id": "page-01",
+          "language": "en",
+          "version": {
+            "id": "selected",
+            "designation": "selected",
+            "asset": {
+              "logical_id": "page-01/png",
+              "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "bytes": 100,
+              "media_type": "image/png"
+            }
+          }
+        },
+        "return_to": {
+          "schema": "folio.link.v2",
+          "library_id": "fixture-library",
+          "route": {
+            "collection": "fixture-comics",
+            "kind": "entity",
+            "group": "subjects",
+            "id": "light",
+            "title": "Light"
+          }
+        },
+        "browse": {
+          "schema": "folio.link.v1",
+          "library_id": "fixture-library",
+          "browse": {
+            "mode": "fixture-comics",
+            "view": "issues",
+            "query": "café",
+            "selection": [
+              {
+                "group": "subjects",
+                "id": "light"
+              }
+            ],
+            "depth": "flat",
+            "page": 3,
+            "scroll": 240,
+            "discovery": {
+              "language": "en"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "browse-only return",
+      "value": {
+        "schema": "folio.review-handoff.v1",
+        "library_id": "fixture-library",
+        "reader": "reel",
+        "edition": {
+          "item": {
+            "collection": "fixture-comics",
+            "kind": "comic",
+            "id": "issue-06"
+          },
+          "pin": "reading:exact-edition-v1"
+        },
+        "mapping_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "target": {
+          "project": "fixture-project",
+          "work_id": "fixture-work",
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "board_pin": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "unit_id": "sheet-01",
+          "scene_id": "scene-01",
+          "story_id": "story-01",
+          "display_id": "1",
+          "semantic_id": "page-01",
+          "language": "en",
+          "version": {
+            "id": "selected",
+            "designation": "selected",
+            "asset": {
+              "logical_id": "page-01/png",
+              "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "bytes": 100,
+              "media_type": "image/png"
+            }
+          }
+        },
+        "return_to": {
+          "schema": "folio.link.v1",
+          "library_id": "fixture-library",
+          "browse": {
+            "mode": "fixture-comics",
+            "view": "issues",
+            "query": "café",
+            "selection": [
+              {
+                "group": "subjects",
+                "id": "light"
+              }
+            ],
+            "depth": "flat",
+            "page": 3,
+            "scroll": 240,
+            "discovery": {
+              "language": "en"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "reader-owned recording payload",
+      "value": {
+        "schema": "folio.review-handoff.v1",
+        "library_id": "fixture-library",
+        "reader": "reel",
+        "edition": {
+          "item": {
+            "collection": "fixture-comics",
+            "kind": "comic",
+            "id": "issue-06"
+          },
+          "pin": "reading:exact-edition-v1"
+        },
+        "mapping_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "target": {
+          "schema": "reel.workflow-cue-reference.v1",
+          "project": "fixture-project",
+          "work_id": "fixture-work",
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "board_pin": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "cue": {
+            "id": "cue-01",
+            "semantic_id": "line-01",
+            "language": "en"
+          },
+          "selected_context": {
+            "take": {
+              "logical_id": "take-01",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "bytes": 100,
+              "media_type": "audio/wav"
+            },
+            "sample_rate": 48000,
+            "samples": 48000
+          },
+          "recording": {
+            "designation": "selected",
+            "asset": {
+              "logical_id": "take-01",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "bytes": 100,
+              "media_type": "audio/wav"
+            }
+          }
+        },
+        "return_to": {
+          "schema": "folio.link.v1",
+          "library_id": "fixture-library",
+          "route": {
+            "collection": "fixture-comics",
+            "kind": "comic",
+            "id": "issue-06",
+            "expectedPin": "reading:exact-edition-v1"
+          }
+        }
+      }
+    }
+  ],
+  "reject": [
+    {
+      "name": "unknown envelope version",
+      "path": [
+        "schema"
+      ],
+      "value": "folio.review-handoff.v99"
+    },
+    {
+      "name": "foreign library",
+      "path": [
+        "library_id"
+      ],
+      "value": "other-library"
+    },
+    {
+      "name": "untrusted command field",
+      "path": [
+        "command"
+      ],
+      "value": "reel --open"
+    },
+    {
+      "name": "missing exact mapping",
+      "path": [
+        "mapping_sha256"
+      ],
+      "remove": true
+    },
+    {
+      "name": "invalid mapping digest",
+      "path": [
+        "mapping_sha256"
+      ],
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "name": "reader is an identifier",
+      "path": [
+        "reader"
+      ],
+      "value": "../reader"
+    },
+    {
+      "name": "empty edition pin",
+      "path": [
+        "edition",
+        "pin"
+      ],
+      "value": ""
+    },
+    {
+      "name": "entity is not an edition",
+      "path": [
+        "edition",
+        "item",
+        "kind"
+      ],
+      "value": "entity"
+    },
+    {
+      "name": "missing reader target",
+      "path": [
+        "target"
+      ],
+      "value": {}
+    },
+    {
+      "name": "target must be object",
+      "path": [
+        "target"
+      ],
+      "value": []
+    },
+    {
+      "name": "foreign return library",
+      "path": [
+        "return_to",
+        "library_id"
+      ],
+      "value": "other-library"
+    },
+    {
+      "name": "different return item",
+      "path": [
+        "return_to",
+        "route",
+        "id"
+      ],
+      "value": "issue-07"
+    },
+    {
+      "name": "different return pin",
+      "path": [
+        "return_to",
+        "route",
+        "expectedPin"
+      ],
+      "value": "newer-edition"
+    },
+    {
+      "name": "unpinned item return",
+      "path": [
+        "return_to",
+        "route",
+        "expectedPin"
+      ],
+      "remove": true
+    },
+    {
+      "name": "v1 entity return",
+      "path": [
+        "return_to",
+        "route"
+      ],
+      "value": {
+        "collection": "fixture-comics",
+        "kind": "entity",
+        "id": "light",
+        "group": "subjects"
+      }
+    },
+    {
+      "name": "local shelf cannot travel",
+      "path": [
+        "return_to",
+        "shelf"
+      ],
+      "value": "private-shelf"
+    },
+    {
+      "name": "route and browse conflict",
+      "path": [
+        "return_to",
+        "browse"
+      ],
+      "value": {
+        "mode": "fixture-comics",
+        "view": "issues"
+      }
+    },
+    {
+      "name": "browse companion must contain browse",
+      "path": [
+        "browse"
+      ],
+      "value": {
+        "schema": "folio.link.v1",
+        "library_id": "fixture-library",
+        "route": {
+          "collection": "fixture-comics",
+          "kind": "comic",
+          "id": "issue-06",
+          "expectedPin": "reading:exact-edition-v1"
+        }
+      }
+    },
+    {
+      "name": "invalid page",
+      "path": [
+        "browse"
+      ],
+      "value": {
+        "schema": "folio.link.v1",
+        "library_id": "fixture-library",
+        "browse": {
+          "mode": "fixture-comics",
+          "view": "issues",
+          "page": false
+        }
+      }
+    },
+    {
+      "name": "invalid scroll",
+      "path": [
+        "browse"
+      ],
+      "value": {
+        "schema": "folio.link.v1",
+        "library_id": "fixture-library",
+        "browse": {
+          "mode": "fixture-comics",
+          "view": "issues",
+          "scroll": -1
+        }
+      }
+    },
+    {
+      "name": "invalid selection",
+      "path": [
+        "browse"
+      ],
+      "value": {
+        "schema": "folio.link.v1",
+        "library_id": "fixture-library",
+        "browse": {
+          "mode": "fixture-comics",
+          "view": "issues",
+          "selection": [
+            {
+              "group": "subjects",
+              "id": "light",
+              "local": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown browse field",
+      "path": [
+        "browse"
+      ],
+      "value": {
+        "schema": "folio.link.v1",
+        "library_id": "fixture-library",
+        "browse": {
+          "mode": "fixture-comics",
+          "view": "issues",
+          "executable": "reel.exe"
+        }
+      }
+    },
+    {
+      "name": "invalid discovery",
+      "path": [
+        "browse"
+      ],
+      "value": {
+        "schema": "folio.link.v1",
+        "library_id": "fixture-library",
+        "browse": {
+          "mode": "fixture-comics",
+          "view": "issues",
+          "discovery": {
+            "type": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "name": "reader suffix whitespace",
+      "path": [
+        "reader"
+      ],
+      "value": "reel\n"
+    },
+    {
+      "name": "digest suffix whitespace",
+      "path": [
+        "mapping_sha256"
+      ],
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    },
+    {
+      "name": "selection must be a list",
+      "path": [
+        "browse"
+      ],
+      "value": {
+        "schema": "folio.link.v1",
+        "library_id": "fixture-library",
+        "browse": {
+          "mode": "fixture-comics",
+          "view": "issues",
+          "selection": 4
+        }
+      }
+    }
+  ]
+}

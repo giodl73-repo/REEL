@@ -1,4 +1,5 @@
-import {referenceValue as buildVersionReference, recordingKey, comparisonReferenceValue, matchReference as resolveReference} from "./board-references.mjs";
+import {referenceValue as buildVersionReference, recordingKey, comparisonReferenceValue} from "./board-references.mjs";
+import {resolveReviewInput, handoffFromFragment} from "./board-handoff.mjs";
 import {searchable, matchesSearch, createViewIndexCache, boardPage} from "./board-index.mjs";
 import {createCueSheet} from "./board-cues.mjs";
 import {createMarkerStrip} from "./board-markers.mjs";
@@ -15,6 +16,15 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
   let attentionItems = [];
   let review = null;
   let pendingReference = null;
+  let initialHandoff = null;
+  let launchedWithHandoff=false;
+  function readLaunchHandoff() {
+    try {const raw=handoffFromFragment(location.hash);if(raw===null)return;initialHandoff={raw};}
+    catch(error){initialHandoff={raw:"",error:error.message};}
+    launchedWithHandoff=true;history.replaceState(null,"",location.pathname+location.search);
+  }
+  readLaunchHandoff();
+  window.addEventListener("hashchange",()=>{readLaunchHandoff();if(state.data)openPendingHandoff();});
   let pendingSeek = null;
   let selectedPlayback = null;
   const languageOptions=new Map(),sceneButtons=new Map();
@@ -162,9 +172,26 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
   }
   const referenceContext=()=>({data:state.data,pin:state.board,language:state.language});
   const referenceValue=(unit,version,span,review,target,context=referenceContext())=>buildVersionReference(unit,version,span,review,target,context);
-  const matchReference=raw=>resolveReference(raw,referenceContext());
-  function copyReference(reference, label, success, accessibleLabel = "Review reference") {
-    const text = JSON.stringify(reference, null, 2);
+  const matchReference=raw=>resolveReviewInput(raw,referenceContext());
+  function rememberFolioReturn(handoff) {
+    if(!handoff)return;
+    $("folio-return").replaceChildren(node("p","muted",`Opened from ${handoff.library_id} · ${handoff.edition.item.id}. Return to the original Folio context with this handoff.`),
+      copyReference(handoff,"Copy return to Folio","Return context copied. Open it in Folio.","Folio return handoff",true));
+    $("folio-return").hidden=false;
+  }
+  function openPendingHandoff() {
+    if(!initialHandoff)return;
+    const opening=initialHandoff;initialHandoff=null;
+    try{
+      if(opening.error)throw new Error(opening.error);
+      const result=matchReference(opening.raw);
+      if($("comparison").open)throw new Error("Close the comparison before opening another Folio handoff.");
+      if($("reference-dialog").open){pendingReference=opening.raw;$("reference-dialog").close();return;}
+      showReference(result.selection);rememberFolioReturn(result.handoff);
+    }catch(error){$("reference-input").value=opening.raw;$("reference-error").textContent=error.message;if(!$("reference-dialog").open)$("reference-dialog").showModal();}
+  }
+  function copyReference(reference, label, success, accessibleLabel = "Review reference", compact = false) {
+    const text = JSON.stringify(reference, null, compact ? undefined : 2);
     const control = node("div", "review-reference");
     const button = node("button", "marker", label);
     const status = node("p", "muted");
@@ -513,10 +540,11 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
       }
       const change=observationChange(state.data,data);if(change==="stale")return;
       observationTag=/^"[a-f0-9]{64}"$/.test(tag||"")?tag:null;
-      state.board=data.board_pin;state.data=data;state.language ||=data.languages[0].id;state.unit ||=data.units[0]?.id;
+      state.board=data.board_pin;state.data=data;state.language ||=data.languages[0].id;if(!launchedWithHandoff)state.unit ||=data.units[0]?.id;
       const uncertain=Object.values(data.tasks).some(t=>["updating","needs-recovery","unavailable"].includes(t.state));$("connection").classList.toggle("warn",uncertain);
       setText($("connection"),data.observation_mode==="snapshot"?"Snapshot view. Reopen to load changes. Live journal observations unavailable.":uncertain?"Connected · Some observations need attention. Existing references remain visible.":"● Connected · Read-only observations update automatically");
       if(change==="changed"||force)render();
+      openPendingHandoff();
       if(force)for(const img of document.querySelectorAll("#storyboard img[hidden], #inspector img[hidden]")){img.hidden=false;img.src=img.getAttribute("src");}
     }catch(error){$("connection").classList.add("warn");setText($("connection"),"Disconnected · Last view preserved. Reopen the host if its session expired. Jobs continue independently.");}
     finally{clearTimeout(timeout);}
@@ -578,7 +606,7 @@ import {createRefreshQueue, observationChange} from "./board-observer.mjs";
     const raw=pendingReference;pendingReference=null;
     if(raw!==null){
       // Recheck after the dialog closes in case an observation arrived meanwhile.
-      try{showReference(matchReference(raw));}
+      try{const result=matchReference(raw);showReference(result.selection);rememberFolioReturn(result.handoff);}
       catch(error){$("reference-error").textContent=error.message;$("reference-dialog").showModal();}
     }else $("open-reference").focus();
   });

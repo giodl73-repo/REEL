@@ -84,13 +84,20 @@ focus across rerenders and the 360px layout. Intercepted sanitized observations
 add duplicate/removed audition refusal. Source board bytes remain unchanged.
 
 
-`npm test` first runs `npm run test:model`, the 19 DOM-free reference/index and
-observer tests in `../board-model.test.mjs` and `../board-observer.test.mjs`,
+`npm test` first runs `npm run test:model`, the 29 DOM-free reference/index,
+observer, host-timing and Folio-handoff tests in the four `../*.test.mjs` files,
 then starts the real-host browser suite. The model
 checks can run independently without building Rust or launching a browser.
 Language-index caching is checked for language reuse, changed basis/board pin,
 old-observation eviction and rejection of undeclared languages. Browser startup
 loads the shared modules through the host's capability-scoped resource routes.
+
+`handoff.mjs` adds real-host Folio-envelope checks to the browser suite. It
+verifies exact launch/clock identity, original v2 entity/browse return-copy
+fallback, same-document fragment handling, stale first-launch refusal without
+poll-driven substitution, keyboard correction and a 360px layout. These are
+synthetic REEL receiver checks; the complete Folio launcher/producer/Octavo
+journey remains a companion integration gate.
 
 
 Audition continuity checks retain an actual WAV player through real journal

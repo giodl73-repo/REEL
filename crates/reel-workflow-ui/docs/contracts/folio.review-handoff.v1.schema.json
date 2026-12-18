@@ -1,0 +1,464 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "folio.review-handoff.v1.schema.json",
+  "title": "Folio exact reader handoff v1",
+  "description": "Runtime also enforces 64 KiB UTF-8, depth <=24, duplicate-free JSON, library equality and exact item-return/edition equality. Target validity belongs to the reader; mapping digest is verified against registered producer evidence by the launcher.",
+  "allOf": [
+    {
+      "$ref": "#/$defs/json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "schema",
+        "library_id",
+        "reader",
+        "edition",
+        "mapping_sha256",
+        "target",
+        "return_to"
+      ],
+      "properties": {
+        "schema": {
+          "const": "folio.review-handoff.v1"
+        },
+        "library_id": {
+          "$ref": "#/$defs/text"
+        },
+        "reader": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}(?![\\s\\S])"
+        },
+        "edition": {
+          "type": "object",
+          "required": [
+            "item",
+            "pin"
+          ],
+          "properties": {
+            "item": {
+              "$ref": "#/$defs/item"
+            },
+            "pin": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "additionalProperties": false
+        },
+        "mapping_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+        },
+        "target": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "return_to": {
+          "$ref": "#/$defs/portable"
+        },
+        "browse": {
+          "type": "object",
+          "required": [
+            "schema",
+            "library_id",
+            "browse"
+          ],
+          "properties": {
+            "schema": {
+              "enum": [
+                "folio.link.v1",
+                "folio.link.v2"
+              ]
+            },
+            "library_id": {
+              "$ref": "#/$defs/text"
+            },
+            "browse": {
+              "$ref": "#/$defs/browse"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "json": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/json"
+          }
+        },
+        {
+          "type": "object",
+          "maxProperties": 256,
+          "propertyNames": {
+            "$ref": "#/$defs/text"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/json"
+          }
+        }
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "collection",
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "collection": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])",
+          "not": {
+            "const": "entity"
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "itemReturn": {
+      "type": "object",
+      "required": [
+        "collection",
+        "kind",
+        "id",
+        "expectedPin"
+      ],
+      "properties": {
+        "collection": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])",
+          "not": {
+            "const": "entity"
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "expectedPin": {
+          "$ref": "#/$defs/text"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "entityReturn": {
+      "type": "object",
+      "required": [
+        "collection",
+        "kind",
+        "id",
+        "group"
+      ],
+      "properties": {
+        "collection": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "const": "entity"
+        },
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "group": {
+          "$ref": "#/$defs/text"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "browse": {
+      "type": "object",
+      "required": [
+        "mode",
+        "view"
+      ],
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/text"
+        },
+        "view": {
+          "$ref": "#/$defs/text"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        "searchScope": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        "filter": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        "group": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        "localQuery": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        "parent": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "pattern": "^[^\\u0000\\uD800-\\uDFFF]*(?![\\s\\S])"
+        },
+        "searchTarget": {
+          "enum": [
+            "current",
+            "library"
+          ]
+        },
+        "depth": {
+          "enum": [
+            "direct",
+            "flat",
+            "all"
+          ]
+        },
+        "sort": {
+          "enum": [
+            "catalog",
+            "title-asc",
+            "title-desc"
+          ]
+        },
+        "layout": {
+          "enum": [
+            "cards",
+            "list"
+          ]
+        },
+        "playable": {
+          "type": "boolean"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "scroll": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "selection": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "type": "object",
+            "required": [
+              "group",
+              "id"
+            ],
+            "properties": {
+              "group": {
+                "$ref": "#/$defs/text"
+              },
+              "id": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "discovery": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "language": {
+              "type": "string",
+              "pattern": "^(?:|unknown|[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*)(?![\\s\\S])"
+            },
+            "type": {
+              "enum": [
+                "",
+                "audio",
+                "video",
+                "image",
+                "document",
+                "text",
+                "map",
+                "link",
+                "other"
+              ]
+            },
+            "duration": {
+              "enum": [
+                "",
+                "under-5",
+                "5-20",
+                "20-60",
+                "over-60",
+                "unknown"
+              ]
+            },
+            "availability": {
+              "enum": [
+                "",
+                "published",
+                "missing",
+                "verified",
+                "size-checked"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "portable": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "schema",
+            "library_id",
+            "route"
+          ],
+          "properties": {
+            "schema": {
+              "const": "folio.link.v1"
+            },
+            "library_id": {
+              "$ref": "#/$defs/text"
+            },
+            "route": {
+              "$ref": "#/$defs/itemReturn"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "schema",
+            "library_id",
+            "route"
+          ],
+          "properties": {
+            "schema": {
+              "const": "folio.link.v2"
+            },
+            "library_id": {
+              "$ref": "#/$defs/text"
+            },
+            "route": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/itemReturn"
+                },
+                {
+                  "$ref": "#/$defs/entityReturn"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "schema",
+            "library_id",
+            "browse"
+          ],
+          "properties": {
+            "schema": {
+              "enum": [
+                "folio.link.v1",
+                "folio.link.v2"
+              ]
+            },
+            "library_id": {
+              "$ref": "#/$defs/text"
+            },
+            "browse": {
+              "$ref": "#/$defs/browse"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

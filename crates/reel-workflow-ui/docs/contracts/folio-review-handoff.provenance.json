@@ -1,0 +1,25 @@
+{
+  "schema": "reel.vendored-contract.v1",
+  "repository": "giodl73-repo/folio",
+  "revision": "0b313cd97cd5037ee1eacfea450262b16bbfb1d8",
+  "files": [
+    {
+      "source": "web/review-handoff.mjs",
+      "vendored": "src/folio-review-handoff.mjs",
+      "sha256": "10de8bb441549b44f6bce3d21718b928daec3bfe1f7df158e96af58b21eb9a6d",
+      "bytes": 8042
+    },
+    {
+      "source": "contracts/review-handoff-fixtures.json",
+      "vendored": "tests/fixtures/folio-review-handoff.json",
+      "sha256": "0a428f9f14bc3b18536290472feb6dcaeed0dda9bec6d7e398f4f290008774e4",
+      "bytes": 13010
+    },
+    {
+      "source": "contracts/folio.review-handoff.v1.schema.json",
+      "vendored": "docs/contracts/folio.review-handoff.v1.schema.json",
+      "sha256": "910b3d35b57210c6e6548013c5178de860453f206348527a6dc34892652a39f4",
+      "bytes": 10898
+    }
+  ]
+}
