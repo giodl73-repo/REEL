@@ -4,7 +4,7 @@ use crate::{
     film_review::{self, Reader},
     *,
 };
-use reel_publication::film_review::ReviewMap;
+use reel_publication_contract::film_review::ReviewMap;
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
