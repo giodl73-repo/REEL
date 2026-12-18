@@ -7,6 +7,7 @@ license = "MIT"
 description = "Bounded private print collections from pinned text, native score SVG and retained PDF pages"
 
 [dependencies]
+clap = { version = "4.5.53", features = ["derive"] }
 reel-print-render = { path = "../reel-print-render" }
 anyhow = "1.0.100"
 serde = { version = "1.0.228", features = ["derive"] }
@@ -17,3 +18,6 @@ lopdf = { version = "=0.42.0", default-features = false }
 [dev-dependencies]
 resvg = { version = "=0.45.1", default-features = false, features = ["text"] }
 tempfile = "3.24.0"
+
+[package.metadata.bick]
+role = "implementation"

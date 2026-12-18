@@ -50,7 +50,7 @@ reel-music = { path = "crates/reel-music" }
 reel-assembly = { path = "crates/reel-assembly" }
 reel-publication-contract = { path = "crates/reel-publication-contract" }
 reel-assets = { path = "crates/reel-assets", optional = true }
-reel-print = { path = "crates/reel-print", optional = true }
+reel-print-render = { path = "crates/reel-print-render", optional = true }
 flate2 = "1"
 rtrb = { version = "=0.4.1", optional = true }
 
@@ -66,7 +66,7 @@ windows = { version = "=0.62.2", optional = true, features = ["Win32_Foundation"
 [features]
 installation-native = ["dep:rtrb", "dep:cpal", "dep:windows", "dep:reel-assets"]
 song-provider = ["dep:reel-assets"]
-print = ["dep:reel-print"]
+print = ["dep:reel-print-render"]
 test-fixtures = []
 speech-provider = ["tig", "dep:ureq"]
 tig = ["dep:tig-core", "dep:tig-assets", "dep:tig-git", "dep:tig-store"]
@@ -138,17 +138,13 @@ name = "fake_c2patool"
 path = "src/bin/fake_c2patool.rs"
 required-features = ["test-fixtures"]
 
-[[bin]]
-name = "reel-print"
-path = "src/bin/reel-print.rs"
-required-features = ["print"]
-
 [workspace]
 members = ["crates/reel-music", "crates/reel-assembly", "crates/reel-assets", "crates/reel-print", "crates/reel-print-render", "crates/reel-publication", "crates/reel-publication-contract", "crates/reel-workflow", "crates/reel-screenplay", "crates/reel-voice-design"]
 exclude = ["vendor/tig", "vendor/tig-workflow", "vendor/git-asset-capacity", "crates/reel-workflow-native", "projects/perform"]
 resolver = "3"
 
 [dev-dependencies]
+reel-print = { path = "crates/reel-print" }
 reel-assets = { path = "crates/reel-assets" }
 reel-workflow = { path = "crates/reel-workflow" }
 flate2 = "1"
@@ -168,3 +164,6 @@ required-features = ["installation-native"]
 
 [workspace.metadata.bick.roles]
 reel-assembly = "kit"
+
+[package.metadata.bick]
+role = "implementation"

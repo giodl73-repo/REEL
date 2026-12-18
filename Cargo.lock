@@ -1748,6 +1748,7 @@ dependencies = [
  "reel-assets",
  "reel-music",
  "reel-print",
+ "reel-print-render",
  "reel-publication-contract",
  "reel-workflow",
  "rtrb",
@@ -1812,6 +1813,7 @@ name = "reel-print"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "clap",
  "lopdf",
  "reel-print-render",
  "resvg",
@@ -1831,6 +1833,8 @@ dependencies = [
  "resvg",
  "roxmltree",
  "serde",
+ "serde_json",
+ "sha2 0.11.0",
  "svg2pdf",
  "ttf-parser",
 ]
