@@ -47,7 +47,7 @@ impl Editor {
         {
             bail!("model definition does not admit native underlay bindings");
         }
-        let native: reel_music::model::MusicModel = serde_yaml::from_slice(&model.raw)?;
+        let native: reel_music_contract::model::MusicModel = serde_yaml::from_slice(&model.raw)?;
         let layer_id = native
             .lead_sheet
             .as_ref()

@@ -1748,6 +1748,7 @@ dependencies = [
  "reel-assets",
  "reel-job-contract",
  "reel-music",
+ "reel-music-contract",
  "reel-print",
  "reel-print-render",
  "reel-publication-contract",
@@ -1811,11 +1812,20 @@ name = "reel-music"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "reel-music-contract",
  "serde",
  "serde_json",
  "serde_yaml",
  "sha2 0.11.0",
  "tempfile",
+]
+
+[[package]]
+name = "reel-music-contract"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
 ]
 
 [[package]]

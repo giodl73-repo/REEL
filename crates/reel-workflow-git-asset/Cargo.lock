@@ -957,6 +957,7 @@ dependencies = [
  "image",
  "reel-assembly",
  "reel-music",
+ "reel-music-contract",
  "reel-publication-contract",
  "same-file",
  "serde",
@@ -1009,11 +1010,20 @@ name = "reel-music"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "reel-music-contract",
  "serde",
  "serde_json",
  "serde_yaml",
  "sha2 0.11.0",
  "tempfile",
+]
+
+[[package]]
+name = "reel-music-contract"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
 ]
 
 [[package]]
