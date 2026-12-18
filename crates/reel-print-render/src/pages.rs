@@ -3,15 +3,15 @@ use anyhow::{Context, Result, ensure};
 use std::sync::Arc;
 use svg2pdf::usvg::{self, fontdb};
 
-pub(crate) enum Content {
+pub enum Content {
     Svg(String),
     Pdf(Arc<lopdf::Document>),
 }
-pub(crate) struct Sheet {
+pub struct Sheet {
     pub description: Page,
     pub content: Content,
 }
-pub(crate) struct Fonts {
+pub struct Fonts {
     options: usvg::Options<'static>,
     body: fontdb::ID,
 }
