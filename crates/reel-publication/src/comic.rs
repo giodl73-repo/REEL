@@ -3,7 +3,7 @@
 use crate::{Artifact, ArtifactSet, valid_id};
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use reel_print::vector::{RasterLayer, RasterPage, Renderer};
+use reel_print_render::vector::{RasterLayer, RasterPage, Renderer};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},

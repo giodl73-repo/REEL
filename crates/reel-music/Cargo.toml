@@ -7,9 +7,14 @@ description = "Provider-neutral music reconstruction contracts for REEL"
 license = "MIT"
 
 [dependencies]
+reel-hash-kit = { path = "../reel-hash-kit" }
+reel-music-contract = { path = "../reel-music-contract" }
 anyhow = "1.0.100"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
 serde_yaml = "0.9.34"
 sha2 = "0.11.0"
 tempfile = "3.24.0"
+
+[package.metadata.bick]
+role = "implementation"

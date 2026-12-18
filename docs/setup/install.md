@@ -37,7 +37,7 @@ without media tools, providers or cache setup.
 | Tig input resolution and scene compilation/render/check | `cargo build --locked --features tig --bin reel-tig-scene` |
 | Managed Tig media jobs | `cargo build --locked --features tig-publication --bin reel-tig-job` |
 | Tig history host (includes publication/input features) | `cargo build --locked --features tig-history --bin reel-tig-history` |
-| Native print collections | `cargo build --locked --features print --bin reel-print` |
+| Native print collections | `cargo build --locked -p reel-print --bin reel-print` |
 | Native albums | `cargo build --locked --bin reel-album --bin reel-album-video` |
 | Cel editor and explicit local host | `cargo build --locked -p reel-assets --bin reel-cel-sorter --bin reel-editor-host` |
 | Note and lyric-underlay editor | `cargo build --locked -p reel-music --bin reel-music-editor` |

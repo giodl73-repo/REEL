@@ -68,7 +68,7 @@ pub fn bind(request: &Path, output: &Path) -> Result<Value> {
         {
             bail!("retained film result does not match episode segment language and task");
         }
-        let artifact: reel_publication::Artifact =
+        let artifact: reel_publication_contract::Artifact =
             serde_json::from_value(retained["artifacts"][&replacement.master_artifact].clone())?;
         let task_key = retained["task_key"]
             .as_str()

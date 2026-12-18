@@ -298,7 +298,7 @@ fn build_job(
             "spoken-worker":{"path":std::env::current_exe()?.canonicalize()?,"sha256":runtime.sha256,"bytes":runtime.bytes}},
         "prepare_output_parents":false,"steps":steps,"outputs":outputs
     });
-    reel_assets::jobs::check_request(&serde_json::to_vec(&job)?)
+    reel_job_contract::check_request(&serde_json::to_vec(&job)?)
         .map_err(|error| anyhow::anyhow!("spoken workflow recipe refused: {error}"))?;
     Ok(job)
 }

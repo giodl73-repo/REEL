@@ -16,7 +16,7 @@ on:
         description: HTTPS URL of explicitly admitted Windows git-annex ZIP or NSIS archive
         required: true
         type: string
-        default: https://downloads.kitenet.net/git-annex/windows/current/git-annex-installer.exe
+        default: https://archive.org/download/git-annex-builds/SHA256E-s39547793--4ea5c9844d10dc717e0edc0dfc0058639e36ce7f6ae9f8bf59170047c0985adb.exe
       runtime_sha256:
         description: Independently verified SHA-256 of that archive
         required: true
@@ -65,7 +65,7 @@ jobs:
           # Explicitly admitted 10.20261114 runtime; checksum is corroborated by
           # ScoopInstaller/Main ce66a60c4394f082c89db85c6b3559394dfde440.
           # A moving current URL is safe only while these exact bytes still match.
-          REEL_NATIVE_RUNTIME_URL: ${{ inputs.runtime_url || 'https://downloads.kitenet.net/git-annex/windows/current/git-annex-installer.exe' }}
+          REEL_NATIVE_RUNTIME_URL: ${{ inputs.runtime_url || 'https://archive.org/download/git-annex-builds/SHA256E-s39547793--4ea5c9844d10dc717e0edc0dfc0058639e36ce7f6ae9f8bf59170047c0985adb.exe' }}
           REEL_NATIVE_RUNTIME_SHA256: ${{ inputs.runtime_sha256 || '4ea5c9844d10dc717e0edc0dfc0058639e36ce7f6ae9f8bf59170047c0985adb' }}
           REEL_NATIVE_ANNEX_RELATIVE_PATH: ${{ inputs.annex_relative_path || 'usr/bin/git-annex.exe' }}
           REEL_NATIVE_TOOL_DIRS: ${{ inputs.tool_directories || 'usr/bin' }}

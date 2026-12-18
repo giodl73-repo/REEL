@@ -144,3 +144,70 @@ Reports retain hash/bytes and scene/overlay clocks without text or ASS. Failed
 languages hold their context; metadata and compilation work remain bounded.
 Real private authoring coverage failures are retained upstream without changing
 historical selections. See [handoff](../../../docs/handoff/2026-10-21-presentation-clock-inspection.md).
+
+## BICK publication contract boundary
+
+On REEL 2f9f764, workflow used publication for artifact checks, output
+contracts, and film-review records. The new reel-publication-contract crate
+owns those deterministic rules and wire types. Workflow uses the contract
+directly. Publication retains the existing import paths through re-exports.
+
+The focused contract, workflow, and publication suite passed 83 tests with
+comic features enabled. Cargo regenerated the UI, HTTP, and native adapter
+locks. The git-asset adapter lock was updated for the same local dependency
+change, preserving all external pins, but the existing git-asset revision
+could not be fetched locally. Hosted checks are pending.
+
+## BICK print renderer boundary
+
+At REEL 2f9f764, comic publication called reel-print for in-memory rendering.
+The new reel-print-render kit owns the existing SVG, raster, and PDF
+primitives. Both reel-print and reel-publication consume the kit directly.
+The former reel-print Page and vector import paths remain available. File
+admission, output-directory handling and the print collection receipt remain
+with reel-print.
+
+BICK reports eight disallowed dependencies, down from nine, with a longest
+normal chain of three packages. The offline print, rendering, and publication
+suite passed 29 tests with one ignored, including the comic feature. Hosted
+validation remains pending.
+
+### Windows qualification runtime source
+
+The upstream current URL advanced from git-annex 10.20261114 to 10.20261215.
+The publisher's historical metadata at a1e99097e3 identifies the admitted
+SHA-256, and its git-annex web log points to the content-addressed archive.
+The archived HTTPS download was 39,547,793 bytes and matched the existing
+SHA-256 exactly. Qualification now uses that archive with the same admission
+hash and retains the explicit manual inputs.
+
+The git-asset adapter's locked graph resolved from the exact existing
+0ccb137c pin using a local Git object, and its library suite passed nine
+tests with one ignored. All 20 qualification helper tests passed.
+
+## BICK canonical music receipt hashing
+
+On REEL base 520d3c7, the hash kit owns canonical JSON and SHA-256
+operations used by the score and arrangement receipt paths. The
+reel-music hash exports still refer to the same implementation.
+BICK classifies the kit correctly with zero internal dependencies.
+The runtime edges to reel-assets and reel-music still need separate work.
+
+The kit and reel-music library suites passed six tests on Windows,
+including nested object ordering and stable array ordering. The native
+adapter resolved the updated lock offline. The git-asset adapter lock
+records the same path package using its existing registry versions. Full
+resolution is pending because git-asset revision 0ccb137c is missing
+from the local Cargo cache.
+
+## BICK music repair records
+
+On base 70a75572, the music contract owns source PCM identities,
+repair edit lists, and repair evidence records. Existing reel-music
+imports re-export the same types and schema constants. The REEL
+renderer consumes the contract types and calls the existing
+validation and evidence functions.
+
+The locked offline music and music-contract suites passed 68 tests.
+The wire field order and schema names are retained. BICK still
+reports the two root implementation dependencies.
