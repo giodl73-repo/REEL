@@ -22,7 +22,12 @@ The static package stages explicit runtime, source, legal and provenance files
 only. Native test requests, CLI executables, Cargo metadata, screenshots and logs
 stay outside the served tree. Exact Git source and served inventory are checked
 before and after artifact transfer; the initial runtime budget is 512 KiB and the complete source/legal site budget
-is 12 MiB. The optional complete source archive grew from 7,570,307 to 10,786,688 bytes when PROSE, SCENE, SCORE, and PERFORM joined the workspace. The archive includes the committed SDK and project-specific notices.
+is 13 MiB. The optional complete source archive grew from 7,570,307 to 10,786,688 bytes when PROSE, SCENE, SCORE, and PERFORM joined the workspace. The archive includes the committed SDK and project-specific notices.
+CONSTELLATION's CS-00 publication measured 12,597,739 bytes for the complete
+site, exceeding the former 12 MiB allowance by 14,827 bytes. Its complete source
+archive was 11,202,010 bytes; the remaining Wave 1 source adds about 38 KiB to
+the archive and source manifest. The bounded 13 MiB allowance retains the full
+Git source and legal notices. The independent 512 KiB runtime limit is unchanged.
 Its size grows independently of the 512 KiB initial runtime. M09's source/tests
 crossed the former 8 MiB complete-package cap after main reached 8,375,358 bytes;
 the runtime was 319,155 bytes. Both limits remain enforced by packaging and
