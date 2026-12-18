@@ -479,6 +479,10 @@ try {
     }
 
     await page.locator('#audition-playback [data-action="toggle"]').click();
+    assert.equal(await retainedPlayer.evaluate(a=>a.paused),true);
+    // A looping two-second fixture may pause exactly at zero. Use a known
+    // nonzero paused position to test preservation across navigation.
+    await retainedPlayer.evaluate(a=>{a.currentTime=0.6;});
     const pausedAt=await retainedPlayer.evaluate(a=>a.currentTime);
     assert.ok(pausedAt>0);
     await page.locator("#scenes").getByRole("button",{name:"02 · Afterglow"}).click();
