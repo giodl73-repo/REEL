@@ -4,8 +4,10 @@ pub mod edl;
 pub mod evidence;
 pub mod export;
 pub mod model;
+pub mod note_editor;
 pub mod source;
 pub mod time;
+pub mod underlay_editor;
 
 use serde::{Deserialize, Serialize};
 

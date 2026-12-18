@@ -218,3 +218,12 @@ The Windows quiet runner and its callers now share process limits and
 observations through `reel-job-contract::quiet`. The asset runner owns
 validation, process creation, and process cleanup. Existing imports through
 `reel_assets::jobs` remain available.
+
+## BICK music editor request records
+
+The note-edit and lyric-underlay records are defined in
+`reel-music-contract`. Their existing paths under `reel-music` re-export
+the same types. The editor implementations retain input capture,
+validation, and output responsibilities. The focused music suites
+passed 17 tests and the workspace format check passed from REEL
+f850f994 with the contract split applied.

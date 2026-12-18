@@ -8,30 +8,11 @@ use crate::{
     nonempty,
 };
 use anyhow::{Result, bail};
-use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{collections::BTreeSet, fs, path::Path};
 
-const EDIT: &str = "reel.music-note-edit.v1";
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Row {
-    pub part_id: String,
-    pub note_id: String,
-    pub midi_note: u8,
-    pub start_tick: u64,
-    pub duration_ticks: u64,
-    pub rationale: String,
-}
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Edit {
-    pub schema: String,
-    pub expected_model_sha256: String,
-    pub candidate_model_id: String,
-    pub rows: Vec<Row>,
-}
+use reel_music_contract::note_editor::EDIT_SCHEMA as EDIT;
+pub use reel_music_contract::note_editor::{Edit, Row};
 
 pub fn template(path: &Path) -> Result<Edit> {
     let (model, hash) = intake(path)?;
