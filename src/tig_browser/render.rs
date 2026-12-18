@@ -37,14 +37,14 @@ pub struct Limits {
     pub encoder_processes: u32,
 }
 impl Limits {
-    fn browser(&self) -> reel_assets::jobs::QuietLimits {
-        reel_assets::jobs::QuietLimits {
+    fn browser(&self) -> reel_job_contract::quiet::QuietLimits {
+        reel_job_contract::quiet::QuietLimits {
             memory_bytes: self.browser_memory_bytes,
             processes: self.browser_processes,
         }
     }
-    fn encoder(&self) -> reel_assets::jobs::QuietLimits {
-        reel_assets::jobs::QuietLimits {
+    fn encoder(&self) -> reel_job_contract::quiet::QuietLimits {
+        reel_job_contract::quiet::QuietLimits {
             memory_bytes: self.encoder_memory_bytes,
             processes: self.encoder_processes,
         }

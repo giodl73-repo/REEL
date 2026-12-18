@@ -214,40 +214,15 @@ pub fn run(
     .map_err(|error| format!("{error}; inspect {}", log.display()).into())
 }
 
-/// OS-enforced aggregate committed-memory/process bounds for one owned child
-/// tree. This is not capacity admission, a disk quota or a network sandbox.
-#[derive(Clone, Copy)]
-pub struct QuietLimits {
-    pub memory_bytes: usize,
-    pub processes: u32,
-}
-impl QuietLimits {
-    fn validate(&self) -> Result<()> {
-        if !(16 * 1024 * 1024..=MAX_QUIET_CHILD_MEMORY_BYTES).contains(&(self.memory_bytes as u64))
-            || !(1..=256).contains(&self.processes)
-        {
-            return Err("Invalid contained child limits".into());
-        }
-        Ok(())
+fn validate_quiet_limits(limits: QuietLimits) -> Result<()> {
+    if !(16 * 1024 * 1024..=MAX_QUIET_CHILD_MEMORY_BYTES).contains(&(limits.memory_bytes as u64))
+        || !(1..=256).contains(&limits.processes)
+    {
+        return Err("Invalid contained child limits".into());
     }
+    Ok(())
 }
-/// Observations from the runner's held primary-process handle. These are not
-/// child assertions, aggregate job memory, or a substitute for source guards.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct QuietProcess {
-    pub process_id: u32,
-    pub peak_working_set_bytes: usize,
-    /// The runner has observed the process handle signaled, not merely a PID
-    /// file or a child's claimed completion. Descendants may still need reaping.
-    pub exit_observed: bool,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum QuietEvent {
-    BeforeStart,
-    Process(QuietProcess),
-    /// The existing job shutdown and member-handle barriers actually completed.
-    Reaped,
-}
+
 /// Borrow of an existing Windows pseudoconsole. Never closes or reconstructs it.
 /// The owner must service its input/output independently during the owned run.
 #[derive(Clone, Copy)]
@@ -369,7 +344,7 @@ fn quiet(
     observer: Option<&dyn Fn(QuietEvent) -> Result<()>>,
     console: Option<BorrowedPseudoConsole<'_>>,
 ) -> Result<()> {
-    limits.validate()?;
+    validate_quiet_limits(limits)?;
     if !program.is_absolute()
         || !workspace.is_absolute()
         || !workspace.is_dir()

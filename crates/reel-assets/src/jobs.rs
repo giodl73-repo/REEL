@@ -640,16 +640,16 @@ mod lifecycle_tests;
 
 #[cfg(windows)]
 mod process;
-/// Maximum explicit committed-memory allowance for a contained quiet child tree.
-/// This is an admission ceiling, not a default or a reservation of host memory.
-pub const MAX_QUIET_CHILD_MEMORY_BYTES: u64 = 24 * 1024 * 1024 * 1024;
+pub use reel_job_contract::quiet::MAX_QUIET_CHILD_MEMORY_BYTES;
 #[cfg(windows)]
 pub use process::{BorrowedPseudoConsole, run_pseudoconsole_observed};
 #[cfg(windows)]
 pub use process::{
-    QuietEvent, QuietLimits, QuietProcess, current_peak_working_set_bytes, run_quiet,
-    run_quiet_observed,
+    current_peak_working_set_bytes, run_quiet, run_quiet_observed,
 };
+
+#[cfg(windows)]
+pub use reel_job_contract::quiet::{QuietEvent, QuietLimits, QuietProcess};
 
 #[cfg(not(windows))]
 mod process {

@@ -820,7 +820,8 @@ mod tests {
     use super::super::protocol::{Input, ParentGate};
     use super::*;
     use crate::scene_delivery::FileRef;
-    use reel_assets::jobs::{QuietEvent, QuietLimits, run_quiet_observed};
+    use reel_assets::jobs::run_quiet_observed;
+    use reel_job_contract::quiet::{QuietEvent, QuietLimits};
     use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
     #[test]

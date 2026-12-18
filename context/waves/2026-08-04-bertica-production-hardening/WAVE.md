@@ -211,3 +211,10 @@ validation and evidence functions.
 The locked offline music and music-contract suites passed 68 tests.
 The wire field order and schema names are retained. BICK still
 reports the two root implementation dependencies.
+
+## BICK quiet process contract
+
+The Windows quiet runner and its callers now share process limits and
+observations through `reel-job-contract::quiet`. The asset runner owns
+validation, process creation, and process cleanup. Existing imports through
+`reel_assets::jobs` remain available.
