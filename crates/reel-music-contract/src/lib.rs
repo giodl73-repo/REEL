@@ -1,7 +1,10 @@
 //! Shared music model, timing, and score export records for REEL.
 
+pub mod edl;
+pub mod evidence;
 pub mod export;
 pub mod model;
+pub mod source;
 pub mod time;
 
 use serde::{Deserialize, Serialize};

@@ -199,3 +199,15 @@ adapter resolved the updated lock offline. The git-asset adapter lock
 records the same path package using its existing registry versions. Full
 resolution is pending because git-asset revision 0ccb137c is missing
 from the local Cargo cache.
+
+## BICK music repair records
+
+On base 70a75572, the music contract owns source PCM identities,
+repair edit lists, and repair evidence records. Existing reel-music
+imports re-export the same types and schema constants. The REEL
+renderer consumes the contract types and calls the existing
+validation and evidence functions.
+
+The locked offline music and music-contract suites passed 68 tests.
+The wire field order and schema names are retained. BICK still
+reports the two root implementation dependencies.
