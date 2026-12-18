@@ -211,3 +211,12 @@ validation and evidence functions.
 The locked offline music and music-contract suites passed 68 tests.
 The wire field order and schema names are retained. BICK still
 reports the two root implementation dependencies.
+
+## BICK music repair CLI composition
+
+The main `reel` executable is the only in-tree caller of the repair
+renderer and its retained-evidence check. The executable now owns that
+orchestration under `src/cli/music_render.rs`. It uses the same REEL
+FFmpeg adapter and the same music validation and evidence routines.
+The former `reel::music_render` Rust import is removed. The music crate
+remains a root dependency for the other production library callers.
