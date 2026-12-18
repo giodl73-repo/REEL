@@ -125,11 +125,13 @@ fn run(args: &[String]) -> Result<()> {
                 idle_seconds: 900,
                 max_seconds: 21600,
                 open: false,
+                timings: false,
             };
             let mut i = 0;
             while i < options.len() {
                 match options[i].as_str() {
                     "--open" => settings.open = true,
+                    "--timings" => settings.timings = true,
                     "--port" | "--idle-seconds" | "--max-seconds" => {
                         let key = &options[i];
                         i += 1;
@@ -180,7 +182,7 @@ fn main() -> std::process::ExitCode {
     if args == ["--help"] {
         println!(
             "reel-workflow-ui capabilities\nreel-workflow-ui project-film REQUEST SHA256 REPOSITORY NEW_BOARD\nreel-workflow-ui project-native-film REQUEST SHA256 PACKET NATIVE_PROFILE NEW_BOARD (Windows)\nreel-workflow-ui project-comic PREPARED_BOOK REVIEW_DIRECTORY RECEIPT_SHA256 SOURCE_COMMIT NEW_BOARD
-reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui inspect BOARD SHA256\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (Windows)\nreel-workflow-ui serve-snapshot BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (macOS/Linux)\nPortable metadata checks; Windows guarded hosting; macOS/Linux snapshot previews. No job execution, selection, hydration or retirement."
+reel-workflow-ui project-spoken REQUEST SHA256 NEW_BOARD\nreel-workflow-ui inspect BOARD SHA256\nreel-workflow-ui check BOARD SHA256\nreel-workflow-ui serve BOARD SHA256 [--open] [--timings] [--port N] [--idle-seconds N] [--max-seconds N] (Windows)\nreel-workflow-ui serve-snapshot BOARD SHA256 [--open] [--port N] [--idle-seconds N] [--max-seconds N] (macOS/Linux)\nPortable metadata checks; Windows guarded hosting; macOS/Linux snapshot previews. No job execution, selection, hydration or retirement."
         );
         return std::process::ExitCode::SUCCESS;
     }

@@ -49,8 +49,9 @@ continues to use its original guarded file provider and live observations.
 
 Exact reference rules (`board-references.mjs`) and language query projections
 (`board-index.mjs`) are DOM-free modules with explicit board context. The UI
-owns navigation and selected playback; `board-cues.mjs` owns persistent cue
-rows and audition players. Language indexes are reused within the
+owns navigation and selected playback; `board-cues.mjs` owns bounded cue
+rows, and `board-auditions.mjs` owns one resident audition player and recent
+exact positions. Language indexes are reused within the
 current board pin/observation basis and discarded together on invalidation.
 Search shares normalized cue/item text within each language index, avoiding a
 transcript copy per linked item while preserving multiword and accent-folded
@@ -67,13 +68,43 @@ previews. An invalid or unsolicited 304 triggers a full read on the next attempt
 Responses remain private and `no-store`; no persistent cache is introduced.
 Pinned Windows boards without journal watches reuse their first serialized
 metadata body; watched boards continue checking their declared journals.
-After those guarded checks, unchanged task observations and exact retained
-results/languages reuse the previous projection, avoiding full-board serialization
-and hashing. Recovery transitions still change the observation; a failed
-projection never advances the reuse key.
-Changed observations use a shared encoder that serializes the full public object
-once for its basis, then adds bounded revision metadata to those same bytes.
-ETags still hash the exact final response. The snapshot host uses the same path.
+Each watch retains its last successfully replayed and ticket-bound observation
+under Windows handles that deny record writes, rename and deletion. Eligible
+refreshes still check the exact contiguous entry names and the shared byte
+budget before reusing that snapshot. New records trigger replay and binding;
+replays that include records not pinned by that guard pass are retried. Errors
+never install a successful snapshot or replace the last exact returned result.
+After those guarded checks, unchanged task observations and successful leased
+prefix identities reuse the previous projection. Each bound prefix owns its
+retained result/language, including during errors. Exact structural comparison
+avoids encoding/hashing artifact metadata for this key, as well as full-board
+serialization and hashing on reuse. Recovery transitions still change the
+observation; a failed projection never advances the reuse key.
+If task observations change while successful leased prefixes remain the same,
+the viewer reuses one encoded public projection and serializes just the task map.
+Newly bound prefixes rebuild the full candidate projection. This keeps at most
+one extra public encoding below 8 MiB, plus temporary rebuild buffers, and never
+reuses raw private control JSON. Full body hashing, final size checks and exact
+response ETags still run for every changed response.
+Windows `serve ... --timings` optionally adds per-request `Server-Timing` headers
+to admitted metadata responses, including 304s. Stages cover lock wait, guards,
+journal replay/read/validation, ticket binding, reuse-key construction, projection,
+encoding/basis hashing and response commit. Headers contain fixed stage names,
+durations, call counts, successful guarded `journal_reuses`, public-template
+`projection_reuses` and aggregate
+watch/record-byte counts. They contain no
+source identifiers, are never included in board JSON/ETags, and retain no samples.
+The normal host path leaves these measurements disabled. Snapshot hosts do not
+claim live-journal timings. The performance command enables this option on Windows
+and checks actual stage-call budgets alongside browser/transport measurements.
+Changed observations assemble the full public encoding, hash it for the basis,
+then add bounded revision metadata to those same bytes. ETags still hash the
+exact final response. The snapshot host shares this hashing/stamping path.
+Windows derives the basis and ETag from one unfinished SHA-256 state before the
+closing brace, avoiding a second full-body hash scan. Both hashes still cover
+their exact original byte representations. Cached encodings reserve bounded
+stamp space to avoid growing/copying the body at commit. Snapshot transport
+continues hashing its fixed final byte buffer for its ETag.
 Windows candidate pictures resolve through an exact unit-ID lookup built once
 from pinned unit order, avoiding a full unit scan for every returned output.
 The overview defers review-item buttons until first opened and shows at most
@@ -97,16 +128,19 @@ Once opened, it continues reconciling while hidden so auditions retain playback
 and changed or removed exact recordings are retired promptly.
 It shows 60 matching cues per page. Search covers all cues; recording references,
 overview actions and Show audition reveal the right page. Changing language,
-scene or search resets paging. Ordinary off-page rows are released, while
-already-instantiated audition groups stay connected and reconciled so paused
-and playing recordings keep their positions. Those retained groups are an
-explicit exception to the visible-page bound.
+scene or search resets paging. Ordinary off-page rows are released. Only the
+resident audition's group stays connected, for at most 60 visible groups plus
+one off-page group. Visible candidate controls still cover each cue's candidates.
 
 Auditions keep their exact player and playback position through unrelated
 observations, search, scene filters and tab switches. A persistent banner can
 show, pause or resume a hidden audition. Changed/missing/ambiguous recordings and
-language changes pause and unload the old player with an explanation. Replacement
-media stays paused. Selected-take clock changes do not seek an audition.
+language changes pause and unload the old player with an explanation. Listen to
+audition creates the sole player on demand. Switching auditions unloads the old
+player and remembers up to 128 recent exact recording/preview positions in memory;
+Resume audition restores a saved position. Changed/absent/ambiguous recordings
+lose their saved position. Replacement media requires a fresh Listen action.
+Selected-take clock changes do not seek an audition.
 
 The selected recording's marker strip shows 60 markers per page and keeps
 unchanged controls/focus across observations. Show current marker reveals the

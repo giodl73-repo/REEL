@@ -318,11 +318,16 @@ impl Drop for Running {
 }
 #[cfg(windows)]
 fn host(root: &Path, pin: &str) -> (Running, String, String) {
+    host_options(root, pin, &[])
+}
+#[cfg(windows)]
+fn host_options(root: &Path, pin: &str, options: &[&str]) -> (Running, String, String) {
     let child = Command::new(env!("CARGO_BIN_EXE_reel-workflow-ui"))
         .arg("serve")
         .arg(root.join("board.json"))
         .arg(pin)
         .args(["--max-seconds", "30"])
+        .args(options)
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
@@ -492,6 +497,7 @@ fn actual_host_is_lazy_capability_scoped_and_range_reads_verified_bytes() {
         "board-references.mjs",
         "board-index.mjs",
         "board-cues.mjs",
+        "board-auditions.mjs",
         "board-markers.mjs",
         "board-attention.mjs",
         "board-review.mjs",
@@ -720,4 +726,241 @@ fn conditional_observations_preserve_freshness_framing_and_scope() {
     assert!(
         restored_view["revision"].as_u64().unwrap() > recovery_view["revision"].as_u64().unwrap()
     );
+}
+
+#[cfg(windows)]
+#[test]
+fn opt_in_stage_timings_preserve_exact_bodies_and_expose_real_reuse_work() {
+    let (_temp, root, _) = board();
+    let pin = reel_workflow::digest(&fs::read(root.join("board.json")).unwrap());
+    fn parts(raw: &[u8]) -> (&str, &[u8]) {
+        let split = raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        (
+            std::str::from_utf8(&raw[..split]).unwrap(),
+            &raw[split + 4..],
+        )
+    }
+    fn timing(raw: &[u8]) -> &str {
+        parts(raw)
+            .0
+            .lines()
+            .find_map(|line| line.strip_prefix("Server-Timing: "))
+            .unwrap()
+    }
+    fn calls(header: &str, name: &str) -> u64 {
+        let metric = header
+            .split(", ")
+            .find(|metric| metric.starts_with(&format!("{name};")))
+            .unwrap();
+        let (duration, count) = metric
+            .split_once(";dur=")
+            .unwrap()
+            .1
+            .split_once(";desc=\"calls=")
+            .unwrap();
+        assert!(duration.parse::<f64>().unwrap().is_finite());
+        count.trim_end_matches('"').parse().unwrap()
+    }
+    let (normal, authority, token) = host(&root, &pin);
+    let original = get(&authority, &format!("/{token}/state.json"), "GET", "");
+    assert!(!parts(&original).0.contains("Server-Timing"));
+    drop(normal);
+    let (_timed, authority, token) = host_options(&root, &pin, &["--timings"]);
+    let route = format!("/{token}/state.json");
+    let measured = get(&authority, &route, "GET", "");
+    assert_eq!(parts(&original).1, parts(&measured).1);
+    let header = timing(&measured);
+    assert!(header.contains("desc=\"projected\""));
+    for stage in [
+        "wait",
+        "guards",
+        "journal",
+        "binding",
+        "inputs",
+        "projection",
+        "encode",
+        "commit",
+    ] {
+        assert_eq!(calls(header, stage), 1, "{stage}");
+    }
+    assert!(header.contains("watches;desc=\"1\""));
+    assert!(header.len() < 1024);
+    let etag = parts(&measured)
+        .0
+        .lines()
+        .find_map(|line| line.strip_prefix("ETag: "))
+        .unwrap();
+    assert!(
+        parts(&original)
+            .0
+            .lines()
+            .any(|line| line == format!("ETag: {etag}"))
+    );
+    let partial = get(&authority, &route, "GET", "Range: bytes=0-9\r\n");
+    assert!(partial.starts_with(b"HTTP/1.1 206"));
+    assert_eq!(parts(&partial).1, &parts(&measured).1[..10]);
+    assert!(!timing(&partial).is_empty());
+    let cached = get(
+        &authority,
+        &route,
+        "HEAD",
+        &format!("If-None-Match: {etag}\r\n"),
+    );
+    assert!(cached.starts_with(b"HTTP/1.1 304"));
+    assert!(parts(&cached).1.is_empty());
+    let header = timing(&cached);
+    if header.contains("desc=\"throttled\"") {
+        for stage in [
+            "guards",
+            "journal",
+            "binding",
+            "inputs",
+            "projection",
+            "encode",
+            "commit",
+        ] {
+            assert_eq!(calls(header, stage), 0);
+        }
+    } else {
+        // A severely delayed runner may already be outside the 750ms throttle.
+        assert!(header.contains("desc=\"reused\""));
+    }
+    std::thread::sleep(Duration::from_millis(800));
+    let reused = get(
+        &authority,
+        &route,
+        "GET",
+        &format!("If-None-Match: {etag}\r\n"),
+    );
+    assert!(reused.starts_with(b"HTTP/1.1 304"));
+    let header = timing(&reused);
+    assert!(header.contains("desc=\"reused\""));
+    for stage in ["guards", "inputs"] {
+        assert_eq!(calls(header, stage), 1);
+    }
+    assert!(header.contains("journal_reuses;desc=\"1\""));
+    assert!(header.contains("projection_reuses;desc=\"0\""));
+    for stage in ["journal", "binding"] {
+        assert_eq!(calls(header, stage), 0);
+    }
+    for stage in ["projection", "encode", "commit"] {
+        assert_eq!(calls(header, stage), 0);
+    }
+    fs::write(root.join("journal/extra-a"), b"unexpected").unwrap();
+    fs::write(root.join("journal/extra-b"), b"unexpected").unwrap();
+    std::thread::sleep(Duration::from_millis(800));
+    let recovery = get(
+        &authority,
+        &route,
+        "GET",
+        &format!("If-None-Match: {etag}\r\n"),
+    );
+    assert!(recovery.starts_with(b"HTTP/1.1 200"));
+    let header = timing(&recovery);
+    assert!(header.contains("desc=\"projected\""));
+    assert_eq!(calls(header, "guards"), 1);
+    assert_eq!(
+        calls(header, "journal"),
+        0,
+        "The guard refusal must be visible rather than attributed to replay."
+    );
+    assert_eq!(calls(header, "encode"), 1);
+    assert!(header.contains("projection_reuses;desc=\"1\""));
+    let denied = get(
+        &authority,
+        &route,
+        "GET",
+        "Origin: https://outside.invalid\r\n",
+    );
+    assert!(denied.starts_with(b"HTTP/1.1 403"));
+    assert!(!parts(&denied).0.contains("Server-Timing"));
+
+    let (_fixed_temp, fixed_root, mut fixed) = board();
+    fixed["tasks"] = json!({});
+    for unit in fixed["units"].as_array_mut().unwrap() {
+        unit.as_object_mut().unwrap().remove("task");
+    }
+    support::save(&fixed_root, "board.json", &fixed);
+    let fixed_pin = reel_workflow::digest(&fs::read(fixed_root.join("board.json")).unwrap());
+    let (_fixed, fixed_authority, fixed_token) =
+        host_options(&fixed_root, &fixed_pin, &["--timings"]);
+    let fixed_route = format!("/{fixed_token}/state.json");
+    get(&fixed_authority, &fixed_route, "GET", "");
+    let fixed = get(&fixed_authority, &fixed_route, "GET", "");
+    assert!(timing(&fixed).contains("desc=\"fixed\""));
+    assert_eq!(calls(timing(&fixed), "projection"), 0);
+    assert_eq!(calls(timing(&fixed), "guards"), 0);
+}
+
+#[cfg(windows)]
+#[test]
+fn guarded_journal_reuse_keeps_exact_entry_checks_file_leases_and_append_detection() {
+    let (_temp, root, _) = board();
+    support::advance(&root, false);
+    let pin = reel_workflow::digest(&fs::read(root.join("board.json")).unwrap());
+    let viewer = reel_workflow_ui::host::Viewer::new(
+        reel_workflow_ui::host::load(&root.join("board.json"), &pin).unwrap(),
+    );
+    let original = viewer.view().unwrap();
+    let value: Value = serde_json::from_slice(&original).unwrap();
+    assert_eq!(value["tasks"]["redraw-c002"]["state"], "publishing");
+    for name in ["00000.json", "00001.json"] {
+        let path = root.join("journal").join(name);
+        assert!(fs::OpenOptions::new().write(true).open(&path).is_err());
+        assert!(fs::rename(&path, root.join("moved.json")).is_err());
+        assert!(fs::remove_file(&path).is_err());
+    }
+    assert!(fs::rename(root.join("journal"), root.join("moved-journal")).is_err());
+    let alias = root.join("record-alias.json");
+    fs::hard_link(root.join("journal/00001.json"), &alias).unwrap();
+    assert!(fs::OpenOptions::new().write(true).open(&alias).is_err());
+    std::thread::sleep(Duration::from_millis(800));
+    assert_eq!(viewer.view().unwrap(), original);
+    // One unexpected entry fits the old count limit; the exact name set must
+    // still be checked before successful replay reuse.
+    let extra = root.join("journal/00002.bad");
+    fs::write(&extra, b"unexpected").unwrap();
+    std::thread::sleep(Duration::from_millis(800));
+    let recovery: Value = serde_json::from_slice(&viewer.view().unwrap()).unwrap();
+    assert_eq!(
+        recovery["tasks"]["redraw-c002"]["code"],
+        "board-journal-entry-set"
+    );
+    assert_eq!(recovery["units"], value["units"]);
+    fs::remove_file(&extra).unwrap();
+    std::thread::sleep(Duration::from_millis(800));
+    let repaired: Value = serde_json::from_slice(&viewer.view().unwrap()).unwrap();
+    assert_eq!(repaired["tasks"]["redraw-c002"]["state"], "publishing");
+    assert_eq!(repaired["units"], value["units"]);
+    support::advance(&root, true);
+    std::thread::sleep(Duration::from_millis(800));
+    let retained: Value = serde_json::from_slice(&viewer.view().unwrap()).unwrap();
+    assert_eq!(
+        retained["tasks"]["redraw-c002"]["state"],
+        "retained-recorded"
+    );
+    assert_eq!(retained["tasks"]["redraw-c002"]["records"], 3);
+    assert_eq!(retained["units"], value["units"]);
+}
+
+#[cfg(windows)]
+#[test]
+fn malformed_appended_record_does_not_replace_a_validated_candidate_or_become_a_successful_cache() {
+    let (_temp, root, _) = board();
+    support::advance(&root, false);
+    let pin = reel_workflow::digest(&fs::read(root.join("board.json")).unwrap());
+    let viewer = reel_workflow_ui::host::Viewer::new(
+        reel_workflow_ui::host::load(&root.join("board.json"), &pin).unwrap(),
+    );
+    let original: Value = serde_json::from_slice(&viewer.view().unwrap()).unwrap();
+    let tail = root.join("journal/00002.json");
+    fs::write(&tail, b"{\"partial\":").unwrap();
+    for _ in 0..2 {
+        std::thread::sleep(Duration::from_millis(800));
+        let recovery: Value = serde_json::from_slice(&viewer.view().unwrap()).unwrap();
+        assert_eq!(recovery["tasks"]["redraw-c002"]["state"], "needs-recovery");
+        assert_eq!(recovery["units"], original["units"]);
+        assert_eq!(fs::read(&tail).unwrap(), b"{\"partial\":");
+    }
+    assert!(fs::OpenOptions::new().write(true).open(&tail).is_err());
 }

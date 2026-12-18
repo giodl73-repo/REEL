@@ -15,7 +15,8 @@ engine, execution API or registration contract.
 | `board-index.mjs` | Language-local joins, search fields and derived indexes | Sanitized board metadata; no media reads or project writes |
 | `board-review.mjs` | Review target descriptors, filter arrays and summary counts | Current language-local index inputs; no callbacks, DOM or I/O |
 | `board-observer.mjs` | Serialized refresh scheduling and observation acceptance | Poll/manual intents and pinned metadata; no DOM, media reads or project writes |
-| `board-cues.mjs` | Persistent cue rows, audition players and playback controls | Explicit current query data, selected-audio pause boundary and view callbacks |
+| `board-cues.mjs` | Bounded cue rows, references and audition reveal | Explicit current query data and view callbacks; no media lifetime ownership |
+| `board-auditions.mjs` | One resident audition player and recent exact positions | Current language index, selected-audio pause boundary and view callbacks; no selected-clock seek or project writes |
 | `board-markers.mjs` | Selected-cue marker pages, current-marker reveal and marker focus | Current cue metadata, selected sample position and an explicit seek callback; no player lifecycle or I/O |
 | `board-attention.mjs` | Bounded overview list, review-item pages and list focus | Complete current queue metadata and a key-only open callback; no asset selection, playback or review decisions |
 | `board.js` | Navigation, dialogs, clipboard, focus, selected playback and board rendering | Captures current context at the UI boundary; applies resolved targets |
@@ -82,7 +83,7 @@ same descriptor without duplicating it or implying selection/approval.
 
 ## Persistent recording playback
 
-`board-cues.mjs` reconciles current-language cue groups and auditions by stable
+`board-cues.mjs` reconciles current-language cue groups and audition rows by stable
 cue/language/semantic/task/exact-asset identity. Asset property order and display
 labels do not change that identity. Unrelated observations update row text and
 copy controls in place, retaining player elements, buffered media, position and
@@ -103,18 +104,31 @@ updates to the UI. Recording imports, overview actions and Show audition reveal
 the target page with current metadata. Pager status and a passed tab focus target
 handle disabled/hidden controls after updates. Tab switches preserve the page.
 
-Ordinary off-page cue groups are disposed. Already-instantiated audition groups
-remain hidden and connected outside the page or filters, retaining paused and
-playing elements and positions. They still reconcile exact identities against
-current observations; removed auditions are retired and empty off-page groups
-are disposed. Thus the bound is 60 visible cues plus previously-instantiated
-current-language audition groups, not an absolute bound on media or DOM nodes.
+`board-auditions.mjs` owns at most one resident audio element, independently of
+cue-row lifetime. Candidate rows offer Listen to audition without allocating
+media. Only that explicit action creates a player and requests playback. Switching
+recordings saves the previous position, pauses and unloads its player, and
+detaches it before mounting the next one. Up to 128 recent positions are retained
+as plain exact-recording/preview/time values in memory, with oldest-entry eviction.
+Returning to a saved recording offers Resume audition and restores its position
+after metadata loads. No buffered media or detached player is retained as history.
+
+Ordinary off-page cue groups are disposed, including their candidate controls.
+Only the resident audition's group remains connected outside pages or filters,
+with just its resident candidate row. It remains connected while paused as well
+as playing. The bound is 60 visible cue groups plus at most one off-page group,
+and one audition audio element, regardless of browsing history. Candidate controls
+within a visible cue still cover all its declared candidates; this is not a
+universal DOM-node or metadata bound.
+
 The audition banner remains available across tabs and filters, with Show and
-Pause/Resume controls. A language change or removed/changed/ambiguous audition
-pauses and unloads its old player and explains the interruption. Restored or
-replacement media starts paused. Retained DOM is limited to cues and auditions
-still declared in the current language; removed identities are disposed, and
-never-visible filtered groups are created only when revealed.
+Pause/Resume controls. The owner reconciles exact identities on every new language
+index, independently of visible rows. A language change or removed/changed/ambiguous
+audition pauses and unloads its player and explains the interruption. Saved
+positions are also discarded when their identity disappears, becomes ambiguous,
+or changes preview. Restored and replacement recordings require a fresh Listen
+action; observation changes never allocate or start substitute media. Position
+history is current-language/session-local, never persistent storage.
 
 Insertion avoids moving unchanged nodes. Reordering uses `Element.moveBefore`
 when available to preserve media state; on older browsers an affected active
@@ -183,7 +197,7 @@ no accepted body or a mismatched tag is refused and clears the validator so the
 next read requests a full representation. Untagged hosts remain compatible.
 
 Windows observations run before validator comparison, using the existing 750ms
-throttle and guarded journal reads. Unchanged bases reuse immutable serialized
+throttle and guarded journal observations. Unchanged bases reuse immutable serialized
 bytes; responses borrow an `Arc` after releasing the observation mutex. Changed
 content commits a new body, revision and validator together after the byte-limit
 check. Conditional requests do not create a new freshness interval or hide
@@ -196,8 +210,8 @@ Capability/Host/Origin checks precede either path. Responses remain `no-store`;
 the UI retains one observation in memory, without introducing persistent caching.
 Media integrity checks and their response behavior are unchanged.
 
-Both hosts use one metadata encoder for the sanitized JSON object. It hashes
-the unstamped encoding for the basis, then appends a separately encoded small
+Both hosts share the metadata hashing/stamping path for the sanitized JSON
+object. It hashes the unstamped encoding for the basis, then appends a separately encoded small
 object containing the basis and revision by replacing the closing brace. This
 avoids serializing the full changed observation twice. Existing stamp fields and
 nonobject input are rejected, and the final bound includes both stamps. The
@@ -206,15 +220,52 @@ is not an identity contract. The exact final response bytes determine the ETag.
 Windows commits these bytes only after final size validation; snapshot sessions
 use the same encoder for their fixed initial observation.
 
+For Windows responses, the encoder hashes the object prefix before its final
+brace once. A cloned unfinished SHA-256 state plus the brace produces the basis;
+the original unfinished state plus the actual comma and stamp produces the final
+ETag. Neither digest changes definition, and no finalized digest is extended.
+Commit therefore avoids a second full-body scan. Cached task encodings reserve
+the maximum stamp growth within the existing 8 MiB allocation ceiling, avoiding
+buffer growth/copy during final stamping. Hash state lives only for that encoding;
+no digest-state history is retained. The Unix fixed-view transport still computes
+its ETag from its final byte buffer.
+
 Watched Windows sessions also reuse the full projection when freshly validated
-inputs match the last successful projection. The key covers sanitized task
-observations and exact retained results/languages, including candidates retained
-during observation errors. Every eligible refresh still opens and validates all
-declared journals under the existing guards and shared byte budget; file counts
-and modification times do not determine reuse. An unchanged key avoids board
+inputs match the last successful projection. The key compares sanitized task
+observations and the successful leased prefix identity of each watch, including
+prefixes that own candidates retained during observation errors. It uses exact
+structural equality, without encoding or hashing retained artifact metadata on
+warm refreshes. Watcher order and declarations are immutable within the viewer;
+each successful bound prefix uniquely owns its retained result and language
+because its record bytes remain leased. Every eligible refresh still checks every
+declared journal's exact entry set, live record leases and shared byte budget. Successfully
+bound snapshots can then reuse replay as described below; file counts or
+modification times alone never determine reuse. An unchanged key avoids board
 conversion, candidate projection, full serialization and basis hashing. Changed
 inputs commit their key and media bindings only after successful projection and
 the response byte-limit check. Failure leaves the previous successful key intact.
+
+When task observations change but successful leased prefixes do not, Windows
+reuses one encoded public projection around its task-observation slot. Pinned
+declarations, candidate results/languages, preview bindings and all other public
+fields are unchanged under those identities. This skips full board conversion,
+candidate rebuilding and static-field serialization; only the task map is
+serialized into the cached prefix/suffix. Every key/value is originally encoded
+through serde_json in the same map order as the full view. The slot is structural,
+not found by searching JSON text, and private control-file bytes are never reused
+as public JSON. The resulting unstamped bytes and final response bytes match the
+full encoder exactly for the same view and revision.
+
+A newly successful leased prefix takes the full projection path, even if its
+returned artifacts ultimately remain the same. Template, resources and input key
+are replaced together only after response validation. The viewer retains at most
+one extra public encoding of less than the 8 MiB response limit, stored in boxed
+byte slices without growth capacity; temporary replacement buffers can coexist
+during a rebuild. No template history is retained. Every changed response still
+assembles the full body, covers every unstamped byte in its basis hash, applies
+stamps/final bounds and derives the exact final-byte ETag using the common
+unfinished hash state described above. Snapshot hosts retain their fixed-view
+encoding path and do not use this live optimization.
 
 Windows viewers build an exact unit-ID-to-position lookup from their pinned
 unit order once. Returned picture projection uses it instead of scanning the
@@ -240,29 +291,119 @@ DOM or every render pass. The host's existing declaration limits are unchanged.
 A 3,000-item intercepted synthetic view probes browser behavior beyond the
 native 2,048-unit declaration limit; it does not qualify native project scale.
 
+## Guarded journal replay reuse
+
+Each Windows watcher retains one successful sanitized observation and its validated
+record count alongside its existing record handles and last exact returned result.
+The watcher belongs to one immutable watch/project in the pinned source. Record
+handles deny write and delete sharing, including writes through hard links;
+directory guards pin ordinary ancestors against rename/deletion. These live
+leases preserve the identity and bytes of the admitted prefix for this viewer.
+
+Every eligible refresh enumerates and sorts at most three journal entries,
+requires the exact contiguous `00000.json` sequence, refuses rollback, pins any
+new records and applies the shared 16 MiB record-size budget. Only after these
+checks may an unchanged successfully bound prefix reuse its observation. Reuse
+does not depend on file times, unguarded counts or a negative/error cache. It
+avoids upstream filesystem reopening, JSON/chain/event replay, ticket digest
+recalculation and returned-result cloning. No raw record bytes are retained as a
+new cache. Existing candidates remain last-successful observations during errors.
+
+Newly admitted records still use the original `Journal::open` and exact watch/
+ticket/project binding checks. Its read-only `record_count()` must match the
+guarded prefix before updating results or the success cache: an append between
+the guard pass and upstream enumeration returns `board-journal-advanced` and
+retries on the next eligible observation. A valid append after enumeration can
+be observed next time; this does not change the existing refresh interval.
+Malformed tails, entry errors, budget refusal and failed binding never advance
+the successful snapshot. Dropping the viewer releases its leases and cache;
+this optimization is Windows-only and grants no native custody authority.
+
+Native qualification checks denied record writes/rename/delete, writes through a
+hard link, directory rename, unexpected names within the count limit, valid
+retention append, preserved malformed tails, a deterministic append between guard
+and replay, rejected binding and byte-budget refusal before cache reuse.
+
+## Opt-in host stage measurements
+
+Windows `serve BOARD SHA256 --timings` adds a fixed-schema `Server-Timing` header
+to each admitted metadata response, including HEAD, partial and 304 responses.
+The default path has no diagnostic clock reads or retained timing samples. The
+measurement object belongs to one observation request, outside immutable board
+bytes, basis/revision/ETag calculation and the observation reuse key. Headers
+contain only fixed labels, numeric durations/call counts and aggregate counts.
+Capability/Host/Origin checks still precede observation; refused requests and
+media routes do not expose these measurements. Snapshot hosts pass no timings.
+
+| Stage | Measured boundary |
+| --- | --- |
+| `wait` | Acquiring the observation mutex |
+| `guards` | Directory/entry checks, pinned record handles and shared byte-budget checks, including any newly guarded record reads |
+| `journal` | Upstream `Journal::open`, including file reads, JSON parsing, chain/event replay and ticket validation |
+| `binding` | Current watch/project/ticket/attempt binding checks |
+| `inputs` | Building and exactly comparing sanitized task observations and successful leased prefix identities |
+| `projection` | Successful-prefix comparison, with public board conversion, preview rewriting and candidate/resource rebuilding when needed |
+| `encode` | Encoding new public fields or assembling cached public fields around encoded task observations, hashing the common object prefix and finalizing the unstamped basis branch |
+| `commit` | Revision stamping, final byte bound, finalizing the stamped ETag hash branch and state publication; no second full-body hash scan |
+
+Stages are disjoint. Total observation time includes these stages plus intervening
+work, cloning/dropping temporary values and snapshot extraction; it excludes HTTP
+request parsing, socket writes and browser work. Upstream journal reading and
+validation are one stage because its public API owns both. `watches` counts
+attempted watches; `record_bytes` is the accumulated admitted journal record-size
+budget, not measured disk traffic or transferred response bytes. `journal_reuses`
+counts successful bound snapshots reused only after that request's guards.
+`projection_reuses` is one when a changed observation successfully encodes its
+task map using the committed public template; it is zero on cold/new-prefix
+rebuilds, unchanged responses, fixed reads and throttled reads.
+Timings use
+milliseconds rounded to three decimal places. Outcomes identify actual work:
+`fixed`, `throttled`, `reused` after guarded validation, or `projected` for changed
+inputs, including task-only updates through a cached public template. They do not
+determine the HTTP status or artifact authority.
+
+The five native performance profiles enable timings on Windows and report samples
+by actual outcome. Each profile shares one host across its five fresh browser
+contexts, so initial browser loads do not imply five cold host projections.
+Deterministic budgets require every eligible refresh to guard every watch;
+each healthy watch must either replay and bind or count a guarded snapshot reuse.
+Guard-refused watches stop before replay/reuse, while other watches continue.
+Cold fixtures require one replay and binding per watch. Unchanged post-throttle
+fixtures require zero replay/binding calls and one journal reuse per healthy
+watch, in addition to zero projection, encoding and commit calls. The existing
+recovery/repair fixtures change entry errors rather than valid records, so their
+healthy journals reuse snapshots while changed projections require one encode
+and commit and report one `projection_reuses` hit. Cold observations report zero
+projection reuses. Native tests compare cached and forced-full bytes, basis,
+ETag, revision and resources through recovery, repair and valid append. Millisecond
+values remain diagnostics rather than machine-dependent pass/fail thresholds.
+
 ## Next architectural increments
 
 These are proposed follow-ups, not implemented guarantees. Deliver each with
 focused qualification before broadening it.
 
-Observation coalescing, stable headers and globally bounded storyboard paging
-are implemented above. Remaining priorities:
+The [integration and remaining product roadmap](board-integration-roadmap.md)
+maps the next slices onto Folio's six milestones and records existing integration
+boundaries. Bounded audition lifetime, guarded journal reuse, exact compact input
+comparison, encoded public-field reuse and shared response-hash work are now
+implemented locally and qualified in the dated evidence; they do not complete
+the broader product roadmap. Next priorities:
 
-1. **Measure remaining source and media work.** Storyboard and cue paging now
-   bound ordinary visible item DOM; instantiated audition groups retain their
-   playback exception. Conditional responses avoid unchanged JSON bodies. Host
-   guarded journal reads, full changed metadata and
-   audition-heavy observations still need their own budgets before
-   further caching or windowing. Current paging does not establish episode-scale
-   qualification.
+1. **Qualify Folio / Octavo review handoff.** Define the exact producer binding
+   between a Folio item/edition and a REEL board/reference. Reuse existing portable
+   navigation and reference resolution, then implement registered launch/return
+   for one concrete producer and a second-format fixture. Trusted local app
+   bindings own launch configuration; catalog metadata remains declarative.
 2. **Share view capabilities across formats.** Keep exact assets, candidates,
    source context and observations common. Add format adapters for presentation
    labels, target navigation and media controls only where actual behavior
    differs. Avoid a speculative universal entity or action schema.
-3. **Qualify catalogue handoff.** Reuse the reference resolver at the local view
-   boundary when a trusted registration/launch contract exists. Tool enrollment,
-   return navigation, public receipts and executable actions require their own
-   upstream contracts; pasted private references do not provide them.
+3. **Keep performance qualification focused.** Add release-build and declared-limit
+   evidence before further caching. Current fixtures do not establish full
+   128-watch/16 MiB or episode-scale qualification. Tool enrollment, production
+   receipts and executable actions retain their upstream contracts; review
+   references alone do not provide them.
 
 ## Qualification
 
@@ -309,3 +450,14 @@ declared picture bytes with distinct logical identities and checks all 1,024
 unselected candidates through recovery/repair, alongside the existing DOM,
 transport and preview budgets. This is a bounded candidate-load fixture, not
 qualification at the 128-watch/16 MiB limits or native asset custody.
+
+The interaction suite's audition-resource fixture uses 180 cues and 310 returned
+recording identities over real host-served synthetic WAV bytes. Its sanitized
+metadata is intercepted, so it qualifies browser lifetime rather than native
+journal admission. It checks zero audition players before listening, at most
+one afterward, at most 61 cue groups across repeated page cycles, paused and
+playing off-page continuity, exact position restoration, 128-position eviction,
+saved-preview invalidation, failure/retry recovery and hidden-recording removal.
+An optional fixed pre-change module comparison measures retained DOM/player
+counts on identical metadata. Private reports contain counts rather than heap,
+decoder-memory or production latency claims; no runtime timing globals ship.

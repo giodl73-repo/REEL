@@ -1,5 +1,7 @@
 //! Explicit private Windows viewer. No writes, discovery, hydration or execution.
 use crate::{error, model::*};
+#[path = "host_timing.rs"]
+mod timing;
 use reel_assets::{
     jobs::{WorkspaceDirectory, open_workspace_directory},
     loopback,
@@ -20,6 +22,7 @@ use std::{
     thread,
     time::{Duration, Instant, SystemTime},
 };
+use timing::{Outcome, Stage, Timings, measure};
 fn io_error(value: std::io::Error) -> reel_workflow::Error {
     error(
         match value.kind() {
@@ -90,6 +93,7 @@ struct Watcher {
     sizes: Vec<u64>,
     last_result: Option<reel_workflow::ReturnedResult>,
     last_language: Option<String>,
+    validated_observation: Option<(usize, Value)>,
 }
 impl Watcher {
     fn new() -> Self {
@@ -99,28 +103,35 @@ impl Watcher {
             sizes: vec![],
             last_result: None,
             last_language: None,
+            validated_observation: None,
         }
     }
-    fn observe(&mut self, watch: &Watch, project: &str, budget: &mut u64) -> Result<Value> {
+    fn guards(&mut self, watch: &Watch, budget: &mut u64) -> Result<Option<usize>> {
         if self.directory.is_none() {
             if fs::symlink_metadata(&watch.journal)
                 .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
             {
-                return Ok(json!({"state":"unavailable","label":"Journal not available"}));
+                return Ok(None);
             }
             self.directory = Some(directory(&watch.journal)?);
         }
         let root = self.directory.as_ref().unwrap().path();
-        let mut count = 0;
+        let mut names = Vec::new();
         for entry in fs::read_dir(root).map_err(io_error)? {
-            entry.map_err(io_error)?;
-            count += 1;
-            if count > 3 {
+            names.push(entry.map_err(io_error)?.file_name());
+            if names.len() > 3 {
                 return Err(error(ErrorKind::Budget, "board-journal-entry-count"));
             }
         }
+        let count = names.len();
         if count < self.records.len() {
             return Err(error(ErrorKind::Stale, "board-journal-rollback"));
+        }
+        names.sort();
+        for (index, name) in names.iter().enumerate() {
+            if name != &std::ffi::OsString::from(format!("{index:05}.json")) {
+                return Err(error(ErrorKind::NeedsRecovery, "board-journal-entry-set"));
+            }
         }
         let mut amount = self.sizes.iter().sum::<u64>();
         if budget.saturating_add(amount) > 16 * 1024 * 1024 {
@@ -141,14 +152,58 @@ impl Watcher {
             .checked_add(amount)
             .filter(|n| *n <= 16 * 1024 * 1024)
             .ok_or_else(|| error(ErrorKind::Budget, "board-observation-budget"))?;
-        let journal = Journal::open(root)?;
-        if reel_workflow::canonical_digest(journal.ticket())? != watch.ticket_sha256
-            || journal.ticket().packet.task_key != watch.task_key
-            || journal.ticket().attempt_id != watch.attempt_id
-            || journal.ticket().packet.project != project
+        Ok(Some(count))
+    }
+    fn observe(
+        &mut self,
+        watch: &Watch,
+        project: &str,
+        budget: &mut u64,
+        timings: &mut Option<&mut Timings>,
+    ) -> Result<Value> {
+        let Some(count) = measure(timings, Stage::Guards, || self.guards(watch, budget))? else {
+            return Ok(json!({"state":"unavailable","label":"Journal not available"}));
+        };
+        self.observe_guarded(watch, project, count, timings)
+    }
+    fn observe_guarded(
+        &mut self,
+        watch: &Watch,
+        project: &str,
+        count: usize,
+        timings: &mut Option<&mut Timings>,
+    ) -> Result<Value> {
+        // Every slot is held by a deny-write/delete file handle under pinned
+        // ordinary ancestors. Exact names and the shared byte budget were just
+        // checked. Reuse depends on those live leases, never timestamps/counts
+        // alone. A Watcher belongs to one immutable pinned watch/project.
+        if let Some((validated_count, observation)) = &self.validated_observation
+            && *validated_count == count
         {
-            return Err(error(ErrorKind::Conflict, "board-journal-ticket-binding"));
+            if let Some(timings) = timings.as_deref_mut() {
+                timings.journal_reuses += 1;
+            }
+            return Ok(observation.clone());
         }
+        let root = self.directory.as_ref().unwrap().path();
+        // Upstream open includes reads, JSON parsing, chain and event validation.
+        let journal = measure(timings, Stage::Journal, || Journal::open(root))?;
+        // An append after the guard pass can be visible to Journal::open. Never
+        // cache or publish a replay that includes an unpinned record: retry with
+        // the complete newly guarded prefix on the next eligible observation.
+        if journal.record_count() != count {
+            return Err(error(ErrorKind::Busy, "board-journal-advanced"));
+        }
+        measure(timings, Stage::Binding, || -> Result<()> {
+            if reel_workflow::canonical_digest(journal.ticket())? != watch.ticket_sha256
+                || journal.ticket().packet.task_key != watch.task_key
+                || journal.ticket().attempt_id != watch.attempt_id
+                || journal.ticket().packet.project != project
+            {
+                return Err(error(ErrorKind::Conflict, "board-journal-ticket-binding"));
+            }
+            Ok(())
+        })?;
         self.last_result = journal.result().cloned();
         self.last_language = journal.ticket().packet.task.language.clone();
         let (state, label) = match journal.state() {
@@ -157,10 +212,18 @@ impl Watcher {
             reel_workflow::handoff::State::Retained => ("retained-recorded", "Retention recorded"),
             reel_workflow::handoff::State::Cancelled => ("cancelled", "Cancelled"),
         };
-        Ok(
-            json!({"state":state,"label":label,"task_key":watch.task_key,"attempt_id":watch.attempt_id,"source_commit":journal.ticket().packet.source_commit,"language":self.last_language,"records":count,"native_custody_verified":false}),
-        )
+        let observation = json!({"state":state,"label":label,"task_key":watch.task_key,"attempt_id":watch.attempt_id,"source_commit":journal.ticket().packet.source_commit,"language":self.last_language,"records":count,"native_custody_verified":false});
+        self.validated_observation = Some((count, observation.clone()));
+        Ok(observation)
     }
+}
+#[derive(PartialEq)]
+struct ProjectionInputs {
+    observations: BTreeMap<String, Value>,
+    // Stable watcher order belongs to the immutable pinned board. A successful
+    // bound prefix owns last_result/language; its leased bytes cannot change.
+    // Keep that identity even when the current public observation is an error.
+    retained_prefixes: Vec<Option<usize>>,
 }
 struct State {
     watchers: BTreeMap<String, Watcher>,
@@ -169,7 +232,8 @@ struct State {
     data: Arc<[u8]>,
     etag: String,
     basis: String,
-    projected_inputs: Option<String>,
+    projected_inputs: Option<ProjectionInputs>,
+    task_view: Option<crate::metadata::TaskView>,
     revision: u64,
     refreshed: Option<Instant>,
 }
@@ -194,134 +258,196 @@ impl State {
             etag: String::new(),
             basis: String::new(),
             projected_inputs: None,
+            task_view: None,
             revision: 0,
             refreshed: None,
         }
     }
-    fn refresh(&mut self, source: &Source) -> Result<()> {
+    fn refresh(&mut self, source: &Source, mut timings: Option<&mut Timings>) -> Result<()> {
         // Pinned declarations cannot change during this session. With no
         // journal watches there is no mutable metadata input to re-observe.
         if !self.data.is_empty() && source.board.tasks.is_empty() {
+            if let Some(timings) = timings {
+                timings.outcome = Outcome::Fixed;
+            }
             return Ok(());
         }
         if self
             .refreshed
             .is_some_and(|time| time.elapsed() < Duration::from_millis(750))
         {
+            if let Some(timings) = timings {
+                timings.outcome = Outcome::Throttled;
+            }
             return Ok(());
         }
         let mut observations = BTreeMap::new();
         let mut budget = 0u64;
         for (key, watch) in &source.board.tasks {
+            if let Some(timings) = timings.as_deref_mut() {
+                timings.watches += 1;
+            }
             let observer = self.watchers.get_mut(key).unwrap();
-            let observation=observer.observe(watch,&source.board.project,&mut budget).unwrap_or_else(|e|json!({"state":if e.kind==ErrorKind::Busy {"updating"}else{"needs-recovery"},"label":if e.kind==ErrorKind::Busy {"Updating observation"}else{"Observation needs attention"},"code":e.code,"native_custody_verified":false}));
-            observations.insert(key, observation);
+            let observation=observer.observe(watch,&source.board.project,&mut budget,&mut timings).unwrap_or_else(|e|json!({"state":if e.kind==ErrorKind::Busy {"updating"}else{"needs-recovery"},"label":if e.kind==ErrorKind::Busy {"Updating observation"}else{"Observation needs attention"},"code":e.code,"native_custody_verified":false}));
+            observations.insert(key.clone(), observation);
         }
-        // Revalidate every journal before comparing projection inputs. Include
-        // retained results/languages: a failed observation can still expose the
-        // last exact candidate. File counts and timestamps are not cache keys.
-        let retained: Vec<_> = self
-            .watchers
-            .iter()
-            .map(|(key, watcher)| (key, &watcher.last_result, &watcher.last_language))
-            .collect();
-        let inputs = reel_workflow::digest(
-            &serde_json::to_vec(&(&observations, retained))
-                .map_err(|_| error(ErrorKind::Invalid, "board-observation-json"))?,
-        );
-        if self.projected_inputs.as_ref() == Some(&inputs) {
+        if let Some(timings) = timings.as_deref_mut() {
+            timings.record_bytes = budget;
+        }
+        // All live guards ran above. Compare small public observations and the
+        // successful leased prefix identities exactly, without serializing and
+        // hashing every retained artifact on every eligible refresh. A prefix
+        // count is an identity only within this watcher's persistent leases.
+        let (inputs, unchanged) = measure(&mut timings, Stage::Inputs, || {
+            let inputs = ProjectionInputs {
+                observations,
+                retained_prefixes: self
+                    .watchers
+                    .values()
+                    .map(|watcher| {
+                        watcher
+                            .validated_observation
+                            .as_ref()
+                            .map(|(count, _)| *count)
+                    })
+                    .collect(),
+            };
+            let unchanged = self.projected_inputs.as_ref() == Some(&inputs);
+            (inputs, unchanged)
+        });
+        if unchanged {
+            if let Some(timings) = timings {
+                timings.outcome = Outcome::Reused;
+            }
             self.refreshed = Some(Instant::now());
             return Ok(());
         }
-        let mut cue_candidates = Vec::new();
-        let mut resources = self.resources.clone();
-        let mut view = serde_json::to_value(&source.board)
-            .map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?;
-        view.as_object_mut().unwrap().remove("media");
-        view.as_object_mut().unwrap().remove("tasks");
-        for unit in view["units"].as_array_mut().unwrap() {
-            for version in unit["versions"].as_array_mut().unwrap() {
-                if let Some(key) = version["preview"].as_str() {
-                    version["preview"] = json!(format!("media/{key}"));
+        let projection = measure(&mut timings, Stage::Projection, || -> Result<_> {
+            // Only observations vary while successful leased prefixes match.
+            // Reuse public encoded fields, never private control-file bytes.
+            if self.task_view.is_some()
+                && self
+                    .projected_inputs
+                    .as_ref()
+                    .is_some_and(|previous| previous.retained_prefixes == inputs.retained_prefixes)
+            {
+                return Ok(None);
+            }
+            let mut cue_candidates = Vec::new();
+            let mut resources = self.resources.clone();
+            let mut view = serde_json::to_value(&source.board)
+                .map_err(|_| error(ErrorKind::Invalid, "board-view-json"))?;
+            view.as_object_mut().unwrap().remove("media");
+            view.as_object_mut().unwrap().remove("tasks");
+            for unit in view["units"].as_array_mut().unwrap() {
+                for version in unit["versions"].as_array_mut().unwrap() {
+                    if let Some(key) = version["preview"].as_str() {
+                        version["preview"] = json!(format!("media/{key}"));
+                    }
                 }
             }
-        }
-        for cue in view["cues"].as_array_mut().unwrap() {
-            if let Some(key) = cue["preview"].as_str() {
-                cue["preview"] = json!(format!("media/{key}"));
+            for cue in view["cues"].as_array_mut().unwrap() {
+                if let Some(key) = cue["preview"].as_str() {
+                    cue["preview"] = json!(format!("media/{key}"));
+                }
             }
-        }
-        for (index, (key, watch)) in source.board.tasks.iter().enumerate() {
-            let observer = &self.watchers[key];
-            if let Some(result) = &observer.last_result {
-                for (output_index, (output, preview)) in watch.outputs.iter().enumerate() {
-                    let Some(asset) = result.artifacts.get(output) else {
-                        continue;
-                    };
-                    let media_key = format!("candidates/{index}-{output_index}-{}", asset.sha256);
-                    if preview.cue.as_ref().is_some_and(|target| {
-                        observer.last_language.as_deref() != Some(target.language.as_str())
-                    }) {
-                        continue;
-                    }
-                    let media_prefix = if preview.cue.is_some() {
-                        "audio/"
-                    } else {
-                        "image/"
-                    };
-                    let available = mime(&asset.media_type).is_some()
-                        && asset.media_type.starts_with(media_prefix)
-                        && asset.bytes <= MAX_PREVIEW_BYTES;
-                    if available {
-                        resources.insert(
-                            media_key.clone(),
-                            Media {
-                                artifact: asset.clone(),
-                                path: preview.path.clone(),
-                                subject: None,
-                            },
-                        );
-                    }
-                    if let Some(target) = &preview.cue {
-                        cue_candidates.push(json!({
+            for (index, (key, watch)) in source.board.tasks.iter().enumerate() {
+                let observer = &self.watchers[key];
+                if let Some(result) = &observer.last_result {
+                    for (output_index, (output, preview)) in watch.outputs.iter().enumerate() {
+                        let Some(asset) = result.artifacts.get(output) else {
+                            continue;
+                        };
+                        let media_key =
+                            format!("candidates/{index}-{output_index}-{}", asset.sha256);
+                        if preview.cue.as_ref().is_some_and(|target| {
+                            observer.last_language.as_deref() != Some(target.language.as_str())
+                        }) {
+                            continue;
+                        }
+                        let media_prefix = if preview.cue.is_some() {
+                            "audio/"
+                        } else {
+                            "image/"
+                        };
+                        let available = mime(&asset.media_type).is_some()
+                            && asset.media_type.starts_with(media_prefix)
+                            && asset.bytes <= MAX_PREVIEW_BYTES;
+                        if available {
+                            resources.insert(
+                                media_key.clone(),
+                                Media {
+                                    artifact: asset.clone(),
+                                    path: preview.path.clone(),
+                                    subject: None,
+                                },
+                            );
+                        }
+                        if let Some(target) = &preview.cue {
+                            cue_candidates.push(json!({
                             "cue": target, "label": preview.label, "task": key, "asset": asset,
                             "preview": if available { Some(format!("media/{media_key}")) } else { None }
                         }));
-                        continue;
+                            continue;
+                        }
+                        let position = preview
+                            .unit_id
+                            .as_ref()
+                            .and_then(|id| self.unit_positions.get(id))
+                            .ok_or_else(|| error(ErrorKind::Conflict, "board-candidate-unit"))?;
+                        let unit = view["units"]
+                            .as_array_mut()
+                            .unwrap()
+                            .get_mut(*position)
+                            .ok_or_else(|| error(ErrorKind::Conflict, "board-candidate-unit"))?;
+                        unit["versions"].as_array_mut().unwrap().push(json!({"id":format!("candidate-{key}-{output}"),"label":preview.label,"asset":asset,"designation":"candidate","language":observer.last_language,"preview":if available{Some(format!("media/{media_key}"))}else{None},"approval_reference":null,"task":key}));
                     }
-                    let position = preview
-                        .unit_id
-                        .as_ref()
-                        .and_then(|id| self.unit_positions.get(id))
-                        .ok_or_else(|| error(ErrorKind::Conflict, "board-candidate-unit"))?;
-                    let unit = view["units"]
-                        .as_array_mut()
-                        .unwrap()
-                        .get_mut(*position)
-                        .ok_or_else(|| error(ErrorKind::Conflict, "board-candidate-unit"))?;
-                    unit["versions"].as_array_mut().unwrap().push(json!({"id":format!("candidate-{key}-{output}"),"label":preview.label,"asset":asset,"designation":"candidate","language":observer.last_language,"preview":if available{Some(format!("media/{media_key}"))}else{None},"approval_reference":null,"task":key}));
                 }
             }
+            view["tasks"] = json!({});
+            view["cue_candidates"] = json!(cue_candidates);
+            view["board_pin"] = json!(source.pin);
+            view["read_only"] = json!(true);
+            view["approvals_verified"] = json!(false);
+            Ok(Some((view, resources)))
+        })?;
+        let (encoded, replacement) = measure(&mut timings, Stage::Encode, || -> Result<_> {
+            if let Some((view, resources)) = projection {
+                let task_view = crate::metadata::TaskView::new(&view)?;
+                let encoded = task_view.encode(&inputs.observations)?;
+                Ok((encoded, Some((task_view, resources))))
+            } else {
+                let encoded = self
+                    .task_view
+                    .as_ref()
+                    .unwrap()
+                    .encode(&inputs.observations)?;
+                Ok((encoded, None))
+            }
+        })?;
+        if replacement.is_none()
+            && let Some(timings) = timings.as_deref_mut()
+        {
+            timings.projection_reuses += 1;
         }
-        view["tasks"] = json!(observations);
-        view["cue_candidates"] = json!(cue_candidates);
-        view["board_pin"] = json!(source.pin);
-        view["read_only"] = json!(true);
-        view["approvals_verified"] = json!(false);
-        let encoded = crate::metadata::EncodedView::new(&view)?;
-        if encoded.basis != self.basis {
-            let revision = self.revision + 1;
-            let basis = encoded.basis.clone();
-            let data = encoded.finish(revision)?;
-            self.etag = format!("\"{}\"", reel_workflow::digest(&data));
-            self.data = data.into();
-            self.revision = revision;
-            self.basis = basis;
-        }
-        self.resources = resources;
-        self.projected_inputs = Some(inputs);
-        self.refreshed = Some(Instant::now());
-        Ok(())
+        measure(&mut timings, Stage::Commit, || -> Result<()> {
+            if encoded.basis != self.basis {
+                let revision = self.revision + 1;
+                let basis = encoded.basis.clone();
+                let (data, etag) = encoded.finish_with_etag(revision)?;
+                self.etag = etag;
+                self.data = data.into();
+                self.revision = revision;
+                self.basis = basis;
+            }
+            if let Some((task_view, resources)) = replacement {
+                self.task_view = Some(task_view);
+                self.resources = resources;
+            }
+            self.projected_inputs = Some(inputs);
+            self.refreshed = Some(Instant::now());
+            Ok(())
+        })
     }
 }
 struct OpenMedia {
@@ -375,7 +501,13 @@ impl OpenMedia {
         })
     }
 }
+struct Observation {
+    data: Arc<[u8]>,
+    etag: String,
+    timings: Option<Timings>,
+}
 pub struct Viewer {
+    timings: bool,
     source: Source,
     state: Mutex<State>,
     media: Mutex<BTreeMap<String, Arc<OpenMedia>>>,
@@ -385,20 +517,26 @@ impl Viewer {
         let state = State::new(&source.board);
         Self {
             source,
+            timings: false,
             state: Mutex::new(state),
             media: Mutex::new(BTreeMap::new()),
         }
     }
     pub fn view(&self) -> Result<Vec<u8>> {
-        self.observation().map(|(data, _)| data.to_vec())
+        self.observation()
+            .map(|observation| observation.data.to_vec())
     }
-    fn observation(&self) -> Result<(Arc<[u8]>, String)> {
-        let mut state = self
-            .state
-            .lock()
+    fn observation(&self) -> Result<Observation> {
+        let mut timings = self.timings.then(Timings::new);
+        let mut optional = timings.as_mut();
+        let mut state = measure(&mut optional, Stage::Wait, || self.state.lock())
             .map_err(|_| error(ErrorKind::Busy, "board-observation-busy"))?;
-        state.refresh(&self.source)?;
-        Ok((Arc::clone(&state.data), state.etag.clone()))
+        state.refresh(&self.source, optional)?;
+        Ok(Observation {
+            data: Arc::clone(&state.data),
+            etag: state.etag.clone(),
+            timings,
+        })
     }
     fn preview(&self, key: &str, deadline: Instant) -> Result<Arc<OpenMedia>> {
         if let Some(media) = self
@@ -447,8 +585,16 @@ impl Viewer {
         if request.path == "state.json" {
             // Observe journals before comparing validators. Keep the existing
             // 750ms observation throttle; release the mutex before socket writes.
-            let (data, etag) = self.observation()?;
-            return crate::metadata::send(stream, &request, &data, &etag, deadline);
+            let observation = self.observation()?;
+            let timing = observation.timings.as_ref().map(Timings::header);
+            return crate::metadata::send(
+                stream,
+                &request,
+                &observation.data,
+                &observation.etag,
+                timing.as_deref(),
+                deadline,
+            );
         }
         if let Some(key) = request.path.strip_prefix("media/") {
             let resource = match self.preview(key, deadline) {
@@ -543,6 +689,10 @@ impl Viewer {
                 include_bytes!("board-index.mjs").to_vec(),
                 "application/javascript; charset=utf-8",
             ),
+            "board-auditions.mjs" => (
+                include_bytes!("board-auditions.mjs").to_vec(),
+                "application/javascript; charset=utf-8",
+            ),
             "board-cues.mjs" => (
                 include_bytes!("board-cues.mjs").to_vec(),
                 "application/javascript; charset=utf-8",
@@ -611,12 +761,15 @@ pub struct Options {
     pub idle_seconds: u64,
     pub max_seconds: u64,
     pub open: bool,
+    pub timings: bool,
 }
 pub fn serve(source: Source, options: Options) -> Result<()> {
     if !(1..=86400).contains(&options.max_seconds) || !(1..=3600).contains(&options.idle_seconds) {
         return Err(error(ErrorKind::Invalid, "board-host-deadlines"));
     }
-    let viewer = Arc::new(Viewer::new(source));
+    let mut viewer = Viewer::new(source);
+    viewer.timings = options.timings;
+    let viewer = Arc::new(viewer);
     let listener =
         TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, options.port)).map_err(io_error)?;
     listener.set_nonblocking(true).map_err(io_error)?;
@@ -696,4 +849,186 @@ pub fn serve(source: Source, options: Options) -> Result<()> {
         json!({"schema":"reel.workflow-board-stopped.v1","jobs_cancelled":false,"claims_released":false,"scratch_retired":false})
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support as support;
+
+    #[test]
+    fn observation_only_projection_matches_full_rebuild_and_rebuilds_for_new_prefixes() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("sample");
+        support::create(&root);
+        support::advance(&root, false);
+        let raw = fs::read(root.join("board.json")).unwrap();
+        let source = load(&root.join("board.json"), &reel_workflow::digest(&raw)).unwrap();
+        let mut cached = State::new(&source.board);
+        let mut rebuilt = State::new(&source.board);
+        cached.refresh(&source, None).unwrap();
+        rebuilt.refresh(&source, None).unwrap();
+        assert_eq!(cached.data, rebuilt.data);
+        let extra = root.join("journal/extra");
+        for transition in 0..3 {
+            match transition {
+                0 => fs::write(&extra, b"unexpected").unwrap(),
+                1 => fs::remove_file(&extra).unwrap(),
+                _ => support::advance(&root, true),
+            }
+            let mut timings = Timings::new();
+            cached.refreshed = None;
+            cached.refresh(&source, Some(&mut timings)).unwrap();
+            // Force the reference down the complete public projection path.
+            rebuilt.task_view = None;
+            rebuilt.refreshed = None;
+            rebuilt.refresh(&source, None).unwrap();
+            assert_eq!(timings.projection_reuses, usize::from(transition < 2));
+            assert_eq!(cached.data, rebuilt.data);
+            assert_eq!(cached.etag, rebuilt.etag);
+            assert_eq!(cached.basis, rebuilt.basis);
+            assert_eq!(cached.revision, rebuilt.revision);
+            assert_eq!(
+                serde_json::to_value(&cached.resources).unwrap(),
+                serde_json::to_value(&rebuilt.resources).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn projection_inputs_track_retained_candidates_even_under_the_same_guard_error() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("sample");
+        support::create(&root);
+        let raw = fs::read(root.join("board.json")).unwrap();
+        let source = load(&root.join("board.json"), &reel_workflow::digest(&raw)).unwrap();
+        let mut state = State::new(&source.board);
+        let extra = root.join("journal/extra");
+        fs::write(&extra, b"unexpected").unwrap();
+        state.refresh(&source, None).unwrap();
+        let original: Value = serde_json::from_slice(&state.data).unwrap();
+        assert_eq!(
+            original["tasks"]["redraw-c002"]["code"],
+            "board-journal-entry-set"
+        );
+        let original_revision = state.revision;
+
+        // A successful watcher observation can outlive a failed projection.
+        // The next guard error must not hide a newly retained exact result.
+        fs::remove_file(&extra).unwrap();
+        support::advance(&root, false);
+        let (key, watch) = source.board.tasks.iter().next().unwrap();
+        state
+            .watchers
+            .get_mut(key)
+            .unwrap()
+            .observe(watch, &source.board.project, &mut 0, &mut None)
+            .unwrap();
+        fs::write(&extra, b"unexpected").unwrap();
+        state.refreshed = None;
+        state.refresh(&source, None).unwrap();
+        let updated: Value = serde_json::from_slice(&state.data).unwrap();
+        assert_eq!(original["tasks"], updated["tasks"]);
+        assert_ne!(original["units"], updated["units"]);
+        assert_eq!(state.revision, original_revision + 1);
+
+        let bytes = state.data.clone();
+        let mut timings = Timings::new();
+        state.refreshed = None;
+        state.refresh(&source, Some(&mut timings)).unwrap();
+        assert_eq!(state.data, bytes);
+        assert!(matches!(timings.outcome, Outcome::Reused));
+        assert_eq!(state.revision, original_revision + 1);
+
+        // Repair changes the public observation even though the retained
+        // candidate prefix remains the same. A repeated healthy read reuses it.
+        fs::remove_file(&extra).unwrap();
+        state.refreshed = None;
+        state.refresh(&source, None).unwrap();
+        let repaired: Value = serde_json::from_slice(&state.data).unwrap();
+        assert_eq!(repaired["tasks"]["redraw-c002"]["state"], "publishing");
+        assert_eq!(repaired["units"], updated["units"]);
+        assert_eq!(state.revision, original_revision + 2);
+        state.refreshed = None;
+        let mut timings = Timings::new();
+        state.refresh(&source, Some(&mut timings)).unwrap();
+        assert!(matches!(timings.outcome, Outcome::Reused));
+        assert_eq!(state.revision, original_revision + 2);
+    }
+
+    #[test]
+    fn guarded_replay_refuses_an_append_it_did_not_pin_and_keeps_budget_checks_live() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("sample");
+        support::create(&root);
+        let raw = fs::read(root.join("board.json")).unwrap();
+        let source = load(&root.join("board.json"), &reel_workflow::digest(&raw)).unwrap();
+        let watch = source.board.tasks.values().next().unwrap();
+        let mut watcher = Watcher::new();
+        let count = watcher.guards(watch, &mut 0).unwrap().unwrap();
+        assert_eq!(count, 1);
+        support::advance(&root, false);
+        let error = watcher
+            .observe_guarded(watch, &source.board.project, count, &mut None)
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Busy);
+        assert_eq!(error.code, "board-journal-advanced");
+        assert!(watcher.validated_observation.is_none());
+        assert!(watcher.last_result.is_none());
+        let accepted = watcher
+            .observe(watch, &source.board.project, &mut 0, &mut None)
+            .unwrap();
+        assert_eq!(accepted["state"], "publishing");
+        assert_eq!(accepted["records"], 2);
+        let mut timings = Timings::new();
+        assert_eq!(
+            watcher
+                .observe(
+                    watch,
+                    &source.board.project,
+                    &mut 0,
+                    &mut Some(&mut timings)
+                )
+                .unwrap(),
+            accepted
+        );
+        assert_eq!(timings.journal_reuses, 1);
+        let mut wrong = watch.clone();
+        wrong.ticket_sha256 = "b".repeat(64);
+        let mut rejected = Watcher::new();
+        for _ in 0..2 {
+            let mut timings = Timings::new();
+            assert_eq!(
+                rejected
+                    .observe(
+                        &wrong,
+                        &source.board.project,
+                        &mut 0,
+                        &mut Some(&mut timings)
+                    )
+                    .unwrap_err()
+                    .code,
+                "board-journal-ticket-binding"
+            );
+            assert!(rejected.validated_observation.is_none());
+            assert!(rejected.last_result.is_none());
+            assert_eq!(timings.journal_reuses, 0);
+        }
+        let mut exhausted = 16 * 1024 * 1024;
+        assert_eq!(
+            watcher
+                .observe(watch, &source.board.project, &mut exhausted, &mut None)
+                .unwrap_err()
+                .kind,
+            ErrorKind::Budget
+        );
+        assert_eq!(exhausted, 16 * 1024 * 1024);
+        // Budget refusal never replaces or poisons the last successfully bound snapshot.
+        assert_eq!(
+            watcher
+                .observe(watch, &source.board.project, &mut 0, &mut None)
+                .unwrap(),
+            accepted
+        );
+    }
 }

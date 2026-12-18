@@ -260,6 +260,11 @@ impl Journal {
     pub fn state(&self) -> State {
         self.state
     }
+    /// Number of successfully replayed/appended control records. Observers can
+    /// compare this with their pinned input set; this grants no custody authority.
+    pub fn record_count(&self) -> usize {
+        self.sequence
+    }
     pub fn ticket(&self) -> &Ticket {
         &self.ticket
     }

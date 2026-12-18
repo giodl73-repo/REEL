@@ -157,9 +157,12 @@ fn import_intent_precedes_effect_and_ack_is_reverified_after_restart() {
     let (ticket, result) = fixture();
     let mut native = Native::new(ticket.clone(), path.clone());
     let mut journal = Journal::create(&path, ticket, &mut native).unwrap();
+    assert_eq!(journal.record_count(), 1);
     journal.import(result, &mut native).unwrap();
     assert_eq!(journal.state(), State::Retained);
+    assert_eq!(journal.record_count(), 3);
     let mut restarted = Journal::open(&path).unwrap();
+    assert_eq!(restarted.record_count(), 3);
     restarted.resume(&mut native).unwrap();
     assert_eq!(
         (

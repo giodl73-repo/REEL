@@ -297,6 +297,7 @@ fn snapshot_http_verifies_real_previews_and_freezes_independent_bilingual_metada
         "board-references.mjs",
         "board-index.mjs",
         "board-cues.mjs",
+        "board-auditions.mjs",
         "board-markers.mjs",
         "board-attention.mjs",
         "board-review.mjs",
