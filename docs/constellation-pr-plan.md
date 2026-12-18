@@ -179,6 +179,7 @@ Rows not listed below remain **planned**. Current execution checkpoint:
 | CS-01 | Folio / `codex/constellation-cs01-handoff` / source `0b313cd97cd5037ee1eacfea450262b16bbfb1d8`, evidence addendum `eaeaaec1edddcae3766b2f825d2d7f467918e9ac`; no remote PR | Contract/source inventory complete; reviewable | Base `0e89b1ff4612162b3bd669c455f66fafc274c1af` | `docs/constellation-cs01-review.md` in Folio: Python 135 (11 existing skips), Node 76, schema/fixture checks and final full Edge 70/70 pass; manual review fixes verified | Android harnesses could not start without a JDK; no Android runtime support is claimed. Producer mapping/install/round trip remain downstream |
 | CS-02 | REEL / `codex/constellation-cs02-receiver` / source `15f34196907441cbae2390f05ea25239a90d00e0`; no remote PR | Receiver/source fixtures complete; reviewable | CS-00 `b5da4adf425b478e1b7fda9ecbb4c6abc640d188`; CS-01 owner `0b313cd97cd5037ee1eacfea450262b16bbfb1d8` | [Receiver closeout](reviews/constellation-cs02-2026-12-17.md): formatting, Clippy, 27 focused Rust, 29 Node and full real-host Edge suite pass; manual review found no actionable findings | Implement trusted Folio launch/return and verify registered producer mappings; Unix transport qualification remains separate |
 | CS-03 | Folio / `codex/constellation-cs03-reader-actions` / source `8fd7135bddedd43fb0e6e2388d7b36e8aa8984cb`; no remote PR | Registered actions/trusted transport/return UI complete; reviewable | CS-01 evidence/base `eaeaaec1edddcae3766b2f825d2d7f467918e9ac`; CS-02 `15f34196907441cbae2390f05ea25239a90d00e0` | Folio `docs/constellation-cs03-review.md`: Python 147 (11 existing skips), Node 79, full Edge 74/74 and final focused Edge 4/4 pass; manual review fixes for metadata depth and shutdown race verified | Browser prepared-link success is stubbed; actual producer mapping/registration and real-host two-root round trip remain CS-04–CS-06 |
+| CS-04 | Tidelight / `codex/constellation-cs04-mapping` / source-chain checkpoint `b3b9a4d24b4fb1b0c0a035655f0c64f4b93a7947`; no remote PR | In progress: source chain verified; admitted board/mapping still open | Original producer `6ec640a89bdddf6d43d1dc85a4179481d0b4f547`; Octavo catalog `2904e8b4a1b4769d3ca6510b30422a69d1887fdd`; CS-03 mapping contract `8fd7135bddedd43fb0e6e2388d7b36e8aa8984cb` | Tidelight `docs/constellation-afterglow06-source.md`: all 28 ordered SVG/PNG identities, selected edition, PDF source/operation evidence and Octavo reading digest verified; 5 focused test groups pass, final receipt reproduced byte-for-byte; author role/code review only | Bridge canonical producer records into native board admission without inventing the missing historical receipt; add trusted portable preview bindings so stable public board/mapping bytes contain no machine paths |
 
 Folio already supports entity returns through `folio.link.v2`; preserve its
 `group` field and the existing item `folio.link.v1` behavior. Item edition pins
@@ -186,10 +187,13 @@ remain distinct from REEL board pins. The selected comic pilot is **Tidelight
 Afterglow #6, Last Runner**, inspected at producer revision
 `6ec640a89bdddf6d43d1dc85a4179481d0b4f547`. Folio's
 `docs/constellation-pilot-inventory.md` records its matching delivery/catalog PDF
-digest and canonical-book/REEL/PDF-source evidence. CS-04 must still verify every
-ordered sheet and bridge the producer canonical-book versus native prepared-book
-contract; the referenced historical native composition receipt is not yet
-available locally. No native receipt or exact admitted board mapping has been
+digest and canonical-book/REEL/PDF-source evidence. CS-04's producer checkpoint
+now verifies all 28 ordered sheets and the selected-book/PDF/Octavo source chain.
+It must still bridge the producer canonical-book versus native prepared-book
+contract; the referenced historical native composition receipt is not
+available locally. Current native board previews require absolute paths, so
+trusted local preview bindings are also required before a stable public board
+mapping can be pinned across fixture mount roots. No native receipt or exact admitted board mapping has been
 fabricated. Octavo remains unchanged at
 `2904e8b4a1b4769d3ca6510b30422a69d1887fdd`.
 
