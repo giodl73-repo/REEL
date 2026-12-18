@@ -145,6 +145,19 @@ languages hold their context; metadata and compilation work remain bounded.
 Real private authoring coverage failures are retained upstream without changing
 historical selections. See [handoff](../../../docs/handoff/2026-10-21-presentation-clock-inspection.md).
 
+## BICK publication contract boundary
+
+On REEL 2f9f764, workflow used publication for artifact checks, output
+contracts, and film-review records. The new reel-publication-contract crate
+owns those deterministic rules and wire types. Workflow uses the contract
+directly. Publication retains the existing import paths through re-exports.
+
+The focused contract, workflow, and publication suite passed 83 tests with
+comic features enabled. Cargo regenerated the UI, HTTP, and native adapter
+locks. The git-asset adapter lock was updated for the same local dependency
+change, preserving all external pins, but the existing git-asset revision
+could not be fetched locally. Hosted checks are pending.
+
 ## BICK print renderer boundary
 
 At REEL 2f9f764, comic publication called reel-print for in-memory rendering.
@@ -158,3 +171,16 @@ BICK reports eight disallowed dependencies, down from nine, with a longest
 normal chain of three packages. The offline print, rendering, and publication
 suite passed 29 tests with one ignored, including the comic feature. Hosted
 validation remains pending.
+
+### Windows qualification runtime source
+
+The upstream current URL advanced from git-annex 10.20261114 to 10.20261215.
+The publisher's historical metadata at a1e99097e3 identifies the admitted
+SHA-256, and its git-annex web log points to the content-addressed archive.
+The archived HTTPS download was 39,547,793 bytes and matched the existing
+SHA-256 exactly. Qualification now uses that archive with the same admission
+hash and retains the explicit manual inputs.
+
+The git-asset adapter's locked graph resolved from the exact existing
+0ccb137c pin using a local Git object, and its library suite passed nine
+tests with one ignored. All 20 qualification helper tests passed.

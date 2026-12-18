@@ -144,7 +144,7 @@ path = "src/bin/reel-print.rs"
 required-features = ["print"]
 
 [workspace]
-members = ["crates/reel-music", "crates/reel-assembly", "crates/reel-assets", "crates/reel-print", "crates/reel-print-render", "crates/reel-publication", "crates/reel-workflow", "crates/reel-screenplay", "crates/reel-voice-design"]
+members = ["crates/reel-music", "crates/reel-assembly", "crates/reel-assets", "crates/reel-print", "crates/reel-print-render", "crates/reel-publication", "crates/reel-publication-contract", "crates/reel-workflow", "crates/reel-screenplay", "crates/reel-voice-design"]
 exclude = ["vendor/tig", "vendor/tig-workflow", "vendor/git-asset-capacity", "crates/reel-workflow-native", "projects/perform"]
 resolver = "3"
 
