@@ -7,6 +7,7 @@ license = "MIT"
 description = "Bounded private print collections from pinned text, native score SVG and retained PDF pages"
 
 [dependencies]
+clap = { version = "4.5.53", features = ["derive"] }
 reel-print-render = { path = "../reel-print-render" }
 anyhow = "1.0.100"
 serde = { version = "1.0.228", features = ["derive"] }

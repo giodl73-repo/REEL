@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod packet;
 pub mod pages;
 pub mod pdf;
 pub mod vector;
