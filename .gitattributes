@@ -18,3 +18,12 @@ browser/** text eol=lf
 vendor/tig-workflow/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 vendor/reel-workflow-lifecycle/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 vendor/git-asset-capacity/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Pinned reader-owner modules must match their Git blobs on Windows too.
+crates/reel-workflow-ui/src/board-handoff.mjs text eol=lf
+crates/reel-workflow-ui/src/board-references.mjs text eol=lf
+crates/reel-workflow-ui/src/reader-capabilities.json text eol=lf
+# Foreign owner artifacts retain their exact published bytes without conversion.
+crates/reel-workflow-ui/src/folio-review-handoff.mjs -text
+crates/reel-workflow-ui/tests/fixtures/folio-review-handoff.json -text
+crates/reel-workflow-ui/docs/contracts/folio.review-handoff.v1.schema.json -text
