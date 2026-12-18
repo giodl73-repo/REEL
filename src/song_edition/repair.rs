@@ -1,8 +1,8 @@
 //! Deterministic, same-clock repair materialization from explicit raw candidates.
 //! Source interpretation and provider/acoustic/listening authority stay separate.
 use super::{lyrics, packet, source, wave};
+use crate::production::sha256_bytes;
 use anyhow::{Context, Result, bail};
-use reel_music::hash::sha256_bytes;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{

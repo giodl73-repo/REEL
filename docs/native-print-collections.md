@@ -1,7 +1,7 @@
 # Private native print collections
 
 `reel-print render REQUEST NEW_DIRECTORY` and `reel-print check REQUEST DIRECTORY`
-provide shared Rust print production. Build with `--features print --bin reel-print`.
+provide shared Rust print production. Build with `-p reel-print --bin reel-print`.
 The optional `reel-print` crate is separate from music interpretation and storage.
 No Python, browser, system font search, provider, upload, Git mutation or cache
 initialization occurs. A Tig project view or managed job supplies named files;

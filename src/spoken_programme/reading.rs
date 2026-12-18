@@ -6,6 +6,7 @@ use crate::{
     scene_delivery::{FileRef, InputFiles},
 };
 use anyhow::{Context, Result, ensure};
+use reel_print_render::packet as print_packet;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -201,18 +202,18 @@ fn read(
     tick()?;
     Ok(raw)
 }
-fn from_pin(pin: &reel_print::Pin) -> FileRef {
+fn from_pin(pin: &print_packet::Pin) -> FileRef {
     FileRef {
         path: pin.path.clone(),
         sha256: pin.sha256.clone(),
         bytes: pin.bytes,
     }
 }
-fn entry(entry: &reel_print::Entry, column: Column) -> Result<(&str, &reel_print::Pin)> {
+fn entry(entry: &print_packet::Entry, column: Column) -> Result<(&str, &print_packet::Pin)> {
     match (entry, column) {
-        (reel_print::Entry::Text { id, source, .. }, Column::Text) => Ok((id, source)),
-        (reel_print::Entry::ParallelText { id, left, .. }, Column::Left) => Ok((id, left)),
-        (reel_print::Entry::ParallelText { id, right, .. }, Column::Right) => Ok((id, right)),
+        (print_packet::Entry::Text { id, source, .. }, Column::Text) => Ok((id, source)),
+        (print_packet::Entry::ParallelText { id, left, .. }, Column::Left) => Ok((id, left)),
+        (print_packet::Entry::ParallelText { id, right, .. }, Column::Right) => Ok((id, right)),
         _ => anyhow::bail!("reading column or visual entry unsupported"),
     }
 }
@@ -278,7 +279,7 @@ fn derive(
     // independently rebuilt and checked before any prepared result is returned.
     let access_package: checker::AccessPackage = serde_json::from_slice(&access_bytes)?;
     let print_bytes = read(inputs.assets, &request.print_request, 65_536, tick)?;
-    let print_request: reel_print::Request = serde_json::from_slice(&print_bytes)?;
+    let print_request: print_packet::Request = serde_json::from_slice(&print_bytes)?;
     ensure!(
         (1..=16).contains(&print_request.entries.len())
             && print_request.limits.pages <= 32
@@ -289,12 +290,12 @@ fn derive(
     ensure!(
         print_request.entries.iter().all(|e| matches!(
             e,
-            reel_print::Entry::Text { .. } | reel_print::Entry::ParallelText { .. }
+            print_packet::Entry::Text { .. } | print_packet::Entry::ParallelText { .. }
         )),
         "reading visual reference unsupported"
     );
     let original_print_receipt = read(inputs.print, &request.print_receipt, CONTROL, tick)?;
-    let print_receipt: reel_print::Receipt = serde_json::from_slice(&original_print_receipt)?;
+    let print_receipt: print_packet::Receipt = serde_json::from_slice(&original_print_receipt)?;
     // The namespace includes the receipt itself; it is rebuilt from original controls.
     let mut namespace = print_receipt.outputs.clone();
     ensure!(
@@ -303,12 +304,12 @@ fn derive(
     );
     namespace.insert(
         "receipt.json".into(),
-        reel_print::Object {
+        print_packet::Object {
             sha256: request.print_receipt.sha256.clone(),
             bytes: request.print_receipt.bytes,
         },
     );
-    let rebuilt = reel_print::check_with_inputs(
+    let rebuilt = print_packet::check_with_inputs(
         &print_bytes,
         |pin| read(inputs.assets, &from_pin(pin), PRINT, tick),
         &namespace,

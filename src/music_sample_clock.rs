@@ -1,7 +1,7 @@
 //! Bounded playback of calibrated float32 samples on an immutable native score clock.
 //! No source separation, pitch inference, renderer invocation or creative approval.
+use crate::production::sha256_bytes as hash;
 use anyhow::{Result, bail};
-use reel_music::hash::sha256_bytes as hash;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{

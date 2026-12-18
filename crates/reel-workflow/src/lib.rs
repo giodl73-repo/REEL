@@ -1,6 +1,6 @@
 //! Pure workflow contracts. No provider, storage admission, retention, selection,
 //! task completion, Git mutation or approval follows from these checks.
-pub use reel_publication::{Artifact, ArtifactSet, OutputContract, OutputContracts};
+pub use reel_publication_contract::{Artifact, ArtifactSet, OutputContract, OutputContracts};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -54,13 +54,13 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 pub type Result<T> = std::result::Result<T, Error>;
 
-impl From<reel_publication::Error> for Error {
-    fn from(value: reel_publication::Error) -> Self {
+impl From<reel_publication_contract::Error> for Error {
+    fn from(value: reel_publication_contract::Error) -> Self {
         let kind = match value.kind {
-            reel_publication::ErrorKind::Invalid => ErrorKind::Invalid,
-            reel_publication::ErrorKind::Missing => ErrorKind::Missing,
-            reel_publication::ErrorKind::Conflict => ErrorKind::Conflict,
-            reel_publication::ErrorKind::Budget => ErrorKind::Budget,
+            reel_publication_contract::ErrorKind::Invalid => ErrorKind::Invalid,
+            reel_publication_contract::ErrorKind::Missing => ErrorKind::Missing,
+            reel_publication_contract::ErrorKind::Conflict => ErrorKind::Conflict,
+            reel_publication_contract::ErrorKind::Budget => ErrorKind::Budget,
         };
         Self {
             kind,
@@ -253,7 +253,7 @@ fn hex(value: &str, lengths: &[usize]) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 fn artifact(value: &Artifact) -> Result<()> {
-    reel_publication::check_artifact(value).map_err(Into::into)
+    reel_publication_contract::check_artifact(value).map_err(Into::into)
 }
 fn task(value: &Task) -> Result<()> {
     if !token(&value.id)
@@ -264,7 +264,7 @@ fn task(value: &Task) -> Result<()> {
     {
         return fail(ErrorKind::Invalid, "task-contract");
     }
-    reel_publication::check_contracts(&value.outputs)?;
+    reel_publication_contract::check_contracts(&value.outputs)?;
     match (&value.operation, &value.tool) {
         (Operation::DeterministicTool, Some(tool)) => {
             if !value.prompt.is_empty()
@@ -501,7 +501,7 @@ pub fn check_packet(packet: &Packet) -> Result<()> {
         return fail(ErrorKind::Missing, "dependency-result");
     }
     for dependency in packet.dependencies.values() {
-        reel_publication::check_artifact_set(&dependency.artifacts)?;
+        reel_publication_contract::check_artifact_set(&dependency.artifacts)?;
         if !hex(&dependency.result_sha256, &[64]) {
             return fail(ErrorKind::Invalid, "dependency-result-digest");
         }
@@ -588,7 +588,7 @@ pub fn check_result(packet: &Packet, result: &ReturnedResult) -> Result<()> {
             return fail(ErrorKind::Invalid, "worker-receipt-contract");
         }
     }
-    reel_publication::check_outputs(&packet.task.outputs, &result.artifacts)?;
+    reel_publication_contract::check_outputs(&packet.task.outputs, &result.artifacts)?;
     Ok(())
 }
 
@@ -698,6 +698,6 @@ fn portable_source(path: &str) -> bool {
     !path.is_empty()
         && path.len() <= 256
         && !path.contains('\\')
-        && path.split('/').all(reel_publication::valid_id)
+        && path.split('/').all(reel_publication_contract::valid_id)
 }
 pub mod upstream;

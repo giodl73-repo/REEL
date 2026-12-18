@@ -64,12 +64,7 @@ pub fn load(path: &Path) -> Result<Value> {
     Ok(serde_json::from_str(text.trim_start_matches('\u{feff}'))?)
 }
 
-pub fn valid_oid(oid: &str) -> bool {
-    oid.len() == 64
-        && oid
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-}
+pub use reel_job_contract::valid_oid;
 
 fn add_asset(map: &mut HashMap<String, u64>, asset: &Value) -> Result<()> {
     let oid = asset["sha256"].as_str().ok_or("Missing SHA-256")?;
