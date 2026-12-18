@@ -31,26 +31,8 @@ pub mod validation_inputs;
 use std::collections::BTreeSet;
 
 use anyhow::{Result, bail};
-use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DecisionRef {
-    pub artifact_id: String,
-    pub sha256: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AuthorityRef {
-    pub namespace: String,
-    pub artifact_id: String,
-    pub content_sha256: String,
-    pub status: String,
-    pub required_roles: Vec<String>,
-    #[serde(default)]
-    pub decision_refs: Vec<DecisionRef>,
-}
+pub use reel_music_contract::{AuthorityRef, DecisionRef};
 
 pub(crate) fn validate_authority(authority: &AuthorityRef) -> Result<()> {
     nonempty("authority.namespace", &authority.namespace)?;

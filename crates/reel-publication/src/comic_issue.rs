@@ -282,7 +282,7 @@ pub fn capture_with(
             files.insert(format!("parts/{}/{name}", part.id), bytes);
         }
     }
-    let pdf = reel_print::vector::merge_reading_pdfs(
+    let pdf = reel_print_render::vector::merge_reading_pdfs(
         &pdfs.iter().map(Vec::as_slice).collect::<Vec<_>>(),
         pages.len(),
         request.limits.output_bytes,

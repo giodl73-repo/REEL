@@ -5,10 +5,10 @@ use std::{
 };
 
 use anyhow::{Context, Result, anyhow, bail};
+use reel_hash_kit::{canonical_sha256, sha256_path};
 use reel_music::{
     AuthorityRef, DecisionRef,
     arrangement_plan::{self, ArrangementPlan, TransformAction},
-    hash::{canonical_sha256, sha256_path},
     model::{self, MusicModel, PartRole},
     model_draft, repair,
     repair_candidate::{ListeningGate, ListeningStatus, SelectionGate, SelectionStatus},

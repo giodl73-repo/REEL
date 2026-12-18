@@ -29,3 +29,6 @@ reel = { path = "../..", default-features = false }
 anyhow = "1.0.100"
 fs2 = "=0.4.3"
 tempfile = "=3.27.0"
+
+[package.metadata.bick]
+role = "implementation"

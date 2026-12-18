@@ -10,7 +10,7 @@ use crate::{
     },
 };
 use anyhow::{Result, bail};
-use reel_assets::{Config, jobs};
+use reel_assets::Config;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{
@@ -658,7 +658,7 @@ fn execute_phase(
         "files":{"worker-input.json":ticket},"prepare_output_parents":false,
         "steps":[{"tool":"worker","args":["worker","worker-input.json","--sha256",ticket_pin.sha256,"--bytes",ticket_pin.bytes.to_string()],"timeout_seconds":profile.timeout_seconds}],"outputs":outputs
     }))?;
-    jobs::check_request(&request)
+    reel_job_contract::check_request(&request)
         .map_err(|e| anyhow::anyhow!("native job request refused: {e}"))?;
     // Validation above precedes all metadata and source-journal transitions.
     let mut store = MetadataStore::open(&profile.worker.metadata_root, &spec.minimum)?;
