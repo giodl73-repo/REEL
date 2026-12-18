@@ -1748,7 +1748,7 @@ dependencies = [
  "reel-assets",
  "reel-music",
  "reel-print",
- "reel-publication",
+ "reel-publication-contract",
  "reel-workflow",
  "rtrb",
  "same-file",
