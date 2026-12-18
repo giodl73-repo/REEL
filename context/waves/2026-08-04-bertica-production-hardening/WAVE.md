@@ -171,3 +171,16 @@ BICK reports eight disallowed dependencies, down from nine, with a longest
 normal chain of three packages. The offline print, rendering, and publication
 suite passed 29 tests with one ignored, including the comic feature. Hosted
 validation remains pending.
+
+### Windows qualification runtime source
+
+The upstream current URL advanced from git-annex 10.20261114 to 10.20261215.
+The publisher's historical metadata at a1e99097e3 identifies the admitted
+SHA-256, and its git-annex web log points to the content-addressed archive.
+The archived HTTPS download was 39,547,793 bytes and matched the existing
+SHA-256 exactly. Qualification now uses that archive with the same admission
+hash and retains the explicit manual inputs.
+
+The git-asset adapter's locked graph resolved from the exact existing
+0ccb137c pin using a local Git object, and its library suite passed nine
+tests with one ignored. All 20 qualification helper tests passed.
