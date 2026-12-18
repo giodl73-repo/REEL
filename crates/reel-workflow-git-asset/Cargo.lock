@@ -957,6 +957,7 @@ dependencies = [
  "image",
  "reel-assembly",
  "reel-music",
+ "reel-music-contract",
  "reel-publication-contract",
  "same-file",
  "serde",
@@ -988,6 +989,7 @@ dependencies = [
  "fs2",
  "getrandom 0.3.4",
  "reel-assembly",
+ "reel-job-contract",
  "schemars",
  "serde",
  "serde_json",
@@ -996,15 +998,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "reel-job-contract"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "reel-music"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "reel-music-contract",
  "serde",
  "serde_json",
  "serde_yaml",
  "sha2 0.11.0",
  "tempfile",
+]
+
+[[package]]
+name = "reel-music-contract"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
 ]
 
 [[package]]

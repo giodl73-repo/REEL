@@ -5,11 +5,8 @@ use crate::{
     scene_delivery::{FileRef, InputFiles},
 };
 use anyhow::{Context, Result, ensure};
-use reel_music::{
-    model::{self, MusicModel},
-    time::RoundingMode,
-    validation_inputs::ValidationInputs,
-};
+use reel_music::{model, validation_inputs::ValidationInputs};
+use reel_music_contract::{model::MusicModel, time::RoundingMode};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{

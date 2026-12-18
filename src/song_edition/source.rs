@@ -1,8 +1,8 @@
 //! Explicit, caller-audited interpretation of retained original song evidence.
 //! Never rewrites an original request or executes a provider.
 use super::{packet, wave};
+use crate::production::sha256_bytes;
 use anyhow::{Context, Result, bail};
-use reel_music::hash::sha256_bytes;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{

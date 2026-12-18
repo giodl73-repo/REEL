@@ -6,9 +6,9 @@ use std::{
 };
 
 use anyhow::{Context, Result, anyhow, bail};
-use reel_music::{
-    export::{self, ScoreExportPlan},
-    hash::canonical_sha256,
+use reel_music::{export, hash::canonical_sha256};
+use reel_music_contract::{
+    export::ScoreExportPlan,
     model::{LyricLayerKind, MusicModel, PartRole},
 };
 use serde::{Deserialize, Serialize};
@@ -1306,7 +1306,7 @@ fn write_piano_vocal_musicxml(model_path: &Path, model: &MusicModel) -> Result<S
 }
 
 fn write_instrumental_musicxml(model: &MusicModel) -> Result<String> {
-    use reel_music::model::InstrumentalClef;
+    use reel_music_contract::model::InstrumentalClef;
     let score = model
         .instrumental_score
         .as_ref()
@@ -1542,8 +1542,8 @@ fn lead_sheet_lyrics(
 #[allow(clippy::too_many_arguments)]
 fn write_measured_part(
     xml_id: &str,
-    first: &reel_music::model::Part,
-    second: Option<&reel_music::model::Part>,
+    first: &reel_music_contract::model::Part,
+    second: Option<&reel_music_contract::model::Part>,
     measures: &[MeasureSpan],
     model: &MusicModel,
     ppq: u32,
@@ -1643,7 +1643,7 @@ fn write_measured_part(
 
 #[allow(clippy::too_many_arguments)]
 fn write_measure_voice(
-    part: &reel_music::model::Part,
+    part: &reel_music_contract::model::Part,
     voice: u8,
     staff: u8,
     measure: &MeasureSpan,
@@ -2036,7 +2036,7 @@ fn xml_pitch(step: &str, alter: i8, octave: i8) -> Result<u8> {
     Ok(value as u8)
 }
 
-fn selected_part(model: &MusicModel) -> &reel_music::model::Part {
+fn selected_part(model: &MusicModel) -> &reel_music_contract::model::Part {
     model
         .parts
         .iter()
@@ -2159,7 +2159,7 @@ fn inspect_wav(bytes: &[u8], expected_samples: u64) -> Result<GuideComparison> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use reel_music::hash::sha256_bytes;
+    use crate::production::sha256_bytes;
     use std::path::PathBuf;
 
     fn fixture() -> PathBuf {

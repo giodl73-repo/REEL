@@ -297,7 +297,7 @@ fn recover_selection(
             .context("request guard missing")?,
         256 * 1024,
     )?;
-    jobs::check_request(&raw).map_err(|error| anyhow::anyhow!("{error}"))?;
+    reel_job_contract::check_request(&raw).map_err(|error| anyhow::anyhow!("{error}"))?;
     let document = identity::parse_json(&raw)?;
     let evidence = get(&entries, "result/evidence")?;
     let compressed = bytes(

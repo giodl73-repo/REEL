@@ -30,6 +30,7 @@ name = "reel-song-repair"
 path = "src/bin/reel-song-repair.rs"
 
 [dependencies]
+reel-job-contract = { path = "crates/reel-job-contract", optional = true }
 anyhow = "1.0.100"
 ttf-parser = "=0.25.1"
 unicode-normalization = "=0.1.26"
@@ -47,6 +48,7 @@ ureq = { version = "=3.5.1", default-features = false, features = ["rustls"], op
 image = { version = "0.25.9", default-features = false, features = ["png", "pnm"] }
 same-file = "1.0.6"
 reel-music = { path = "crates/reel-music" }
+reel-music-contract = { path = "crates/reel-music-contract" }
 reel-assembly = { path = "crates/reel-assembly" }
 reel-publication-contract = { path = "crates/reel-publication-contract" }
 reel-assets = { path = "crates/reel-assets", optional = true }
@@ -70,7 +72,7 @@ print = ["dep:reel-print-render"]
 test-fixtures = []
 speech-provider = ["tig", "dep:ureq"]
 tig = ["dep:tig-core", "dep:tig-assets", "dep:tig-git", "dep:tig-store"]
-tig-publication = ["tig", "dep:reel-assets"]
+tig-publication = ["tig", "dep:reel-assets", "dep:reel-job-contract"]
 tig-history = ["tig-publication", "tig-git/schema"]
 
 [[bin]]
@@ -139,7 +141,7 @@ path = "src/bin/fake_c2patool.rs"
 required-features = ["test-fixtures"]
 
 [workspace]
-members = ["crates/reel-music", "crates/reel-assembly", "crates/reel-assets", "crates/reel-print", "crates/reel-print-render", "crates/reel-publication", "crates/reel-publication-contract", "crates/reel-workflow", "crates/reel-screenplay", "crates/reel-voice-design"]
+members = ["crates/reel-music", "crates/reel-music-contract", "crates/reel-assembly", "crates/reel-assets", "crates/reel-job-contract", "crates/reel-print", "crates/reel-print-render", "crates/reel-publication", "crates/reel-publication-contract", "crates/reel-workflow", "crates/reel-screenplay", "crates/reel-voice-design"]
 exclude = ["vendor/tig", "vendor/tig-workflow", "vendor/git-asset-capacity", "crates/reel-workflow-native", "projects/perform"]
 resolver = "3"
 
