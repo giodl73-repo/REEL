@@ -178,6 +178,7 @@ Rows not listed below remain **planned**. Current execution checkpoint:
 | CS-00 | REEL / `codex/reel-audition-lifetime` / local source `b5da4adf425b478e1b7fda9ecbb4c6abc640d188`; no remote PR | Source/Windows fixture checks complete; reviewable | Base `2f9f764fb5b138e51b6b7b608a16b89cc8bd2334` | [Closeout and dated evidence](reviews/project-opening-2026-12-16.md): formatting, Clippy, 30 UI Rust + 9 shared handoff + 22 Node tests and full Edge suite pass | Publish/release state remains separate; Unix runtime and release/declared-limit performance gates remain explicit |
 | CS-01 | Folio / `codex/constellation-cs01-handoff` / source `0b313cd97cd5037ee1eacfea450262b16bbfb1d8`, evidence addendum `eaeaaec1edddcae3766b2f825d2d7f467918e9ac`; no remote PR | Contract/source inventory complete; reviewable | Base `0e89b1ff4612162b3bd669c455f66fafc274c1af` | `docs/constellation-cs01-review.md` in Folio: Python 135 (11 existing skips), Node 76, schema/fixture checks and final full Edge 70/70 pass; manual review fixes verified | Android harnesses could not start without a JDK; no Android runtime support is claimed. Producer mapping/install/round trip remain downstream |
 | CS-02 | REEL / `codex/constellation-cs02-receiver` / source `15f34196907441cbae2390f05ea25239a90d00e0`; no remote PR | Receiver/source fixtures complete; reviewable | CS-00 `b5da4adf425b478e1b7fda9ecbb4c6abc640d188`; CS-01 owner `0b313cd97cd5037ee1eacfea450262b16bbfb1d8` | [Receiver closeout](reviews/constellation-cs02-2026-12-17.md): formatting, Clippy, 27 focused Rust, 29 Node and full real-host Edge suite pass; manual review found no actionable findings | Implement trusted Folio launch/return and verify registered producer mappings; Unix transport qualification remains separate |
+| CS-03 | Folio / `codex/constellation-cs03-reader-actions` / source `8fd7135bddedd43fb0e6e2388d7b36e8aa8984cb`; no remote PR | Registered actions/trusted transport/return UI complete; reviewable | CS-01 evidence/base `eaeaaec1edddcae3766b2f825d2d7f467918e9ac`; CS-02 `15f34196907441cbae2390f05ea25239a90d00e0` | Folio `docs/constellation-cs03-review.md`: Python 147 (11 existing skips), Node 79, full Edge 74/74 and final focused Edge 4/4 pass; manual review fixes for metadata depth and shutdown race verified | Browser prepared-link success is stubbed; actual producer mapping/registration and real-host two-root round trip remain CS-04–CS-06 |
 
 Folio already supports entity returns through `folio.link.v2`; preserve its
 `group` field and the existing item `folio.link.v1` behavior. Item edition pins
@@ -192,9 +193,9 @@ available locally. No native receipt or exact admitted board mapping has been
 fabricated. Octavo remains unchanged at
 `2904e8b4a1b4769d3ca6510b30422a69d1887fdd`.
 
-The immediate PR queue is **CS-03 trusted Folio launch/return** and **CS-04
-producer mapping** against the recorded local companion heads. CS-05
-registration joins them. CS-06 qualifies the
+The immediate PR queue is **CS-04 producer mapping** against the recorded local
+companion heads. CS-03 trusted Folio launch/return is locally committed and
+qualified within its documented synthetic scope. CS-05 registration joins them. CS-06 qualifies the
 round trip, and CS-07 proves the common boundary with a second format. Do not
 open a downstream PR as ready while its required upstream contract is unsettled.
 
