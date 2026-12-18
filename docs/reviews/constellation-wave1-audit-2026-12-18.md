@@ -4,10 +4,12 @@ Objective: `deliver constellation wave 1`, under
 [the canonical PR plan](../constellation-pr-plan.md). Audited 2026-12-18 against
 current source, actual test results and exact committed dependencies.
 
-Result: CS-00–CS-07's **Windows source/controlled-fixture deliverables are complete
+Pre-publication audit result: CS-00–CS-07's **Windows source/controlled-fixture deliverables are complete
 and locally committed**. No remote PR, push, merge, deployed release or original
 pilot media availability is claimed. The plan explicitly defines source/fixture
 completion separately from those external states and later product milestones.
+
+**Publication follow-up:** remote source publication and final qualification against accepted dependencies are now complete. The [publication record](constellation-wave1-publication-2026-12-18.md) records actual PRs, source/main revisions, final binary/fixture pins and remaining external gates. This audit preserves its original pre-publication observations and historical pins.
 
 ## Exit requirements
 
@@ -67,7 +69,7 @@ on general delegation. Collection/asset/experience/production/release role
 responsibilities are recorded in each closeout, without inventing staff or
 creative approval.
 
-Separate gates remain: publishing companion dependencies and opening/merging
+At this pre-publication checkpoint, separate gates included publishing companion dependencies and opening/merging
 remote PRs; final qualification against accepted published dependencies before
 release; trusted installation outside this test harness; actual original PNG
 availability and receiving-device readback; actual two-computer pilot; Android
