@@ -1812,15 +1812,26 @@ name = "reel-print"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "lopdf",
+ "reel-print-render",
+ "resvg",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "tempfile",
+]
+
+[[package]]
+name = "reel-print-render"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
  "flate2",
  "lopdf",
  "resvg",
  "roxmltree",
  "serde",
- "serde_json",
- "sha2 0.11.0",
  "svg2pdf",
- "tempfile",
  "ttf-parser",
 ]
 
@@ -1831,7 +1842,7 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "lopdf",
- "reel-print",
+ "reel-print-render",
  "reel-publication-contract",
  "resvg",
  "roxmltree",

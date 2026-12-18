@@ -157,3 +157,17 @@ comic features enabled. Cargo regenerated the UI, HTTP, and native adapter
 locks. The git-asset adapter lock was updated for the same local dependency
 change, preserving all external pins, but the existing git-asset revision
 could not be fetched locally. Hosted checks are pending.
+
+## BICK print renderer boundary
+
+At REEL 2f9f764, comic publication called reel-print for in-memory rendering.
+The new reel-print-render kit owns the existing SVG, raster, and PDF
+primitives. Both reel-print and reel-publication consume the kit directly.
+The former reel-print Page and vector import paths remain available. File
+admission, output-directory handling and the print collection receipt remain
+with reel-print.
+
+BICK reports eight disallowed dependencies, down from nine, with a longest
+normal chain of three packages. The offline print, rendering, and publication
+suite passed 29 tests with one ignored, including the comic feature. Hosted
+validation remains pending.
