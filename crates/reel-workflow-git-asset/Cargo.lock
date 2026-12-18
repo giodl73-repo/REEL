@@ -957,7 +957,7 @@ dependencies = [
  "image",
  "reel-assembly",
  "reel-music",
- "reel-publication",
+ "reel-publication-contract",
  "same-file",
  "serde",
  "serde_json",
