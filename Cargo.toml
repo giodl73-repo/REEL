@@ -165,3 +165,6 @@ opt-level = 3
 name = "reel-interactive"
 path = "src/bin/reel-interactive.rs"
 required-features = ["installation-native"]
+
+[workspace.metadata.bick.roles]
+reel-assembly = "kit"
