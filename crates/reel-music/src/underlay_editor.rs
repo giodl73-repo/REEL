@@ -6,22 +6,13 @@ use crate::{
     nonempty, source,
 };
 use anyhow::{Result, bail};
-use serde::{Deserialize, Serialize};
+use reel_music_contract::underlay_editor::EDIT_SCHEMA as EDIT;
+pub use reel_music_contract::underlay_editor::Edit;
 use serde_json::json;
 use std::{fs, path::Path};
-const EDIT: &str = "reel.music-underlay-edit.v1";
+
 const LYRIC_LIMIT: usize = 128 * 1024;
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Edit {
-    pub schema: String,
-    pub expected_model_sha256: String,
-    pub expected_lyric_sha256: String,
-    pub lyric_layer_id: String,
-    pub candidate_model_id: String,
-    pub underlay: Vec<LyricUnderlay>,
-    pub rationale: String,
-}
+
 struct Captured {
     model: MusicModel,
     model_sha: String,
