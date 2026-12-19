@@ -761,7 +761,7 @@ mod tests {
     use super::super::input::CommandPool;
     use super::*;
     use anyhow::Context as _;
-    use reel_assets::jobs::{
+    use reel_process_kit::{
         BorrowedPseudoConsole, QuietEvent, QuietLimits, run_pseudoconsole_observed,
     };
     use std::os::windows::io::FromRawHandle;

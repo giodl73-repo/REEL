@@ -41,12 +41,12 @@ pub(super) fn run(
     let thread = std::thread::Builder::new()
         .name("reel-installation-child-owner".into())
         .spawn(move || {
-            reel_assets::jobs::run_quiet(
+            reel_process_kit::run_quiet(
                 &program,
                 &args,
                 &root,
                 timeout,
-                reel_job_contract::quiet::QuietLimits {
+                reel_process_kit::QuietLimits {
                     memory_bytes: 256 * 1024 * 1024,
                     processes: 1,
                 },

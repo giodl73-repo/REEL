@@ -639,12 +639,15 @@ mod resume;
 mod lifecycle_tests;
 
 #[cfg(windows)]
-mod process;
-#[cfg(windows)]
-pub use process::{BorrowedPseudoConsole, run_pseudoconsole_observed};
-#[cfg(windows)]
-pub use process::{current_peak_working_set_bytes, run_quiet, run_quiet_observed};
+mod process {
+    pub(super) use reel_process_kit::run_logged as run;
+}
 pub use reel_job_contract::quiet::MAX_QUIET_CHILD_MEMORY_BYTES;
+#[cfg(windows)]
+pub use reel_process_kit::{
+    BorrowedPseudoConsole, current_peak_working_set_bytes, run_pseudoconsole_observed, run_quiet,
+    run_quiet_observed,
+};
 
 #[cfg(windows)]
 pub use reel_job_contract::quiet::{QuietEvent, QuietLimits, QuietProcess};

@@ -640,8 +640,8 @@ mod tests {
     fn contained_child_peer_matches_the_held_runner_pid() {
         use crate::media_runtime::{BoundTool, ByteIdentity};
         use crate::scene_delivery::FileRef;
-        use reel_assets::jobs::run_quiet_observed;
-        use reel_job_contract::quiet::{QuietEvent, QuietLimits};
+        use reel_process_kit::run_quiet_observed;
+        use reel_process_kit::{QuietEvent, QuietLimits};
         let exe = std::env::current_exe().unwrap();
         let identity = ByteIdentity::observe_file(&exe).unwrap();
         let tool = BoundTool::bind(&FileRef {

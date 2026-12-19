@@ -7,6 +7,7 @@ license = "MIT"
 description = "REEL job manifests and bounded structural validation"
 
 [dependencies]
+reel-process-kit = { path = "../reel-process-kit" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

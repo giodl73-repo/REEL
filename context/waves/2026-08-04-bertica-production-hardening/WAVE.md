@@ -296,3 +296,14 @@ input provider. The existing Rust entry point still constructs the bounded
 provider from reel-music. The lesson records successful capture names and
 checks that they match the declared namespace. Music-side validation and
 score round trips share the same operation-local input snapshots.
+
+### Bounded child process ownership
+
+The process kit owns the existing Windows Job Object runner and its deadline,
+limit, and observation types. REEL's installation, song-provider, and browser
+paths use the kit directly. Asset execution still owns admission, custody, and
+its workspace lifecycle. The job contract and asset runner preserve their
+original public process imports. BICK reports 15 possible non-root production
+files for the REEL asset dependency, down from 19. Cargo trees confirm that
+installation-native and song-provider no longer activate reel-assets directly.
+The TIG publication feature retains the dependency.

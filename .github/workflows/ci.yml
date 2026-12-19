@@ -281,6 +281,11 @@ jobs:
         run: |
           cargo clippy -p reel-print --all-targets --locked -- -D warnings
           cargo test -p reel-print --all-targets --locked
+      - name: Check bounded process primitives
+        if: matrix.lane == 'media'
+        run: |
+          cargo clippy -p reel-process-kit --all-targets --locked -- -D warnings
+          cargo test -p reel-process-kit --all-targets --locked
       - name: Check shared asset custody and accounting on synthetic caches
         if: matrix.lane == 'media'
         run: |

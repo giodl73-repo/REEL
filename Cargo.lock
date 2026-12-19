@@ -1752,6 +1752,7 @@ dependencies = [
  "reel-music-contract",
  "reel-print",
  "reel-print-render",
+ "reel-process-kit",
  "reel-publication-contract",
  "reel-volume-kit",
  "reel-workflow",
@@ -1793,6 +1794,7 @@ dependencies = [
  "getrandom 0.3.4",
  "reel-assembly",
  "reel-job-contract",
+ "reel-process-kit",
  "reel-volume-kit",
  "schemars",
  "serde",
@@ -1816,6 +1818,7 @@ dependencies = [
 name = "reel-job-contract"
 version = "0.1.0"
 dependencies = [
+ "reel-process-kit",
  "serde",
  "serde_json",
 ]
@@ -1871,6 +1874,13 @@ dependencies = [
  "sha2 0.11.0",
  "svg2pdf",
  "ttf-parser",
+]
+
+[[package]]
+name = "reel-process-kit"
+version = "0.1.0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
