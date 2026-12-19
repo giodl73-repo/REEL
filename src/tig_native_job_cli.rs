@@ -10,7 +10,7 @@ use crate::{
     },
 };
 use anyhow::{Result, bail};
-use reel_assets::Config;
+use reel_job_contract::storage::Config;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{

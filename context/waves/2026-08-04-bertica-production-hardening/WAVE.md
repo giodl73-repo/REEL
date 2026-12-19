@@ -227,3 +227,10 @@ the same types. The editor implementations retain input capture,
 validation, and output responsibilities. The focused music suites
 passed 17 tests and the workspace format check passed from REEL
 f850f994 with the contract split applied.
+
+### Shared workspace and storage records
+
+The job contract owns workspace snapshots and storage configuration,
+including pure capacity and snapshot comparisons. Native directory
+capture, capacity reservations, and filesystem lifecycle operations stay
+in reel-assets. Existing asset imports continue to expose the same types.

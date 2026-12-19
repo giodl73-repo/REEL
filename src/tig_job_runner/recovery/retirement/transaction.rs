@@ -1,6 +1,6 @@
 //! Small private local transaction metadata, never payload/approval authority.
 use super::*;
-use reel_assets::jobs::{WorkspaceEntry, WorkspaceSnapshot};
+use reel_job_contract::workspace::{WorkspaceEntry, WorkspaceSnapshot};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 const MAX: usize = 8 * 1024 * 1024;

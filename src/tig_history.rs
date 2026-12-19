@@ -1,6 +1,6 @@
 //! Thin admitted Reel CAS host; generic orchestration stays in Tig.
 use crate::tig_publication::{ExistingPublisher, Profile};
-use reel_assets::Config;
+use reel_job_contract::storage::Config;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use tig_git::{history_command, source::native::updates::publication::Error};

@@ -12,7 +12,8 @@ use crate::{
     tig_scene_production::jobs::{self, Coordination, Identity},
 };
 use anyhow::{Context, Result, bail};
-use reel_assets::{Config, jobs as runner};
+use reel_assets::jobs as runner;
+use reel_job_contract::storage::Config;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{

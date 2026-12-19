@@ -1,6 +1,8 @@
 //! Bounded job request records and structural validation shared by producers and runners.
 
 pub mod quiet;
+pub mod storage;
+pub mod workspace;
 
 use serde::Deserialize;
 use std::{
