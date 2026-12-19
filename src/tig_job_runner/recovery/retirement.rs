@@ -45,7 +45,7 @@ fn no_reservation(profile: &Profile<'_>, job_id: &str) -> Result<()> {
     }
     // Only a short metadata observation, never a lock over hashing/removal.
     let _lock =
-        reel_assets::admission::lock_for(&profile.coordination.root, Duration::from_secs(2))
+        reel_metadata_lock_kit::lock_for(&profile.coordination.root, Duration::from_secs(2))
             .map_err(|e| anyhow::anyhow!("{e}"))?;
     for extension in ["json", "lease"] {
         let path = profile

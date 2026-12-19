@@ -1,7 +1,6 @@
 //! Exclusive, immutable scope receipts in an explicitly enrolled existing root.
 //! A pending receipt is never automatic permission to repeat image observations.
 use super::*;
-use reel_assets::admission;
 use std::{
     fs,
     io::{Read, Write},
@@ -92,7 +91,8 @@ pub fn reserve(
         "invalid receipt owner"
     );
     let dir = scope(root, task)?;
-    let _guard = admission::lock(&dir).map_err(|e| anyhow!("review metadata lock refused: {e}"))?;
+    let _guard = reel_metadata_lock_kit::lock(&dir)
+        .map_err(|e| anyhow!("review metadata lock refused: {e}"))?;
     ensure!(
         !dir.join("report.json").try_exists()? && !dir.join("complete.json").try_exists()?,
         "orphan review state requires explicit recovery"
@@ -188,7 +188,8 @@ pub fn complete(
     let bytes = serde_json::to_vec_pretty(report)?;
     ensure!(bytes.len() <= REPORT_MAX, "report exceeds bound");
     let object = Object::from_bytes(&bytes);
-    let _guard = admission::lock(&dir).map_err(|e| anyhow!("review metadata lock refused: {e}"))?;
+    let _guard = reel_metadata_lock_kit::lock(&dir)
+        .map_err(|e| anyhow!("review metadata lock refused: {e}"))?;
     checked_receipt(root, task, receipt)?;
     let report_path = dir.join("report.json");
     if report_path.try_exists()? {

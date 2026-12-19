@@ -6,7 +6,6 @@ use super::{
 };
 use crate::{media_runtime::BoundPrograms, tig_inputs::Source, tig_scene::Request};
 use anyhow::{Result, bail};
-use reel_assets::admission;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -66,7 +65,7 @@ pub struct ProtectedJob<'p, 'a> {
     plan: &'p JobPlan<'a>,
     stamp: Stamp,
     output_handoff: Option<(Key, Stamp)>,
-    _fence: admission::MetadataLock,
+    _fence: reel_metadata_lock_kit::MetadataLock,
 }
 pub struct ManagedCandidate {
     stamp: Stamp,
@@ -443,7 +442,7 @@ pub(crate) fn fence(
     coordination: &Coordination,
     journal: &SourceJournal,
     identity: &Identity,
-) -> Result<admission::MetadataLock> {
+) -> Result<reel_metadata_lock_kit::MetadataLock> {
     if !coordination.root.is_absolute() || !coordination.root.is_dir() {
         bail!("existing native job coordination root required");
     }
@@ -453,7 +452,8 @@ pub(crate) fn fence(
         .join("tig-native-jobs")
         .join(journal.identity().as_str())
         .join(Digest::blob(identity.source.as_str().as_bytes()).as_str());
-    admission::lock(&root).map_err(|error| anyhow::anyhow!("native job fence unavailable: {error}"))
+    reel_metadata_lock_kit::lock(&root)
+        .map_err(|error| anyhow::anyhow!("native job fence unavailable: {error}"))
 }
 pub(crate) fn phase(identity: &Identity, operation: &Key, label: &str) -> Result<Key> {
     let bytes = identity::canonical_json(&serde_json::json!({
@@ -520,7 +520,7 @@ fn adopt(
 /// Drop releases only the per-source fence, never the durable source obligation.
 pub(crate) struct ScopedSource {
     stamp: Stamp,
-    _fence: admission::MetadataLock,
+    _fence: reel_metadata_lock_kit::MetadataLock,
 }
 impl ScopedSource {
     pub(crate) fn source_identity(&self) -> &Key {

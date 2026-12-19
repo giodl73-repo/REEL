@@ -998,6 +998,7 @@ dependencies = [
  "getrandom 0.3.4",
  "reel-assembly",
  "reel-job-contract",
+ "reel-metadata-lock-kit",
  "reel-process-kit",
  "reel-volume-kit",
  "schemars",
@@ -1024,6 +1025,13 @@ dependencies = [
  "reel-process-kit",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "reel-metadata-lock-kit"
+version = "0.1.0"
+dependencies = [
+ "fs2",
 ]
 
 [[package]]
