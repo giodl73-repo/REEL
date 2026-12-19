@@ -62,35 +62,9 @@ pub struct EvidenceBinding {
     pub repair: PathBuf,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ListeningGate {
-    pub status: ListeningStatus,
-    pub decision: Option<DecisionRef>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum ListeningStatus {
-    Pending,
-    Passed,
-    Failed,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SelectionGate {
-    pub status: SelectionStatus,
-    pub decision: Option<DecisionRef>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum SelectionStatus {
-    Pending,
-    Selected,
-    Rejected,
-}
+pub use reel_music_contract::review::{
+    ListeningGate, ListeningStatus, SelectionGate, SelectionStatus,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ValidationReport {

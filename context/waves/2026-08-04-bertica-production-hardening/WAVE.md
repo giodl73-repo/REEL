@@ -248,3 +248,12 @@ The CLI supplies the music repair operations that validate and load an edit
 decision list, write candidate evidence, and check retained evidence. The
 renderer still owns FFmpeg execution and publication of rendered PCM.
 Existing Rust entry points use the same filesystem adapter.
+
+### Music arrangement and review records
+
+The music contract owns the arrangement plan schema, the model draft
+binding, and the review, listening, and selection records shared by
+repair and arrangement candidates. Existing paths under reel-music
+re-export the same types. Arrangement candidate validation reads these
+records through the contract and still calls reel-music to validate files
+and their evidence bindings.

@@ -6,12 +6,12 @@ use std::{
 
 use anyhow::{Context, Result, anyhow, bail};
 use reel_hash_kit::{canonical_sha256, sha256_path};
-use reel_music::{
+use reel_music::{arrangement_plan, model, model_draft};
+use reel_music_contract::{
     AuthorityRef, DecisionRef,
-    arrangement_plan::{self, ArrangementPlan, TransformAction},
-    model::{self, MusicModel, PartRole},
-    model_draft, repair,
-    repair_candidate::{ListeningGate, ListeningStatus, SelectionGate, SelectionStatus},
+    arrangement_plan::{ArrangementPlan, TransformAction},
+    model::{MusicModel, PartRole},
+    review::{ListeningGate, ListeningStatus, Review, SelectionGate, SelectionStatus},
 };
 use serde::{Deserialize, Serialize};
 
@@ -41,7 +41,7 @@ pub struct ArrangementCandidate {
     pub recognition: RecognitionGate,
     pub authority: AuthorityRef,
     pub selection: SelectionGate,
-    pub review: repair::Review,
+    pub review: Review,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -574,7 +574,7 @@ fn validate_authority_selection(authority: &AuthorityRef, selection: &SelectionG
     Ok(())
 }
 
-fn validate_review(review: &repair::Review) -> Result<()> {
+fn validate_review(review: &Review) -> Result<()> {
     nonempty("review.status", &review.status)?;
     let roles = review
         .required_roles
