@@ -166,7 +166,7 @@ fn capture(profile: &Path, output: &Path) -> Result<Value> {
         bail!("capture roots must be explicitly configured active caches");
     }
     let volume_of = |path: &Path| {
-        admission::volume_id(path)
+        reel_volume_kit::volume_id(path)
             .map_err(|_| anyhow::anyhow!("capture volume geometry unavailable"))
     };
     let volume = volume_of(&capture.metadata_cache)?;

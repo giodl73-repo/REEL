@@ -75,7 +75,8 @@ fn check(profile: &Path, output: &Path, stage: &mut &'static str) -> Result<Valu
         .ok_or_else(|| anyhow::anyhow!("report parent required"))?;
     directory(parent)?;
     let volume = |path: &Path| {
-        admission::volume_id(path).map_err(|_| anyhow::anyhow!("comparison volume unavailable"))
+        reel_volume_kit::volume_id(path)
+            .map_err(|_| anyhow::anyhow!("comparison volume unavailable"))
     };
     if volume(parent)? != volume(&profile.preparation_cache)? {
         bail!("report volume differs");

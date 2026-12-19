@@ -72,9 +72,10 @@ fn execute(path: &Path, output: &Path, stage: &mut &'static str) -> Result<Value
         bail!("capture requires explicit existing stores and new bounded output");
     }
     *stage = "store volume validation";
-    let volume = admission::volume_id(&p.metadata_cache).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let volume =
+        reel_volume_kit::volume_id(&p.metadata_cache).map_err(|e| anyhow::anyhow!("{e}"))?;
     for root in [&p.metadata_root, parent] {
-        if admission::volume_id(root).map_err(|e| anyhow::anyhow!("{e}"))? != volume {
+        if reel_volume_kit::volume_id(root).map_err(|e| anyhow::anyhow!("{e}"))? != volume {
             bail!("capture metadata/output must share admitted volume");
         }
     }

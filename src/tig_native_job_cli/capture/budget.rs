@@ -127,10 +127,11 @@ fn inspect(profile: &Path, output: &Path) -> Result<Value> {
     if let Some(root) = &capture.preparation_cache {
         existing_absolute(root)?;
     }
-    let volume = admission::volume_id(&capture.metadata_cache)
+    let volume = reel_volume_kit::volume_id(&capture.metadata_cache)
         .map_err(|_| anyhow::anyhow!("preview volume unavailable"))?;
     for root in [parent, capture.metadata_root.as_path()] {
-        if admission::volume_id(root).map_err(|_| anyhow::anyhow!("preview volume unavailable"))?
+        if reel_volume_kit::volume_id(root)
+            .map_err(|_| anyhow::anyhow!("preview volume unavailable"))?
             != volume
         {
             bail!("preview output must share the declared metadata volume");

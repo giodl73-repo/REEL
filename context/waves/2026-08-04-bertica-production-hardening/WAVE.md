@@ -235,6 +235,14 @@ including pure capacity and snapshot comparisons. Native directory
 capture, capacity reservations, and filesystem lifecycle operations stay
 in reel-assets. Existing asset imports continue to expose the same types.
 
+### Shared filesystem volume probes
+
+The volume kit owns filesystem volume identity and allocation geometry.
+Native episode and job preparation use the same read-only probes directly.
+The asset implementation still owns capacity reservations and exposes the
+original probe imports. Only the Tig publication feature family needs the
+new dependency on the REEL side.
+
 ### Native music editor composition
 
 The Tig music editor binary selects the existing offline note and
