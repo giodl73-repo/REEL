@@ -8,7 +8,6 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    DecisionRef,
     hash::{canonical_sha256, sha256_path},
     nonempty, source, status_requires_decision,
     time::{AudioTimebase, SampleRange, validate_ordered_nonoverlapping},
@@ -47,14 +46,7 @@ pub struct SourceRef {
     pub sha256: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Review {
-    pub status: String,
-    pub required_roles: Vec<String>,
-    #[serde(default)]
-    pub decision_refs: Vec<DecisionRef>,
-}
+pub use reel_music_contract::review::Review;
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]

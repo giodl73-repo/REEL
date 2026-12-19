@@ -42,14 +42,7 @@ pub struct LanguageAdaptation {
     pub review: repair::Review,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DraftBinding {
-    pub manifest: PathBuf,
-    pub manifest_sha256: String,
-    pub contract_sha256: String,
-    pub draft_id: String,
-}
+pub use reel_music_contract::arrangement_plan::DraftBinding;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

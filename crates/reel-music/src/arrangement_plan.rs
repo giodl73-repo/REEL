@@ -5,18 +5,17 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use serde::{Deserialize, Serialize};
+use reel_music_contract::arrangement_plan::DraftBinding;
+use serde::Serialize;
 
 use crate::{
-    AuthorityRef, DecisionRef,
+    DecisionRef,
     hash::{canonical_sha256, sha256_path},
-    language_adaptation::DraftBinding,
     model::{self, MusicModel, Note},
     model_draft, nonempty, repair, source, status_requires_decision, validate_authority,
     validate_sha256,
 };
 
-pub const SCHEMA: &str = "reel.music-arrangement-plan.v0.1";
 const REQUIRED_ROLES: &[&str] = &[
     "music-reconstruction-engineer",
     "score-arrangement-director",
@@ -25,110 +24,10 @@ const REQUIRED_ROLES: &[&str] = &[
     "rights-provenance-steward",
 ];
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArrangementPlan {
-    pub schema: String,
-    pub arrangement_id: String,
-    pub model_draft: DraftBinding,
-    pub direction: Direction,
-    pub ensemble: Ensemble,
-    pub element_dispositions: Vec<ElementDisposition>,
-    pub part_assignments: Vec<PartAssignment>,
-    pub note_mappings: Vec<NoteMapping>,
-    pub candidate_gate: CandidateGate,
-    pub authority: AuthorityRef,
-    pub review: repair::Review,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Direction {
-    pub label: String,
-    pub objective: String,
-    pub constraints: Vec<String>,
-    pub decision: DecisionRef,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Ensemble {
-    pub maximum_instruments: u16,
-    pub instruments: Vec<Instrument>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Instrument {
-    pub id: String,
-    pub family: String,
-    pub function: String,
-    pub midi_low: u8,
-    pub midi_high: u8,
-    pub maximum_simultaneous_notes: u16,
-    pub techniques: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ElementDisposition {
-    pub model_target_id: String,
-    pub action: TransformAction,
-    pub rationale: String,
-    pub decision: Option<DecisionRef>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum TransformAction {
-    Preserve,
-    Develop,
-    Replace,
-    Omit,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct PartAssignment {
-    pub source_part_id: String,
-    pub action: TransformAction,
-    pub instrument_ids: Vec<String>,
-    pub rationale: String,
-    pub decision: Option<DecisionRef>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct NoteMapping {
-    pub id: String,
-    pub source_note_id: String,
-    pub instrument_id: String,
-    pub action: TransformAction,
-    pub start_tick: u64,
-    pub duration_ticks: u64,
-    pub midi_note: u8,
-    pub velocity: u8,
-    pub rationale: String,
-    pub decision: Option<DecisionRef>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct CandidateGate {
-    pub required_checks: Vec<CandidateCheck>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum CandidateCheck {
-    ExactPlanBinding,
-    ModelInheritance,
-    RangeAndPolyphony,
-    EditableScoreRoundTrip,
-    AudibleComparison,
-    HumanRecognition,
-    HumanSelection,
-}
+pub use reel_music_contract::arrangement_plan::{
+    ArrangementPlan, CandidateCheck, CandidateGate, Direction, ElementDisposition, Ensemble,
+    Instrument, NoteMapping, PartAssignment, SCHEMA, TransformAction,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ValidationReport {
