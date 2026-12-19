@@ -1,5 +1,3 @@
-use serde::Deserialize;
-
 pub mod accounting;
 pub mod admission;
 pub mod artifact_export;
@@ -33,31 +31,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-#[derive(Deserialize, Clone, Default)]
-#[serde(rename_all = "kebab-case")]
-pub enum PathPolicy {
-    /// Compatibility for existing consumers that have not adopted a generic profile.
-    #[default]
-    LegacyCaminos,
-    /// Tier roles and explicit configured roots define placement, independent of drive letters.
-    ConfiguredLocalRoots,
-}
-
-#[derive(Deserialize, Clone, Default)]
-#[serde(deny_unknown_fields)]
-pub struct Config {
-    #[serde(default)]
-    pub path_policy: PathPolicy,
-    pub cache_roots: Vec<PathBuf>,
-    #[serde(default)]
-    pub archive_roots: Vec<PathBuf>,
-    #[serde(default)]
-    pub capacity: admission::Policy,
-    #[serde(default)]
-    pub coordination_root: Option<PathBuf>,
-    #[serde(default)]
-    pub transfer_cache: Option<PathBuf>,
-}
+pub use reel_job_contract::storage::{Config, PathPolicy};
 
 pub fn load(path: &Path) -> Result<Value> {
     let text = fs::read_to_string(path)?;

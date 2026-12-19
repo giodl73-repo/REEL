@@ -1,6 +1,7 @@
 //! Optional Tig protocol adapter over the existing REEL CAS writer/admission.
 //! Publication availability is not retained custody, selection or eviction.
-use reel_assets::{Config, admission};
+use reel_assets::admission;
+use reel_job_contract::storage::Config;
 use serde::{Deserialize, Serialize};
 use std::{
     fs,

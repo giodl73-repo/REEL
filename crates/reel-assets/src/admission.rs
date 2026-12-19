@@ -1,7 +1,6 @@
 //! On-demand capacity reservations over the configured existing caches.
 use crate::{Config, Result, unique};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 use std::{
     fs::{self, File, OpenOptions},
     path::{Path, PathBuf},
@@ -33,39 +32,7 @@ impl std::error::Error for MetadataBusy {
     }
 }
 
-#[derive(Clone, Deserialize, Serialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Policy {
-    pub minimum_free_bytes: u64,
-    pub minimum_free_basis_points: u64,
-    pub max_object_bytes: u64,
-    pub tier_minimum_free_bytes: BTreeMap<PathBuf, u64>,
-}
-impl Default for Policy {
-    fn default() -> Self {
-        Self {
-            minimum_free_bytes: 10 * 1024 * 1024 * 1024,
-            minimum_free_basis_points: 500,
-            max_object_bytes: 8 * 1024 * 1024 * 1024,
-            tier_minimum_free_bytes: BTreeMap::new(),
-        }
-    }
-}
-impl Policy {
-    pub fn validate(&self) -> Result<()> {
-        if self.minimum_free_basis_points > 10_000 || self.max_object_bytes == 0 {
-            return Err("Invalid capacity policy".into());
-        }
-        Ok(())
-    }
-    pub fn fits(&self, free: u64, total: u64, reserved: u64, budget: u64) -> bool {
-        let fraction =
-            (u128::from(total) * u128::from(self.minimum_free_basis_points) / 10_000) as u64;
-        let reserve = self.minimum_free_bytes.max(fraction);
-        free.saturating_sub(reserve).saturating_sub(reserved) >= budget
-            && budget <= self.max_object_bytes
-    }
-}
+pub use reel_job_contract::storage::Policy;
 
 pub fn control(root: &Path, config: &Config) -> Result<PathBuf> {
     let dir = config
@@ -534,7 +501,7 @@ mod tests {
             minimum_free_bytes: 10,
             minimum_free_basis_points: 1000,
             max_object_bytes: 200,
-            tier_minimum_free_bytes: BTreeMap::new(),
+            tier_minimum_free_bytes: std::collections::BTreeMap::new(),
         };
         assert!(p.fits(100, 100, 20, 70));
         assert!(!p.fits(100, 100, 20, 71));

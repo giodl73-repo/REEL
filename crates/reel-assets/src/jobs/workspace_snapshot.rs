@@ -1,30 +1,6 @@
 //! Bounded directory identity snapshots; never payload custody or deletion authority.
 use super::*;
-use serde::{Deserialize, Serialize};
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct WorkspaceEntry {
-    pub identity: String,
-    pub directory: bool,
-    pub bytes: u64,
-    pub modified: String,
-}
-impl WorkspaceEntry {
-    pub fn same_survivor(&self, original: &Self) -> bool {
-        self.identity == original.identity
-            && self.directory == original.directory
-            && (self.directory
-                || (self.bytes == original.bytes && self.modified == original.modified))
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct WorkspaceSnapshot {
-    pub root: WorkspaceEntry,
-    pub entries: BTreeMap<String, WorkspaceEntry>,
-}
+pub use reel_job_contract::workspace::{WorkspaceEntry, WorkspaceSnapshot};
 
 /// Namespace/identity guard for one explicitly named existing scratch directory.
 /// No cache setup, workspace adoption, payload access or removal authority.
@@ -86,18 +62,6 @@ pub fn open_workspace_directory(path: &Path) -> Result<WorkspaceDirectory> {
         _guards: guards,
     })
 }
-impl WorkspaceSnapshot {
-    pub fn is_survivor_of(&self, original: &Self) -> bool {
-        self.root.same_survivor(&original.root)
-            && self.entries.iter().all(|(name, entry)| {
-                original
-                    .entries
-                    .get(name)
-                    .is_some_and(|old| entry.same_survivor(old))
-            })
-    }
-}
-
 #[cfg(windows)]
 fn entry(path: &Path) -> Result<WorkspaceEntry> {
     use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
