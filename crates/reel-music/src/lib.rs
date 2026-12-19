@@ -3,6 +3,7 @@ pub mod arrangement_plan;
 pub mod capture_comparison;
 pub mod comparison;
 pub mod conformance;
+pub mod editor;
 pub mod edl;
 pub mod evidence;
 pub mod export;

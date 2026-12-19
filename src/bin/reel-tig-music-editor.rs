@@ -33,7 +33,10 @@ enum Operation {
 }
 fn main() -> Result<()> {
     let args = Args::parse();
-    let mut editor = Editor::open(Profile::read(&args.profile)?)?;
+    let mut editor = Editor::open_with_operations(
+        Profile::read(&args.profile)?,
+        reel_music::editor::offline_editor_operations(),
+    )?;
     let (operation, key, count) = match args.operation {
         Operation::ExportUnderlay { asset_id, output } => (
             "export-underlay",

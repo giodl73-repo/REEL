@@ -2,6 +2,7 @@
 //! No dependency discovery, musical validation, publication or Git mutation.
 use crate::tig_inputs::{Profile, Source};
 use anyhow::{Result, bail};
+use reel_music_contract::editor::EditorOperations;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
@@ -12,6 +13,8 @@ use std::{
 use tig_assets::{graph::Reference, native::Instance};
 use tig_core::{Digest, Object};
 use tig_store::existing::VerifiedRead;
+
+mod compat;
 
 const LOCK: &str = "reel.tig-music-editor-lock.experimental-1";
 const LINEAGE: &str = "reel.tig-music-note-edit.experimental-1";
@@ -44,9 +47,10 @@ pub(crate) struct Proposal {
 pub struct Editor {
     pub(crate) source: Source,
     cache_roots: Vec<PathBuf>,
+    pub(crate) operations: EditorOperations,
 }
 impl Editor {
-    pub fn open(profile: Profile) -> Result<Self> {
+    pub fn open_with_operations(profile: Profile, operations: EditorOperations) -> Result<Self> {
         let cache_roots = profile
             .byte_source
             .places
@@ -56,6 +60,7 @@ impl Editor {
         Ok(Self {
             source: Source::open(profile)?,
             cache_roots,
+            operations,
         })
     }
     pub(crate) fn capture(&mut self, id: &str) -> Result<Captured> {
@@ -124,7 +129,7 @@ impl Editor {
         self.destination(output)?;
         let captured = self.capture(id)?;
         let lock = serde_json::to_vec(&captured.lock)?;
-        let count = reel_music::note_editor::export_bytes(&captured.raw, output)?;
+        let count = (self.operations.export_notes)(&captured.raw, output)?;
         write(&output.join("source-lock.json"), &lock)?;
         Ok(count)
     }
@@ -152,7 +157,7 @@ impl Editor {
             bail!("model definition does not admit native note authoring");
         }
         let edit = read(edit_path, MODEL_BYTES)?;
-        let (candidate, count) = reel_music::note_editor::propose_bytes(&captured.raw, &edit)?;
+        let (candidate, count) = (self.operations.propose_notes)(&captured.raw, &edit)?;
         self.write_proposal(
             &captured,
             Proposal {

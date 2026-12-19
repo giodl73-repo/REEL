@@ -1,5 +1,6 @@
 //! Shared music model, timing, and score export records for REEL.
 
+pub mod editor;
 pub mod edl;
 pub mod evidence;
 pub mod export;
