@@ -11,9 +11,11 @@ pub mod model;
 pub mod note_editor;
 pub mod review;
 pub mod score_receipt;
+pub mod score_validation;
 pub mod source;
 pub mod time;
 pub mod underlay_editor;
+pub mod validation_input;
 
 use serde::{Deserialize, Serialize};
 

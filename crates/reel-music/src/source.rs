@@ -1,23 +1,35 @@
+use reel_music_contract::validation_input::ValidationInput;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
 use crate::{hash::canonical_sha256, nonempty, validate_authority, validate_sha256};
 
+pub fn load_with_inputs(
+    path: &Path,
+    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+) -> Result<SourceManifest> {
+    load_from(path, inputs)
+}
+
+pub fn validate_with_inputs(
+    path: &Path,
+    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+) -> Result<ValidationReport> {
+    validate_from(path, inputs)
+}
+
 pub use reel_music_contract::source::{
     Egress, Media, NetworkPolicy, RawPcmFormat, SCHEMA, SourceManifest, ValidationReport,
 };
 
 pub fn load(path: &Path) -> Result<SourceManifest> {
-    load_with_inputs(
+    load_from(
         path,
         &mut crate::validation_inputs::ValidationInputs::filesystem(),
     )
 }
-pub fn load_with_inputs(
-    path: &Path,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
-) -> Result<SourceManifest> {
+pub(crate) fn load_from(path: &Path, inputs: &mut dyn ValidationInput) -> Result<SourceManifest> {
     let bytes = inputs
         .read(path)
         .with_context(|| format!("failed to read {}", path.display()))?;
@@ -26,16 +38,16 @@ pub fn load_with_inputs(
 }
 
 pub fn validate(path: &Path) -> Result<ValidationReport> {
-    validate_with_inputs(
+    validate_from(
         path,
         &mut crate::validation_inputs::ValidationInputs::filesystem(),
     )
 }
-pub fn validate_with_inputs(
+pub(crate) fn validate_from(
     path: &Path,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<ValidationReport> {
-    let manifest = load_with_inputs(path, inputs)?;
+    let manifest = load_from(path, inputs)?;
     validate_loaded_with_inputs(path, &manifest, inputs)
 }
 
@@ -49,7 +61,7 @@ pub fn validate_loaded(path: &Path, manifest: &SourceManifest) -> Result<Validat
 fn validate_loaded_with_inputs(
     path: &Path,
     manifest: &SourceManifest,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<ValidationReport> {
     if manifest.schema != SCHEMA {
         bail!("music source schema must be {SCHEMA}");

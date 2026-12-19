@@ -7,12 +7,17 @@ use std::{
 
 use anyhow::{Context, Result, anyhow, bail};
 use reel_hash_kit::canonical_sha256;
-use reel_music::export;
+
 use reel_music_contract::{
     export::ScoreExportPlan,
     model::{LyricLayerKind, MusicModel, PartRole},
+    score_validation::ScoreValidationOperations,
+    validation_input::ValidationInput,
 };
 use tempfile::Builder;
+
+mod compat;
+pub use compat::{check, check_with_inputs, render};
 
 pub use reel_music_contract::score_receipt::{
     ArtifactReceipt, Comparison, ExportReceipt, ExportReport, GuideComparison,
@@ -108,16 +113,22 @@ pub(crate) fn native_note_clock(bytes: &[u8], rate: u32) -> Result<Vec<NativeNot
         .collect()
 }
 
-pub fn render(plan_path: &Path, model_path: &Path, output_dir: &Path) -> Result<ExportReport> {
+pub fn render_with_operations(
+    operations: &ScoreValidationOperations,
+    inputs: &mut dyn ValidationInput,
+    plan_path: &Path,
+    model_path: &Path,
+    output_dir: &Path,
+) -> Result<ExportReport> {
     if output_dir.exists() {
         bail!(
             "score export output directory already exists: {}",
             output_dir.display()
         );
     }
-    export::validate(plan_path, model_path)?;
-    let plan = export::load(plan_path)?;
-    let model = reel_music::model::load(model_path)?;
+    (operations.validate_plan)(plan_path, model_path, inputs)?;
+    let plan = (operations.load_plan)(plan_path, inputs)?;
+    let model = (operations.load_model)(model_path, inputs)?;
     let parent = output_dir.parent().unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(parent)?;
     let temporary = Builder::new()
@@ -151,7 +162,14 @@ pub fn render(plan_path: &Path, model_path: &Path, output_dir: &Path) -> Result<
         )?;
     }
 
-    let receipt = build_receipt(plan_path, model_path, temporary.path(), &plan, &model)?;
+    let receipt = build_receipt_with_inputs(
+        plan_path,
+        model_path,
+        temporary.path(),
+        &plan,
+        &model,
+        inputs,
+    )?;
     let receipt_path = temporary.path().join("receipt.json");
     write_bytes(&receipt_path, &serde_json::to_vec_pretty(&receipt)?)?;
     let temporary_path = temporary.keep();
@@ -162,38 +180,25 @@ pub fn render(plan_path: &Path, model_path: &Path, output_dir: &Path) -> Result<
             temporary_path.display()
         )
     })?;
-    report(output_dir, &receipt)
+    report_with_inputs(output_dir, &receipt, inputs)
 }
 
-pub fn check(
+pub fn check_with_operations(
+    operations: &ScoreValidationOperations,
     receipt_path: &Path,
     plan_path: &Path,
     model_path: &Path,
     output_dir: &Path,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<ExportReport> {
-    check_with_inputs(
-        receipt_path,
-        plan_path,
-        model_path,
-        output_dir,
-        &mut reel_music::validation_inputs::ValidationInputs::filesystem(),
-    )
-}
-pub fn check_with_inputs(
-    receipt_path: &Path,
-    plan_path: &Path,
-    model_path: &Path,
-    output_dir: &Path,
-    inputs: &mut reel_music::validation_inputs::ValidationInputs<'_>,
-) -> Result<ExportReport> {
-    export::validate_with_inputs(plan_path, model_path, inputs)?;
+    (operations.validate_plan)(plan_path, model_path, inputs)?;
     let bytes = inputs
         .read(receipt_path)
         .with_context(|| format!("failed to read {}", receipt_path.display()))?;
     let actual: ExportReceipt = serde_json::from_slice(&bytes)
         .with_context(|| format!("invalid score export receipt: {}", receipt_path.display()))?;
-    let plan = export::load_with_inputs(plan_path, inputs)?;
-    let model = reel_music::model::load_with_inputs(model_path, inputs)?;
+    let plan = (operations.load_plan)(plan_path, inputs)?;
+    let model = (operations.load_model)(model_path, inputs)?;
     let expected =
         build_receipt_with_inputs(plan_path, model_path, output_dir, &plan, &model, inputs)?;
     if actual != expected {
@@ -202,29 +207,13 @@ pub fn check_with_inputs(
     report_with_inputs(output_dir, &actual, inputs)
 }
 
-fn build_receipt(
-    plan_path: &Path,
-    model_path: &Path,
-    output_dir: &Path,
-    plan: &ScoreExportPlan,
-    model: &MusicModel,
-) -> Result<ExportReceipt> {
-    build_receipt_with_inputs(
-        plan_path,
-        model_path,
-        output_dir,
-        plan,
-        model,
-        &mut reel_music::validation_inputs::ValidationInputs::filesystem(),
-    )
-}
 fn build_receipt_with_inputs(
     plan_path: &Path,
     model_path: &Path,
     output_dir: &Path,
     plan: &ScoreExportPlan,
     model: &MusicModel,
-    inputs: &mut reel_music::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<ExportReceipt> {
     let expected = snapshot(model);
     let midi_path = output_dir.join("score.mid");
@@ -397,17 +386,10 @@ fn build_receipt_with_inputs(
     })
 }
 
-fn report(output_dir: &Path, receipt: &ExportReceipt) -> Result<ExportReport> {
-    report_with_inputs(
-        output_dir,
-        receipt,
-        &mut reel_music::validation_inputs::ValidationInputs::filesystem(),
-    )
-}
 fn report_with_inputs(
     output_dir: &Path,
     receipt: &ExportReceipt,
-    inputs: &mut reel_music::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<ExportReport> {
     let receipt_path = output_dir.join("receipt.json");
     Ok(ExportReport {
@@ -2085,7 +2067,7 @@ mod tests {
     #[test]
     fn guide_is_deterministic_and_has_expected_duration() {
         let model = reel_music::model::load(&fixture()).unwrap();
-        let plan = export::build(&fixture()).unwrap();
+        let plan = reel_music::export::build(&fixture()).unwrap();
         let first = write_guide_wav(&model, &plan).unwrap();
         let second = write_guide_wav(&model, &plan).unwrap();
         assert_eq!(sha256_bytes(&first), sha256_bytes(&second));
@@ -2102,7 +2084,7 @@ mod tests {
         let midi = write_midi(&model).unwrap();
         assert!(parse_midi(&midi[..15]).is_err());
 
-        let plan = export::build(&fixture()).unwrap();
+        let plan = reel_music::export::build(&fixture()).unwrap();
         let mut wav = write_guide_wav(&model, &plan).unwrap();
         wav[22..24].copy_from_slice(&0u16.to_le_bytes());
         assert!(inspect_wav(&wav, expected_guide_samples(&model, &plan).unwrap()).is_err());

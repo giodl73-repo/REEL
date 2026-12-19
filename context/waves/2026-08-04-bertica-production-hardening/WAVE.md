@@ -271,3 +271,12 @@ The music contract defines score export receipts and their round-trip reports.
 Arrangement candidate validation consumes those records directly. The score
 renderer retains responsibility for publishing and independently checking
 the score artifacts, and its original public record paths remain available.
+
+### Score validation input and operations
+
+The music contract defines the input provider and the model and export-plan
+operations required by score rendering and verification. The REEL CLI wires
+the filesystem provider at the command boundary. Existing Rust calls retain
+their signatures, including the admitted-input entry point used for spoken
+lessons. Path admission, read budgets, and fallback behavior stay in the
+existing provider. The spoken lesson still uses the concrete music adapter.

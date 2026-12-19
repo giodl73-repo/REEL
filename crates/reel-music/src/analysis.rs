@@ -1,3 +1,4 @@
+use reel_music_contract::validation_input::ValidationInput;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
@@ -15,6 +16,20 @@ use crate::{
     time::{AudioTimebase, SampleRange},
     unique_nonempty, validate_sha256,
 };
+
+pub fn load_with_inputs(
+    path: &Path,
+    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+) -> Result<AnalysisManifest> {
+    load_from(path, inputs)
+}
+
+pub fn validate_with_inputs(
+    path: &Path,
+    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+) -> Result<ValidationReport> {
+    validate_from(path, inputs)
+}
 
 pub const SCHEMA: &str = "reel.music-analysis.v0.1";
 const REQUIRED_ROLES: &[&str] = &[
@@ -182,15 +197,12 @@ pub struct ValidationReport {
 }
 
 pub fn load(path: &Path) -> Result<AnalysisManifest> {
-    load_with_inputs(
+    load_from(
         path,
         &mut crate::validation_inputs::ValidationInputs::filesystem(),
     )
 }
-pub fn load_with_inputs(
-    path: &Path,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
-) -> Result<AnalysisManifest> {
+pub(crate) fn load_from(path: &Path, inputs: &mut dyn ValidationInput) -> Result<AnalysisManifest> {
     let bytes = inputs
         .read(path)
         .with_context(|| format!("failed to read {}", path.display()))?;
@@ -199,22 +211,22 @@ pub fn load_with_inputs(
 }
 
 pub fn validate(path: &Path) -> Result<ValidationReport> {
-    validate_with_inputs(
+    validate_from(
         path,
         &mut crate::validation_inputs::ValidationInputs::filesystem(),
     )
 }
-pub fn validate_with_inputs(
+pub(crate) fn validate_from(
     path: &Path,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<ValidationReport> {
-    let manifest = load_with_inputs(path, inputs)?;
+    let manifest = load_from(path, inputs)?;
     validate_loaded(path, &manifest, inputs)
 }
 pub(crate) fn validate_loaded(
     path: &Path,
     manifest: &AnalysisManifest,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<ValidationReport> {
     if inputs.is_admitted() && !manifest.imports.is_empty() {
         bail!("admitted instrumental score profile does not support semantic imports");
@@ -233,8 +245,8 @@ pub(crate) fn validate_loaded(
     if inputs.sha256(&source_path)? != manifest.source.manifest_sha256.to_lowercase() {
         bail!("source manifest sha256 does not match analysis binding");
     }
-    let source_report = source::validate_with_inputs(&source_path, inputs)?;
-    let source_manifest = source::load_with_inputs(&source_path, inputs)?;
+    let source_report = source::validate_from(&source_path, inputs)?;
+    let source_manifest = source::load_from(&source_path, inputs)?;
     if source_report.contract_sha256 != manifest.source.contract_sha256
         || source_report.decoded_pcm_sha256 != manifest.source.decoded_pcm_sha256
     {
