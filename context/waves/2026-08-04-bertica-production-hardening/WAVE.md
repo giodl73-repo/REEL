@@ -325,3 +325,17 @@ its existing public lock imports. TIG scene, review, and retirement callers
 use the kit directly. The lock filename, contention handling, wait budgets,
 and explicit unlock are preserved. BICK reports nine possible non-root
 production references to reel-assets after this change, down from 13.
+
+### Managed job execution inputs and spoken dispatch
+
+The job contract owns the managed execution context and salvage request.
+The context is generic over the retention provider. The asset runner keeps
+its existing context and salvage imports and exclusively constructs its
+verified retention batches.
+
+The spoken rebuild command supplies the existing registry runner at the CLI
+boundary. Dispatch still validates the approved recipe before invoking it
+and keeps the exact recipe when execution requires reconciliation. The
+original library entry point supplies the registry runner through a
+compatibility module. BICK identifies that module and the CLI entry point.
+Both root manifest findings remain.

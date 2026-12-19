@@ -2,8 +2,9 @@
 //! Generic command results remain unproven, not native producer claims.
 use crate::tig_scene_production::jobs::{Coordination, Identity, fence};
 use anyhow::{Result, bail};
-use reel_assets::jobs::{self, RetainedJob, RetainedObject, RetentionSink, RunContext};
+use reel_assets::jobs::{self, RetainedJob, RetainedObject, RetentionSink};
 use reel_job_contract::{
+    execution::{RunContext, Salvage},
     resource_authority::{ResourceAuthority, ResourceRole},
     storage::Config,
 };
@@ -41,7 +42,7 @@ impl ResourceView for JobContext {
 /// nothing; apply retains a failed-job packet and leaves scratch intact.
 pub fn salvage_unpublished(
     root: &Path,
-    spec: jobs::Salvage<'_>,
+    spec: Salvage<'_>,
     resources: &JobContext,
     journal: &mut SourceJournal,
     profile: &Profile<'_>,
@@ -50,7 +51,7 @@ pub fn salvage_unpublished(
 }
 fn salvage_with_resources(
     root: &Path,
-    spec: jobs::Salvage<'_>,
+    spec: Salvage<'_>,
     resources: &dyn ResourceView,
     journal: &mut SourceJournal,
     profile: &Profile<'_>,
@@ -404,7 +405,7 @@ fn run_inner(
     cell.borrow_mut().check()?;
     let authority = Authority(&cell);
     let mut sink = Sink(&cell);
-    let mut context = RunContext {
+    let mut context: RunContext<'_, dyn RetentionSink> = RunContext {
         config: profile.config,
         authority: &authority,
         retention: &mut sink,

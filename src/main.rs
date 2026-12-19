@@ -754,13 +754,14 @@ fn run_cli() -> Result<()> {
             job_sha256,
             dispatch,
         } => {
-            let result = reel::spoken_programme::workflow::dispatch_rebuild(
+            let result = reel::spoken_programme::workflow::dispatch_rebuild_with_runner(
                 &project,
                 &request,
                 &previous_root,
                 &asset_root,
                 &job_sha256,
                 &dispatch,
+                reel_assets::jobs::run,
             )?;
             println!("{}", serde_json::to_string_pretty(&result)?);
         }

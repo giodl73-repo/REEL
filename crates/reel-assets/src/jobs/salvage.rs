@@ -5,13 +5,6 @@ use crate::Config;
 use flate2::{Compression, write::GzEncoder};
 use std::io::{Cursor, Seek, SeekFrom};
 
-pub struct Salvage<'a> {
-    pub workspace: &'a Path,
-    pub request_sha256: &'a str,
-    pub max_workspace_bytes: u64,
-    pub apply: bool,
-}
-
 fn guard(path: &Path) -> Result<File> {
     let metadata = fs::symlink_metadata(path)?;
     if !metadata.is_file() || lifecycle::is_reparse(&metadata) {

@@ -335,7 +335,7 @@ fn run(path: &Path, apply: bool) -> Result<Value> {
     let mut journal = SourceJournal::open(&a.journal_root, &a.journal_minimum)?;
     let result = salvage_with_resources(
         &a.artifact_root,
-        jobs::Salvage {
+        Salvage {
             workspace: &a.workspace,
             request_sha256: a.request.sha256.as_str(),
             max_workspace_bytes: a.max_workspace_bytes,
