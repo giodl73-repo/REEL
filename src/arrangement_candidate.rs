@@ -12,10 +12,11 @@ use reel_music_contract::{
     arrangement_validation::ArrangementValidationOperations,
     model::{MusicModel, PartRole},
     review::{ListeningGate, ListeningStatus, Review, SelectionGate, SelectionStatus},
+    score_receipt::{ArtifactReceipt, ExportReceipt},
 };
 use serde::{Deserialize, Serialize};
 
-use crate::music_score::{self, ExportReceipt};
+use crate::music_score;
 
 mod compat;
 pub use compat::validate;
@@ -457,10 +458,7 @@ fn validate_score_export(
     Ok((report.receipt_sha256, receipt))
 }
 
-fn validate_creation(
-    creation: &CreationProvenance,
-    guide: &music_score::ArtifactReceipt,
-) -> Result<()> {
+fn validate_creation(creation: &CreationProvenance, guide: &ArtifactReceipt) -> Result<()> {
     nonempty("creation.adapter_id", &creation.adapter_id)?;
     nonempty("creation.adapter_version", &creation.adapter_version)?;
     if creation.adapter_id != guide.adapter || creation.adapter_version != guide.adapter_version {

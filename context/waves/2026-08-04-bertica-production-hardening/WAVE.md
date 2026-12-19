@@ -264,3 +264,10 @@ The CLI supplies arrangement, model, and export-plan validation operations
 from reel-music. The candidate validator still checks exact file bindings,
 model inheritance, score round trips, and human review. The existing Rust
 entry point supplies the same filesystem operations.
+
+### Score export receipt contract
+
+The music contract defines score export receipts and their round-trip reports.
+Arrangement candidate validation consumes those records directly. The score
+renderer retains responsibility for publishing and independently checking
+the score artifacts, and its original public record paths remain available.
