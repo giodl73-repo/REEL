@@ -1,6 +1,7 @@
 //! Shared music model, timing, and score export records for REEL.
 
 pub mod arrangement_plan;
+pub mod arrangement_validation;
 pub mod editor;
 pub mod edl;
 pub mod evidence;

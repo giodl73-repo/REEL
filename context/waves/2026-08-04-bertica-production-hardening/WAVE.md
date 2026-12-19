@@ -257,3 +257,10 @@ repair and arrangement candidates. Existing paths under reel-music
 re-export the same types. Arrangement candidate validation reads these
 records through the contract and still calls reel-music to validate files
 and their evidence bindings.
+
+### Arrangement candidate validation composition
+
+The CLI supplies arrangement, model, and export-plan validation operations
+from reel-music. The candidate validator still checks exact file bindings,
+model inheritance, score round trips, and human review. The existing Rust
+entry point supplies the same filesystem operations.

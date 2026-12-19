@@ -1599,7 +1599,9 @@ fn run_cli() -> Result<()> {
             print_report(&report, output)?;
         }
         Command::MusicArrangementCandidateCheck { candidate, output } => {
-            let report = reel::arrangement_candidate::validate(&candidate)?;
+            let operations = reel_music::arrangement_validation::filesystem_operations();
+            let report =
+                reel::arrangement_candidate::validate_with_operations(&operations, &candidate)?;
             print_report(&report, output)?;
         }
         #[cfg(feature = "tig-publication")]

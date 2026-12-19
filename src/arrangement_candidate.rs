@@ -6,16 +6,19 @@ use std::{
 
 use anyhow::{Context, Result, anyhow, bail};
 use reel_hash_kit::{canonical_sha256, sha256_path};
-use reel_music::{arrangement_plan, model, model_draft};
 use reel_music_contract::{
     AuthorityRef, DecisionRef,
     arrangement_plan::{ArrangementPlan, TransformAction},
+    arrangement_validation::ArrangementValidationOperations,
     model::{MusicModel, PartRole},
     review::{ListeningGate, ListeningStatus, Review, SelectionGate, SelectionStatus},
 };
 use serde::{Deserialize, Serialize};
 
 use crate::music_score::{self, ExportReceipt};
+
+mod compat;
+pub use compat::validate;
 
 pub const SCHEMA: &str = "reel.music-arrangement-candidate.v0.1";
 const REQUIRED_ROLES: &[&str] = &[
@@ -172,7 +175,10 @@ pub fn load(path: &Path) -> Result<ArrangementCandidate> {
     })
 }
 
-pub fn validate(path: &Path) -> Result<ValidationReport> {
+pub fn validate_with_operations(
+    operations: &ArrangementValidationOperations,
+    path: &Path,
+) -> Result<ValidationReport> {
     let manifest = load(path)?;
     if manifest.schema != SCHEMA {
         bail!("music arrangement candidate schema must be {SCHEMA}");
@@ -191,13 +197,13 @@ pub fn validate(path: &Path) -> Result<ValidationReport> {
         "arrangement.arrangement_id",
         &manifest.arrangement.arrangement_id,
     )?;
-    let arrangement_report = arrangement_plan::validate(&arrangement_path)?;
+    let arrangement_report = (operations.validate_plan)(&arrangement_path)?;
     if arrangement_report.contract_sha256 != manifest.arrangement.contract_sha256.to_lowercase()
         || arrangement_report.arrangement_id != manifest.arrangement.arrangement_id
     {
         bail!("arrangement plan contract or identity does not match candidate binding");
     }
-    let arrangement = arrangement_plan::load(&arrangement_path)?;
+    let arrangement = (operations.load_plan)(&arrangement_path)?;
 
     let model_path = resolve(path, &manifest.arranged_model.manifest);
     validate_binding_hashes(
@@ -207,17 +213,19 @@ pub fn validate(path: &Path) -> Result<ValidationReport> {
         &manifest.arranged_model.contract_sha256,
     )?;
     nonempty("arranged_model.model_id", &manifest.arranged_model.model_id)?;
-    let model_report = model::validate(&model_path)?;
+    let model_report = (operations.validate_model)(&model_path)?;
     if model_report.contract_sha256 != manifest.arranged_model.contract_sha256.to_lowercase()
         || model_report.model_id != manifest.arranged_model.model_id
     {
         bail!("arranged model contract or identity does not match candidate binding");
     }
-    let arranged_model = model::load(&model_path)?;
-    let source_model = load_source_model(&arrangement_path, &arrangement)?;
+    let arranged_model = (operations.load_model)(&model_path)?;
+    let draft_path = resolve(&arrangement_path, &arrangement.model_draft.manifest);
+    let source_model = (operations.load_draft_source_model)(&draft_path)?;
     validate_model_inheritance(&arrangement, &source_model, &arranged_model)?;
 
     let (score_receipt_sha256, score_receipt) = validate_score_export(
+        operations,
         path,
         &manifest.score_export,
         &model_path,
@@ -276,12 +284,6 @@ pub fn validate(path: &Path) -> Result<ValidationReport> {
         shareable: false,
         verified: true,
     })
-}
-
-fn load_source_model(path: &Path, arrangement: &ArrangementPlan) -> Result<MusicModel> {
-    let draft_path = resolve(path, &arrangement.model_draft.manifest);
-    let draft = model_draft::load(&draft_path)?;
-    model::load(&resolve(&draft_path, &draft.model.manifest))
 }
 
 fn validate_model_inheritance(
@@ -418,6 +420,7 @@ fn validate_model_inheritance(
 }
 
 fn validate_score_export(
+    operations: &ArrangementValidationOperations,
     manifest_path: &Path,
     binding: &ScoreExportBinding,
     model_path: &Path,
@@ -437,7 +440,7 @@ fn validate_score_export(
     {
         bail!("score export plan or receipt sha256 does not match candidate binding");
     }
-    let plan = reel_music::export::load(&plan_path)?;
+    let plan = (operations.load_export_plan)(&plan_path)?;
     if canonical_sha256(&plan)? != binding.plan_contract_sha256.to_lowercase()
         || plan.model_contract_sha256 != model_contract_sha256
     {
