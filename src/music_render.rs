@@ -1,13 +1,19 @@
 use std::{fs, path::Path};
 
 use anyhow::{Context, Result, bail};
-use reel_music::{edl, evidence};
-use reel_music_contract::{edl::EditDecisionList, evidence::WriteReport, source::RawPcmFormat};
+use reel_music_contract::{
+    edl::EditDecisionList, evidence::WriteReport, ffmpeg_repair::RepairOperations,
+    source::RawPcmFormat,
+};
 use tempfile::NamedTempFile;
 
 use crate::adapters::ffmpeg::FfmpegAdapter;
 
-pub fn render(
+mod compat;
+pub use compat::{check, render};
+
+pub fn render_with_operations(
+    operations: &RepairOperations,
     edl_path: &Path,
     repair_path: &Path,
     output_pcm: &Path,
@@ -25,8 +31,7 @@ pub fn render(
             evidence_path.display()
         );
     }
-    edl::validate(edl_path, repair_path)?;
-    let decisions = edl::load(edl_path)?;
+    let decisions = (operations.load_validated_edl)(edl_path, repair_path)?;
     let output_parent = output_pcm.parent().unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(output_parent)?;
     let output_parent = fs::canonicalize(output_parent)?;
@@ -44,27 +49,28 @@ pub fn render(
         let _ = fs::remove_file(&temporary_output);
     }
     let adapter_version = result?;
-    let report = evidence::analyze(
+    let written = (operations.write_candidate_evidence)(
+        evidence_path,
         edl_path,
         repair_path,
         &published_output,
-        "ffmpeg",
         &adapter_version,
     )?;
-    let written = evidence::write(evidence_path, &report)?;
     if !written.passed {
         bail!("music repair evidence failed; candidate and evidence were retained for review");
     }
     Ok(written)
 }
 
-pub fn check(
+pub fn check_with_operations(
+    operations: &RepairOperations,
     evidence_path: &Path,
     edl_path: &Path,
     repair_path: &Path,
     candidate_pcm: &Path,
 ) -> Result<WriteReport> {
-    let report = evidence::check(evidence_path, edl_path, repair_path, candidate_pcm)?;
+    let report =
+        (operations.check_candidate_evidence)(evidence_path, edl_path, repair_path, candidate_pcm)?;
     if !report.passed {
         bail!("music repair evidence records a failed candidate");
     }
@@ -155,8 +161,8 @@ fn pcm_names(format: RawPcmFormat) -> (&'static str, &'static str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use reel_music::{
-        edl::{EvidencePolicy, KeepSegment},
+    use reel_music_contract::{
+        edl::{self, EvidencePolicy, KeepSegment},
         time::{AudioTimebase, SampleRange},
     };
     use std::path::PathBuf;

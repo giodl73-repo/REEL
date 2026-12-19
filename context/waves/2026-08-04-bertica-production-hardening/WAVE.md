@@ -241,3 +241,10 @@ The Tig music editor binary selects the existing offline note and
 underlay operations through the music contract. The host still owns
 capture, source locks, and proposal envelopes. Existing Rust callers
 can use the same default through Editor::open.
+
+### FFmpeg music repair composition
+
+The CLI supplies the music repair operations that validate and load an edit
+decision list, write candidate evidence, and check retained evidence. The
+renderer still owns FFmpeg execution and publication of rendered PCM.
+Existing Rust entry points use the same filesystem adapter.
