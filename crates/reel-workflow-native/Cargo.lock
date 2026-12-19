@@ -998,6 +998,7 @@ dependencies = [
  "getrandom 0.3.4",
  "reel-assembly",
  "reel-job-contract",
+ "reel-volume-kit",
  "schemars",
  "serde",
  "serde_json",
@@ -1051,6 +1052,13 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "reel-volume-kit"
+version = "0.1.0"
+dependencies = [
+ "windows-sys",
 ]
 
 [[package]]
