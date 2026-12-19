@@ -280,3 +280,11 @@ the filesystem provider at the command boundary. Existing Rust calls retain
 their signatures, including the admitted-input entry point used for spoken
 lessons. Path admission, read budgets, and fallback behavior stay in the
 existing provider. The spoken lesson still uses the concrete music adapter.
+
+### Spoken lesson score input composition
+
+Lesson preparation accepts the score-validation operations and an admitted
+input provider. The existing Rust entry point still constructs the bounded
+provider from reel-music. The lesson records successful capture names and
+checks that they match the declared namespace. Music-side validation and
+score round trips share the same operation-local input snapshots.
