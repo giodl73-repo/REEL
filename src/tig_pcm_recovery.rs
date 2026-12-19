@@ -45,7 +45,7 @@ struct Profile {
 struct Publication {
     artifact_root: PathBuf,
     namespace: Key,
-    storage: reel_assets::Config,
+    storage: reel_job_contract::storage::Config,
     destination: PathBuf,
     reader_limits: existing::Limits,
     protection: existing::RequiredProtection,

@@ -32,7 +32,7 @@ struct Capture {
     metadata_root: PathBuf,
     metadata_minimum: Checkpoint,
     metadata_cache: PathBuf,
-    cache: reel_assets::Config,
+    cache: reel_job_contract::storage::Config,
 }
 fn execute(path: &Path, output: &Path, stage: &mut &'static str) -> Result<Value> {
     let (_profile_guard, raw) = read(path, 128 * 1024)?;
