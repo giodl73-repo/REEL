@@ -1,6 +1,5 @@
 //! Explicit metadata preparation, never source adoption or execution admission.
 use super::*;
-use reel_assets::admission;
 
 pub(super) fn report_parent<'a>(p: &Profile, output: &'a Path) -> Result<&'a Path> {
     if !output.is_absolute() || output.file_name().is_none() || output.symlink_metadata().is_ok() {
@@ -44,7 +43,7 @@ pub(super) fn report_parent<'a>(p: &Profile, output: &'a Path) -> Result<&'a Pat
         }
     }
     let volume = |path: &Path| {
-        admission::volume_id(path)
+        reel_volume_kit::volume_id(path)
             .map_err(|_| anyhow::anyhow!("episode preparation volume unavailable"))
     };
     if volume(parent)? != volume(&p.preparation_cache)? {

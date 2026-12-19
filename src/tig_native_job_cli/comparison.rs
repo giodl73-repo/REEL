@@ -1,7 +1,6 @@
 //! Explicit retained-byte verification. Claims remain unsigned correspondence.
 use super::*;
 use crate::{media_parity, scene_delivery};
-use reel_assets::admission;
 use tig_assets::graph::recipe::produced::Claim;
 use tig_store::existing::{
     ByteSource, Profile as ByteProfile, ReadCache, RequiredProtection, VerifiedRead,
@@ -107,7 +106,7 @@ fn compare(profile: &Path, output: &Path, stage: &mut &'static str, mode: Mode) 
         .ok_or_else(|| anyhow::anyhow!("report parent required"))?;
     directory(parent)?;
     let volume = |p: &Path| {
-        admission::volume_id(p).map_err(|_| anyhow::anyhow!("comparison volume unavailable"))
+        reel_volume_kit::volume_id(p).map_err(|_| anyhow::anyhow!("comparison volume unavailable"))
     };
     if volume(parent)? != volume(&profile.preparation_cache)? {
         bail!("report volume differs");

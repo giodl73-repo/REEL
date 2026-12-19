@@ -33,7 +33,7 @@ fn peak(unit: u64, passes: u64) -> Result<u64> {
         .ok_or_else(|| anyhow::anyhow!("preparation allocation allowance overflow"))
 }
 pub(crate) fn metadata_allowance(root: &Path, database_bytes: u64, bootstrap: u64) -> Result<u64> {
-    let unit = admission::allocation_unit(root)
+    let unit = reel_volume_kit::allocation_unit(root)
         .map_err(|_| anyhow::anyhow!("metadata allocation geometry unavailable"))?;
     unit.checked_mul(16)
         .and_then(|margin| database_bytes.checked_mul(2)?.checked_add(margin))
@@ -54,7 +54,7 @@ pub(super) fn worker_allowance(profile: &Profile) -> Result<u64> {
         .iter()
         .map(|root| {
             peak(
-                admission::allocation_unit(root)
+                reel_volume_kit::allocation_unit(root)
                     .map_err(|e| anyhow::anyhow!("preparation geometry unavailable: {e}"))?,
                 3,
             )
@@ -96,7 +96,7 @@ impl Preparation {
             bail!("preparation cache must be an explicitly configured active root");
         }
         let bytes = peak(
-            admission::allocation_unit(root)
+            reel_volume_kit::allocation_unit(root)
                 .map_err(|e| anyhow::anyhow!("preparation geometry unavailable: {e}"))?,
             passes,
         )?;
@@ -111,7 +111,7 @@ impl Preparation {
         prefix: &str,
     ) -> Result<Self> {
         let volume = |path: &Path| {
-            admission::volume_id(path)
+            reel_volume_kit::volume_id(path)
                 .map_err(|_| anyhow::anyhow!("owned directory volume unavailable"))
         };
         if !parent.is_absolute()
@@ -159,7 +159,7 @@ pub(super) fn report(profile: &Profile) -> Result<Value> {
     let worker = worker_allowance(profile)?;
     let coordinator = if profile.worker.context_mode == ContextMode::Compiled {
         peak(
-            admission::allocation_unit(Preparation::cache(profile)?)
+            reel_volume_kit::allocation_unit(Preparation::cache(profile)?)
                 .map_err(|e| anyhow::anyhow!("preparation geometry unavailable: {e}"))?,
             2,
         )?

@@ -34,7 +34,7 @@ fn directory(path: &Path) -> Result<()> {
     Ok(())
 }
 fn volume(path: &Path) -> Result<String> {
-    admission::volume_id(path).map_err(|_| anyhow::anyhow!("setup volume unavailable"))
+    reel_volume_kit::volume_id(path).map_err(|_| anyhow::anyhow!("setup volume unavailable"))
 }
 fn inspect(bindings: &Bindings) -> Result<Value> {
     if bindings.schema != BINDINGS {
