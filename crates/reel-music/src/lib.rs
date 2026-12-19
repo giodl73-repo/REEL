@@ -25,6 +25,7 @@ pub mod repair;
 pub mod repair_candidate;
 pub mod repair_intent;
 pub mod repair_render;
+pub mod score_validation;
 pub mod semantic_import;
 pub mod source;
 pub mod time;

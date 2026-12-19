@@ -1651,7 +1651,13 @@ fn run_cli() -> Result<()> {
             output_dir,
             output,
         } => {
-            let report = reel::music_score::render(&plan, &model, &output_dir)?;
+            let report = reel::music_score::render_with_operations(
+                &reel_music::score_validation::operations(),
+                &mut reel_music::validation_inputs::ValidationInputs::filesystem(),
+                &plan,
+                &model,
+                &output_dir,
+            )?;
             print_report(&report, output)?;
         }
         Command::MusicScoreExportCheck {
@@ -1661,7 +1667,14 @@ fn run_cli() -> Result<()> {
             output_dir,
             output,
         } => {
-            let report = reel::music_score::check(&receipt, &plan, &model, &output_dir)?;
+            let report = reel::music_score::check_with_operations(
+                &reel_music::score_validation::operations(),
+                &receipt,
+                &plan,
+                &model,
+                &output_dir,
+                &mut reel_music::validation_inputs::ValidationInputs::filesystem(),
+            )?;
             print_report(&report, output)?;
         }
         Command::SongValidate { manifest, output } => {

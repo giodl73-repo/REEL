@@ -1,3 +1,4 @@
+use reel_music_contract::validation_input::ValidationInput;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -13,6 +14,20 @@ use crate::{
     validate_sha256,
 };
 
+pub fn load_with_inputs(
+    path: &Path,
+    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+) -> Result<MusicModel> {
+    load_from(path, inputs)
+}
+
+pub fn validate_with_inputs(
+    path: &Path,
+    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+) -> Result<ValidationReport> {
+    validate_from(path, inputs)
+}
+
 pub use reel_music_contract::model::*;
 
 const REQUIRED_ROLES: &[&str] = &[
@@ -24,15 +39,12 @@ const REQUIRED_ROLES: &[&str] = &[
 ];
 
 pub fn load(path: &Path) -> Result<MusicModel> {
-    load_with_inputs(
+    load_from(
         path,
         &mut crate::validation_inputs::ValidationInputs::filesystem(),
     )
 }
-pub fn load_with_inputs(
-    path: &Path,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
-) -> Result<MusicModel> {
+pub fn load_from(path: &Path, inputs: &mut dyn ValidationInput) -> Result<MusicModel> {
     let bytes = inputs
         .read(path)
         .with_context(|| format!("failed to read {}", path.display()))?;
@@ -41,22 +53,22 @@ pub fn load_with_inputs(
 }
 
 pub fn validate(path: &Path) -> Result<ValidationReport> {
-    validate_with_inputs(
+    validate_from(
         path,
         &mut crate::validation_inputs::ValidationInputs::filesystem(),
     )
 }
-pub fn validate_with_inputs(
+pub(crate) fn validate_from(
     path: &Path,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<ValidationReport> {
-    let model = load_with_inputs(path, inputs)?;
+    let model = load_from(path, inputs)?;
     validate_loaded(path, &model, inputs)
 }
 fn validate_loaded(
     path: &Path,
     model: &MusicModel,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<ValidationReport> {
     if inputs.is_admitted()
         && (!model.lyric_layers.is_empty()
@@ -75,8 +87,8 @@ fn validate_loaded(
     }
     model.musical_timebase.validate()?;
     let source_path = validate_source_binding(path, &model.source, inputs)?;
-    let source_report = source::validate_with_inputs(&source_path, inputs)?;
-    let source_manifest = source::load_with_inputs(&source_path, inputs)?;
+    let source_report = source::validate_from(&source_path, inputs)?;
+    let source_manifest = source::load_from(&source_path, inputs)?;
     if model.musical_timebase != source_manifest.musical_timebase {
         bail!("model musical_timebase must match the immutable source timebase");
     }
@@ -347,7 +359,7 @@ fn validate_instrumental_score(model: &MusicModel) -> Result<()> {
 fn validate_source_binding(
     path: &Path,
     binding: &SourceBinding,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<PathBuf> {
     validate_sha256("source.manifest_sha256", &binding.manifest_sha256)?;
     validate_sha256("source.contract_sha256", &binding.contract_sha256)?;
@@ -356,7 +368,7 @@ fn validate_source_binding(
     if inputs.sha256(&source_path)? != binding.manifest_sha256.to_lowercase() {
         bail!("source manifest sha256 does not match model binding");
     }
-    let report = source::validate_with_inputs(&source_path, inputs)?;
+    let report = source::validate_from(&source_path, inputs)?;
     if report.contract_sha256 != binding.contract_sha256
         || report.decoded_pcm_sha256 != binding.decoded_pcm_sha256
     {
@@ -369,7 +381,7 @@ fn validate_analysis_bindings(
     path: &Path,
     model: &MusicModel,
     source_contract_sha256: &str,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<BTreeMap<String, BTreeSet<String>>> {
     if model.analyses.is_empty() {
         bail!("analyses must not be empty");
@@ -383,8 +395,8 @@ fn validate_analysis_bindings(
         if inputs.sha256(&analysis_path)? != binding.manifest_sha256.to_lowercase() {
             bail!("analysis {} manifest sha256 is stale", binding.analysis_id);
         }
-        let report = analysis::validate_with_inputs(&analysis_path, inputs)?;
-        let manifest = analysis::load_with_inputs(&analysis_path, inputs)?;
+        let report = analysis::validate_from(&analysis_path, inputs)?;
+        let manifest = analysis::load_from(&analysis_path, inputs)?;
         if report.analysis_id != binding.analysis_id
             || report.contract_sha256 != binding.contract_sha256
             || report.source_contract_sha256 != source_contract_sha256

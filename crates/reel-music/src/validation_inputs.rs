@@ -86,3 +86,21 @@ impl<'a> ValidationInputs<'a> {
         }
     }
 }
+
+impl reel_music_contract::validation_input::ValidationInput for ValidationInputs<'_> {
+    fn is_admitted(&self) -> bool {
+        ValidationInputs::is_admitted(self)
+    }
+
+    fn read(&mut self, path: &Path) -> Result<Vec<u8>> {
+        ValidationInputs::read(self, path)
+    }
+
+    fn sha256(&mut self, path: &Path) -> Result<String> {
+        ValidationInputs::sha256(self, path)
+    }
+
+    fn len(&mut self, path: &Path) -> Result<u64> {
+        ValidationInputs::len(self, path)
+    }
+}

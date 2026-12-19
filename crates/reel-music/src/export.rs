@@ -1,3 +1,4 @@
+use reel_music_contract::validation_input::ValidationInput;
 use std::{collections::BTreeMap, fs, io::Write, path::Path};
 
 use anyhow::{Context, Result, bail};
@@ -5,20 +6,42 @@ use tempfile::NamedTempFile;
 
 use crate::{hash::canonical_sha256, model};
 
-pub use reel_music_contract::export::*;
-
-pub fn build(model_path: &Path) -> Result<ScoreExportPlan> {
-    build_with_inputs(
-        model_path,
-        &mut crate::validation_inputs::ValidationInputs::filesystem(),
-    )
-}
 pub fn build_with_inputs(
     model_path: &Path,
     inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
 ) -> Result<ScoreExportPlan> {
-    let report = model::validate_with_inputs(model_path, inputs)?;
-    let music = model::load_with_inputs(model_path, inputs)?;
+    build_from(model_path, inputs)
+}
+
+pub fn load_with_inputs(
+    path: &Path,
+    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+) -> Result<ScoreExportPlan> {
+    load_from(path, inputs)
+}
+
+pub fn validate_with_inputs(
+    plan_path: &Path,
+    model_path: &Path,
+    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+) -> Result<PlanReport> {
+    validate_from(plan_path, model_path, inputs)
+}
+
+pub use reel_music_contract::export::*;
+
+pub fn build(model_path: &Path) -> Result<ScoreExportPlan> {
+    build_from(
+        model_path,
+        &mut crate::validation_inputs::ValidationInputs::filesystem(),
+    )
+}
+pub(crate) fn build_from(
+    model_path: &Path,
+    inputs: &mut dyn ValidationInput,
+) -> Result<ScoreExportPlan> {
+    let report = model::validate_from(model_path, inputs)?;
+    let music = model::load_from(model_path, inputs)?;
     if music.musical_timebase.pulses_per_quarter > u16::MAX as u32 {
         bail!("MIDI export requires pulses_per_quarter <= 65535");
     }
@@ -160,15 +183,12 @@ pub fn write(model_path: &Path, output: &Path) -> Result<PlanReport> {
 }
 
 pub fn load(path: &Path) -> Result<ScoreExportPlan> {
-    load_with_inputs(
+    load_from(
         path,
         &mut crate::validation_inputs::ValidationInputs::filesystem(),
     )
 }
-pub fn load_with_inputs(
-    path: &Path,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
-) -> Result<ScoreExportPlan> {
+pub fn load_from(path: &Path, inputs: &mut dyn ValidationInput) -> Result<ScoreExportPlan> {
     let bytes = inputs
         .read(path)
         .with_context(|| format!("failed to read {}", path.display()))?;
@@ -177,19 +197,19 @@ pub fn load_with_inputs(
 }
 
 pub fn validate(plan_path: &Path, model_path: &Path) -> Result<PlanReport> {
-    validate_with_inputs(
+    validate_from(
         plan_path,
         model_path,
         &mut crate::validation_inputs::ValidationInputs::filesystem(),
     )
 }
-pub fn validate_with_inputs(
+pub fn validate_from(
     plan_path: &Path,
     model_path: &Path,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<PlanReport> {
-    let actual = load_with_inputs(plan_path, inputs)?;
-    let expected = build_with_inputs(model_path, inputs)?;
+    let actual = load_from(plan_path, inputs)?;
+    let expected = build_from(model_path, inputs)?;
     if actual != expected {
         bail!("score export plan does not match the current validated music model");
     }
@@ -206,7 +226,7 @@ fn report(path: &Path, plan: &ScoreExportPlan) -> Result<PlanReport> {
 fn report_with_inputs(
     path: &Path,
     plan: &ScoreExportPlan,
-    inputs: &mut crate::validation_inputs::ValidationInputs<'_>,
+    inputs: &mut dyn ValidationInput,
 ) -> Result<PlanReport> {
     Ok(PlanReport {
         schema: SCHEMA.into(),
