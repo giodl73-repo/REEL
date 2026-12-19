@@ -10,6 +10,7 @@ pub mod ffmpeg_repair;
 pub mod model;
 pub mod note_editor;
 pub mod review;
+pub mod score_receipt;
 pub mod source;
 pub mod time;
 pub mod underlay_editor;
