@@ -121,3 +121,27 @@ pub struct DraftBinding {
     pub contract_sha256: String,
     pub draft_id: String,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ValidationReport {
+    pub schema: String,
+    pub arrangement_id: String,
+    pub manifest_sha256: String,
+    pub contract_sha256: String,
+    pub model_contract_sha256: String,
+    pub model_targets: usize,
+    pub preserved_targets: usize,
+    pub developed_targets: usize,
+    pub replaced_targets: usize,
+    pub omitted_targets: usize,
+    pub source_parts: usize,
+    pub instruments: usize,
+    pub mapped_notes: usize,
+    pub candidate_checks: usize,
+    pub complete_element_coverage: bool,
+    pub complete_part_coverage: bool,
+    pub playable_ranges: bool,
+    pub polyphony_within_limits: bool,
+    pub shareable: bool,
+    pub verified: bool,
+}

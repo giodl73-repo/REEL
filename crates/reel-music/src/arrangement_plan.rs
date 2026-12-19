@@ -6,7 +6,6 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use reel_music_contract::arrangement_plan::DraftBinding;
-use serde::Serialize;
 
 use crate::{
     DecisionRef,
@@ -26,32 +25,8 @@ const REQUIRED_ROLES: &[&str] = &[
 
 pub use reel_music_contract::arrangement_plan::{
     ArrangementPlan, CandidateCheck, CandidateGate, Direction, ElementDisposition, Ensemble,
-    Instrument, NoteMapping, PartAssignment, SCHEMA, TransformAction,
+    Instrument, NoteMapping, PartAssignment, SCHEMA, TransformAction, ValidationReport,
 };
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct ValidationReport {
-    pub schema: String,
-    pub arrangement_id: String,
-    pub manifest_sha256: String,
-    pub contract_sha256: String,
-    pub model_contract_sha256: String,
-    pub model_targets: usize,
-    pub preserved_targets: usize,
-    pub developed_targets: usize,
-    pub replaced_targets: usize,
-    pub omitted_targets: usize,
-    pub source_parts: usize,
-    pub instruments: usize,
-    pub mapped_notes: usize,
-    pub candidate_checks: usize,
-    pub complete_element_coverage: bool,
-    pub complete_part_coverage: bool,
-    pub playable_ranges: bool,
-    pub polyphony_within_limits: bool,
-    pub shareable: bool,
-    pub verified: bool,
-}
 
 pub fn load(path: &Path) -> Result<ArrangementPlan> {
     let bytes = fs::read(path).with_context(|| format!("failed to read {}", path.display()))?;
