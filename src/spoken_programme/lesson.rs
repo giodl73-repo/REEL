@@ -5,8 +5,12 @@ use crate::{
     scene_delivery::{FileRef, InputFiles},
 };
 use anyhow::{Context, Result, ensure};
-use reel_music::{model, validation_inputs::ValidationInputs};
-use reel_music_contract::{model::MusicModel, time::RoundingMode};
+use reel_music_contract::{
+    model::{MusicModel, PartRole},
+    score_validation::ScoreValidationOperations,
+    time::RoundingMode,
+    validation_input::ValidationInput,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -120,7 +124,7 @@ fn profile(model: &MusicModel, request: &Request) -> Result<()> {
         model.parts.len() == 1
             && !model.parts[0].notes.is_empty()
             && model.parts[0].notes.len() <= 32
-            && !matches!(model.parts[0].role, model::PartRole::Vocal)
+            && !matches!(model.parts[0].role, PartRole::Vocal)
             && model.parts[0]
                 .notes
                 .iter()
@@ -154,7 +158,20 @@ fn profile(model: &MusicModel, request: &Request) -> Result<()> {
     );
     Ok(())
 }
-fn derive(request: &Request, inputs: Inputs<'_>, deadline: Instant) -> Result<Vec<u8>> {
+mod compat;
+pub use compat::prepare;
+
+pub type CaptureScoreBytes<'a> = dyn FnMut(&Path) -> Result<Vec<u8>> + 'a;
+pub type AdmitScoreInputs =
+    for<'a> fn(&'a mut CaptureScoreBytes<'a>) -> Box<dyn ValidationInput + 'a>;
+
+fn derive(
+    request: &Request,
+    inputs: Inputs<'_>,
+    deadline: Instant,
+    operations: &ScoreValidationOperations,
+    admit_score_inputs: AdmitScoreInputs,
+) -> Result<Vec<u8>> {
     let tick = || -> Result<()> {
         ensure!(Instant::now() < deadline, "lesson deadline elapsed");
         Ok(())
@@ -195,17 +212,24 @@ fn derive(request: &Request, inputs: Inputs<'_>, deadline: Instant) -> Result<Ve
             .is_some_and(|p| p.bytes <= 256 * 1024),
         "lesson model absent or oversized"
     );
+    let mut used_names = BTreeSet::new();
     let mut capture = |path: &Path| -> Result<Vec<u8>> {
         tick()?;
-        read(
+        let bytes = read(
             inputs.assets,
             files.get(path).context("lesson undeclared score input")?,
             1024 * 1024,
-        )
+        )?;
+        used_names.insert(path.to_path_buf());
+        Ok(bytes)
     };
-    let mut score_inputs = ValidationInputs::admitted(&mut capture);
-    let checked = model::validate_with_inputs(&request.model, &mut score_inputs)?;
-    let model = model::load_with_inputs(&request.model, &mut score_inputs)?;
+    let mut score_inputs = admit_score_inputs(&mut capture);
+    ensure!(
+        score_inputs.is_admitted(),
+        "lesson score inputs must be admitted"
+    );
+    let checked = (operations.validate_model)(&request.model, score_inputs.as_mut())?;
+    let model = (operations.load_model)(&request.model, score_inputs.as_mut())?;
     ensure!(
         checked.contract_sha256 == request.score_contract_sha256,
         "lesson score contract is stale"
@@ -292,15 +316,17 @@ fn derive(request: &Request, inputs: Inputs<'_>, deadline: Instant) -> Result<Ve
         anchors.push(serde_json::json!({"id":anchor.id,"occurrence_id":anchor.occurrence_id,"note_id":anchor.note_id,
             "source_tick":anchor.source_tick,"source_sample":source,"exercise_sample":exercise}));
     }
-    music_score::check_with_inputs(
+    music_score::check_with_operations(
+        operations,
         &request.receipt,
         &request.plan,
         &request.model,
         &request.packet,
-        &mut score_inputs,
+        score_inputs.as_mut(),
     )?;
+    drop(score_inputs);
     ensure!(
-        score_inputs.names().eq(files.keys().map(PathBuf::as_path)),
+        used_names.iter().eq(files.keys()),
         "lesson score namespace includes unused inputs"
     );
     tick()?;
@@ -373,7 +399,9 @@ fn deadline(timeout: Duration) -> Result<Instant> {
     );
     Ok(Instant::now() + timeout)
 }
-pub fn prepare<'a>(
+pub fn prepare_with_operations<'a>(
+    operations: &ScoreValidationOperations,
+    admit_score_inputs: AdmitScoreInputs,
     request: Request,
     inputs: Inputs<'a>,
     timeout: Duration,
@@ -382,7 +410,13 @@ pub fn prepare<'a>(
         serde_json::to_vec(&request)?.len() <= 256 * 1024,
         "lesson request byte budget exceeded"
     );
-    let index = derive(&request, inputs, deadline(timeout)?)?;
+    let index = derive(
+        &request,
+        inputs,
+        deadline(timeout)?,
+        operations,
+        admit_score_inputs,
+    )?;
     Ok(Prepared {
         request,
         inputs,

@@ -58,10 +58,7 @@ pub fn validate(path: &Path) -> Result<ValidationReport> {
         &mut crate::validation_inputs::ValidationInputs::filesystem(),
     )
 }
-pub(crate) fn validate_from(
-    path: &Path,
-    inputs: &mut dyn ValidationInput,
-) -> Result<ValidationReport> {
+pub fn validate_from(path: &Path, inputs: &mut dyn ValidationInput) -> Result<ValidationReport> {
     let model = load_from(path, inputs)?;
     validate_loaded(path, &model, inputs)
 }

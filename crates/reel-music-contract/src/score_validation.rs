@@ -6,7 +6,7 @@ use anyhow::Result;
 
 use crate::{
     export::{PlanReport, ScoreExportPlan},
-    model::MusicModel,
+    model::{MusicModel, ValidationReport},
     validation_input::ValidationInput,
 };
 
@@ -15,5 +15,6 @@ pub type ValidateExportPlan = fn(&Path, &Path, &mut dyn ValidationInput) -> Resu
 pub struct ScoreValidationOperations {
     pub validate_plan: ValidateExportPlan,
     pub load_plan: fn(&Path, &mut dyn ValidationInput) -> Result<ScoreExportPlan>,
+    pub validate_model: fn(&Path, &mut dyn ValidationInput) -> Result<ValidationReport>,
     pub load_model: fn(&Path, &mut dyn ValidationInput) -> Result<MusicModel>,
 }
