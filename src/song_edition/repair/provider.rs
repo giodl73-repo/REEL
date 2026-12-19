@@ -207,7 +207,7 @@ fn validate_execution(loaded: &Loaded, e: &Execution) -> Result<()> {
         || !e.valid_runtime_controls()
         || e.permissions != loaded.original.context()["private_scope"]
         || !(1..=3600).contains(&e.timeout_seconds)
-        || !(64 * 1024 * 1024..=reel_job_contract::quiet::MAX_QUIET_CHILD_MEMORY_BYTES)
+        || !(64 * 1024 * 1024..=reel_process_kit::MAX_QUIET_CHILD_MEMORY_BYTES)
             .contains(&(e.memory_bytes as u64))
         || !(1..=32).contains(&e.processes)
     {
@@ -373,7 +373,7 @@ fn run_mode(invocation: &Invocation<'_>, runtime_check_only: bool) -> Result<boo
     #[cfg(windows)]
     {
         let p = invocation.prepared;
-        reel_assets::jobs::run_quiet(
+        reel_process_kit::run_quiet(
             &p.python.path,
             &[
                 "-B".into(),
@@ -386,7 +386,7 @@ fn run_mode(invocation: &Invocation<'_>, runtime_check_only: bool) -> Result<boo
             ],
             invocation.output,
             std::time::Duration::from_secs(p.execution.timeout_seconds),
-            reel_job_contract::quiet::QuietLimits {
+            reel_process_kit::QuietLimits {
                 memory_bytes: p.execution.memory_bytes,
                 processes: p.execution.processes,
             },

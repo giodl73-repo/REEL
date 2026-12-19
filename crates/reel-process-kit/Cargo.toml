@@ -1,0 +1,13 @@
+[package]
+name = "reel-process-kit"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Bounded Windows child-process execution primitives for REEL"
+license = "MIT"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_Security"] }
+
+[package.metadata.bick]
+role = "kit"

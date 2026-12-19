@@ -1,15 +1,22 @@
 //! Windows process creation with atomic assignment to a kill-on-close Job Object.
-use super::*;
+use crate::{
+    MAX_QUIET_CHILD_MEMORY_BYTES, MAX_STEP_TIMEOUT_SECONDS, QuietEvent, QuietLimits, QuietProcess,
+};
 use std::{
+    collections::BTreeMap,
     ffi::{OsStr, OsString},
+    fs::{File, OpenOptions},
     os::windows::{ffi::OsStrExt, io::AsRawHandle},
+    path::Path,
     ptr,
-    time::Instant,
+    time::{Duration, Instant},
 };
 use windows_sys::Win32::{
     Foundation::*,
     System::{JobObjects::*, ProcessStatus::*, Threading::*},
 };
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn wide(value: &OsStr) -> Vec<u16> {
     value.encode_wide().chain(Some(0)).collect()
@@ -198,7 +205,7 @@ impl Drop for Attributes {
     }
 }
 
-pub fn run(
+pub fn run_logged(
     program: &Path,
     args: &[String],
     workspace: &Path,

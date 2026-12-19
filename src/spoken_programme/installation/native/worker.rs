@@ -50,7 +50,7 @@ pub fn run_foreground(raw: &[u8]) -> Result<ForegroundOutcome> {
         console::ConsoleForeground,
         parent::{CleanupWatch, ParentEvent, ParentSession},
     };
-    use reel_assets::jobs::{
+    use reel_process_kit::{
         QuietEvent, QuietLimits, current_peak_working_set_bytes, run_quiet_observed,
     };
     use std::sync::{
@@ -820,8 +820,8 @@ mod tests {
     use super::super::protocol::{Input, ParentGate};
     use super::*;
     use crate::scene_delivery::FileRef;
-    use reel_assets::jobs::run_quiet_observed;
-    use reel_job_contract::quiet::{QuietEvent, QuietLimits};
+    use reel_process_kit::run_quiet_observed;
+    use reel_process_kit::{QuietEvent, QuietLimits};
     use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
     #[test]

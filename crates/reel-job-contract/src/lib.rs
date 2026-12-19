@@ -13,7 +13,7 @@ use std::{
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 /// Explicit trusted-job deadlines remain finite; legacy requests default to one hour.
-pub const MAX_STEP_TIMEOUT_SECONDS: u64 = 24 * 60 * 60;
+pub use reel_process_kit::MAX_STEP_TIMEOUT_SECONDS;
 fn step_timeout_limit_default() -> u64 {
     3600
 }

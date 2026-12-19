@@ -1,7 +1,7 @@
 //! Owned quiet child trees; no cache initialization or capacity reservation.
 use anyhow::{Context, Result, bail};
-use reel_assets::jobs::run_quiet;
-use reel_job_contract::quiet::QuietLimits;
+use reel_process_kit::QuietLimits;
+use reel_process_kit::run_quiet;
 use std::{
     fs,
     path::{Path, PathBuf},
