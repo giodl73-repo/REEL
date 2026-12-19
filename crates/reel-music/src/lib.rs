@@ -9,6 +9,7 @@ pub mod evidence;
 pub mod export;
 pub mod extensions;
 pub mod external_repair;
+pub mod ffmpeg_repair;
 pub mod hash;
 pub mod interchange;
 pub mod language_adaptation;

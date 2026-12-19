@@ -4,6 +4,7 @@ pub mod editor;
 pub mod edl;
 pub mod evidence;
 pub mod export;
+pub mod ffmpeg_repair;
 pub mod model;
 pub mod note_editor;
 pub mod source;
