@@ -18,7 +18,8 @@ use std::{
 };
 mod adapters;
 mod salvage;
-pub use salvage::{Salvage, quiescent_workspace, salvage_admitted};
+pub use reel_job_contract::execution::Salvage;
+pub use salvage::{quiescent_workspace, salvage_admitted};
 mod workspace_snapshot;
 pub use adapters::{
     ResourceAuthority, ResourceRole, RetainedJob, RetainedObject, RetentionSink, RunContext,

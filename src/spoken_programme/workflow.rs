@@ -3,6 +3,9 @@ use super::{compiler, producer, *};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, io::Write, path::PathBuf};
 
+mod compat;
+pub use compat::dispatch_rebuild;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct JobRequest {
@@ -79,15 +82,16 @@ pub fn plan_rebuild(request_path: &Path, previous_root: &Path, root: &Path) -> R
     )
 }
 
-/// Execute the exact approved recipe through the existing local registry runner.
+/// Execute the exact approved recipe through the supplied job runner.
 /// Keep the recipe on failures so an uncertain attempt is never silently repeated.
-pub fn dispatch_rebuild(
+pub fn dispatch_rebuild_with_runner(
     project: &Path,
     request: &Path,
     previous_root: &Path,
     root: &Path,
     expected_job: &str,
     dispatch: &Path,
+    run: impl FnOnce(&Path, &Path) -> reel_job_contract::Result<Value>,
 ) -> Result<Value> {
     let plan = plan_rebuild(request, previous_root, root)?;
     require(!plan["job"].is_null(), "spoken rebuild plan has no work")?;
@@ -105,7 +109,7 @@ pub fn dispatch_rebuild(
     request.write_all(&bytes)?;
     request.sync_all()?;
     drop(request);
-    let result = reel_assets::jobs::run(project, &recipe).map_err(|error| {
+    let result = run(project, &recipe).map_err(|error| {
         anyhow::anyhow!("spoken managed dispatch requires reconciliation: {error}")
     })?;
     let raw = serde_json::to_vec(&result)?;

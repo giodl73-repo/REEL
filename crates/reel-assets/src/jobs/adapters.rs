@@ -48,11 +48,7 @@ impl RetainedJob {
 pub trait RetentionSink {
     fn retain(&mut self, batch: &RetainedJob) -> Result<()>;
 }
-pub struct RunContext<'a> {
-    pub config: &'a crate::Config,
-    pub authority: &'a dyn ResourceAuthority,
-    pub retention: &'a mut dyn RetentionSink,
-}
+pub type RunContext<'a> = reel_job_contract::execution::RunContext<'a, dyn RetentionSink + 'a>;
 pub(super) struct RegistryAuthority(pub std::collections::HashMap<String, u64>);
 impl ResourceAuthority for RegistryAuthority {
     fn require(&self, _: ResourceRole, sha256: &str, bytes: u64) -> Result<()> {
