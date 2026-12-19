@@ -1830,6 +1830,7 @@ name = "reel-metadata-lock-kit"
 version = "0.1.0"
 dependencies = [
  "fs2",
+ "tempfile",
 ]
 
 [[package]]

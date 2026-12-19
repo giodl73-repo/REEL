@@ -346,20 +346,6 @@ mod tests {
         assert!(lock_for(t.path(), std::time::Duration::from_millis(30)).is_ok());
         assert!(lock_for(t.path(), std::time::Duration::from_secs(3)).is_err());
     }
-    #[cfg(unix)]
-    #[test]
-    fn metadata_guard_releases_ownership_even_with_a_surviving_descriptor() {
-        let t = tempfile::tempdir().unwrap();
-        let guard = lock(t.path()).unwrap();
-        let inherited = guard.0.try_clone().unwrap();
-        assert!(lock(t.path()).is_err());
-        drop(guard);
-        let next = lock(t.path()).unwrap();
-        assert!(lock(t.path()).is_err());
-        drop(next);
-        drop(inherited);
-        assert!(lock(t.path()).is_ok());
-    }
     #[test]
     fn capacity_preserves_reserve_and_other_jobs() {
         let p = Policy {

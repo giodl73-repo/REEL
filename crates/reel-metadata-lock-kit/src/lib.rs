@@ -82,3 +82,22 @@ fn lock_for_budget(dir: &Path, timeout: std::time::Duration) -> Result<MetadataL
 pub fn lock_for_job_publication(dir: &Path) -> Result<MetadataLock> {
     lock_for_budget(dir, Duration::from_secs(30))
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn metadata_guard_releases_ownership_even_with_a_surviving_descriptor() {
+        let t = tempfile::tempdir().unwrap();
+        let guard = lock(t.path()).unwrap();
+        let inherited = guard.0.try_clone().unwrap();
+        assert!(lock(t.path()).is_err());
+        drop(guard);
+        let next = lock(t.path()).unwrap();
+        assert!(lock(t.path()).is_err());
+        drop(next);
+        drop(inherited);
+        assert!(lock(t.path()).is_ok());
+    }
+}
