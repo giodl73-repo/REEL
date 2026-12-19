@@ -1,0 +1,13 @@
+[package]
+name = "reel-metadata-lock-kit"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Bounded metadata transaction locks for REEL"
+license = "MIT"
+
+[dependencies]
+fs2 = "0.4.3"
+
+[package.metadata.bick]
+role = "kit"

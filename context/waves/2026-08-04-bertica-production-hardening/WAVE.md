@@ -316,3 +316,12 @@ data directly from their contracts. Asset execution retains custody and the
 authority to construct verified retention batches. The original resource
 trait and role imports still work through the asset crate. BICK reports 13
 possible non-root asset references after the process kit and this change.
+
+### Metadata transaction lock kit
+
+The kit owns the bounded exclusive lock for an explicitly named metadata
+directory. Asset custody still chooses its coordination paths and retains
+its existing public lock imports. TIG scene, review, and retirement callers
+use the kit directly. The lock filename, contention handling, wait budgets,
+and explicit unlock are preserved. BICK reports nine possible non-root
+production references to reel-assets after this change, down from 13.

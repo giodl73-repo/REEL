@@ -144,7 +144,7 @@ impl Reinspection {
                 }
                 receipts::directory(dir)?;
             }
-            let _guard = reel_assets::admission::lock(&self.namespace)
+            let _guard = reel_metadata_lock_kit::lock(&self.namespace)
                 .map_err(|error| anyhow!("reinspection metadata lock refused: {error}"))?;
             let path = self.namespace.join("context.json");
             if path.try_exists()? {

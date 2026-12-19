@@ -8,6 +8,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+reel-metadata-lock-kit = { path = "../reel-metadata-lock-kit" }
 reel-process-kit = { path = "../reel-process-kit" }
 reel-volume-kit = { path = "../reel-volume-kit" }
 reel-job-contract = { path = "../reel-job-contract" }
