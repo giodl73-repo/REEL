@@ -234,3 +234,10 @@ The job contract owns workspace snapshots and storage configuration,
 including pure capacity and snapshot comparisons. Native directory
 capture, capacity reservations, and filesystem lifecycle operations stay
 in reel-assets. Existing asset imports continue to expose the same types.
+
+### Native music editor composition
+
+The Tig music editor binary selects the existing offline note and
+underlay operations through the music contract. The host still owns
+capture, source locks, and proposal envelopes. Existing Rust callers
+can use the same default through Editor::open.

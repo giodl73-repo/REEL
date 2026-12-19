@@ -97,8 +97,7 @@ impl Editor {
         self.destination(output)?;
         let pair = self.underlay_pair(id)?;
         let lock = pair.lock()?;
-        let count =
-            reel_music::underlay_editor::export_bytes(&pair.model.raw, &pair.lyric.raw, output)?;
+        let count = (self.operations.export_underlay)(&pair.model.raw, &pair.lyric.raw, output)?;
         write(&output.join("source-lock.json"), &lock)?;
         Ok(count)
     }
@@ -123,7 +122,7 @@ impl Editor {
         }
         let edit = read(edit_path, 2 * 1024 * 1024)?;
         let (candidate, count) =
-            reel_music::underlay_editor::propose_bytes(&pair.model.raw, &pair.lyric.raw, &edit)?;
+            (self.operations.propose_underlay)(&pair.model.raw, &pair.lyric.raw, &edit)?;
         self.write_proposal(
             &pair.model,
             Proposal {
