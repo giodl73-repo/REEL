@@ -2,12 +2,10 @@
 //! Generic command results remain unproven, not native producer claims.
 use crate::tig_scene_production::jobs::{Coordination, Identity, fence};
 use anyhow::{Result, bail};
-use reel_assets::{
-    Config,
-    jobs::{
-        self, ResourceAuthority, ResourceRole, RetainedJob, RetainedObject, RetentionSink,
-        RunContext,
-    },
+use reel_assets::jobs::{self, RetainedJob, RetainedObject, RetentionSink, RunContext};
+use reel_job_contract::{
+    resource_authority::{ResourceAuthority, ResourceRole},
+    storage::Config,
 };
 use std::{cell::RefCell, collections::BTreeMap, path::Path};
 use tig_core::{
@@ -155,7 +153,12 @@ fn retention_phase(profile: &Profile<'_>, label: &str) -> Result<Key> {
 }
 struct Authority<'a, 's>(&'a RefCell<Session<'s>>);
 impl ResourceAuthority for Authority<'_, '_> {
-    fn require(&self, role: ResourceRole, sha256: &str, bytes: u64) -> reel_assets::Result<()> {
+    fn require(
+        &self,
+        role: ResourceRole,
+        sha256: &str,
+        bytes: u64,
+    ) -> reel_job_contract::Result<()> {
         let mut session = self.0.borrow_mut();
         session.check().map_err(provider)?;
         let object = Object {

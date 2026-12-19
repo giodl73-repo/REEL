@@ -87,7 +87,7 @@ struct Profile {
     dependencies: Option<Dependencies>,
     job_context: Selection,
     manifest: FileRef,
-    cache: reel_assets::Config,
+    cache: reel_job_contract::storage::Config,
     journal_root: PathBuf,
     journal_minimum: source_claims::Checkpoint,
     source_id: String,

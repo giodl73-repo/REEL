@@ -307,3 +307,12 @@ original public process imports. BICK reports 15 possible non-root production
 files for the REEL asset dependency, down from 19. Cargo trees confirm that
 installation-native and song-provider no longer activate reel-assets directly.
 The TIG publication feature retains the dependency.
+
+### Job resource authority contract
+
+The job contract owns the resource authorization trait and role vocabulary.
+The TIG job runner implements the same policy and reads storage and workspace
+data directly from their contracts. Asset execution retains custody and the
+authority to construct verified retention batches. The original resource
+trait and role imports still work through the asset crate. BICK reports 13
+possible non-root asset references after the process kit and this change.

@@ -1,16 +1,8 @@
 //! Explicit trusted admission/retention ports; no inferred registry or approval.
 use super::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ResourceRole {
-    Input,
-    Tool,
-    InstalledTool,
-    Checkpoint,
-}
-pub trait ResourceAuthority {
-    fn require(&self, role: ResourceRole, sha256: &str, bytes: u64) -> Result<()>;
-}
+pub use reel_job_contract::resource_authority::{ResourceAuthority, ResourceRole};
+
 /// Immutable data from this runner's freshly verified retained artifacts.
 /// No Deserialize/public constructor: arbitrary success JSON is not a batch.
 pub struct RetainedObject {

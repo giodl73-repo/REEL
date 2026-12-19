@@ -35,7 +35,7 @@ pub(super) struct Plan<'a> {
     verified: usize,
     verify_millis: u64,
     installed_paths_outside_scope: usize,
-    snapshot: Option<reel_assets::jobs::WorkspaceSnapshot>,
+    snapshot: Option<reel_job_contract::workspace::WorkspaceSnapshot>,
     transaction: transaction::Transaction,
 }
 
